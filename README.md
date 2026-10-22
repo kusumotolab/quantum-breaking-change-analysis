@@ -282,11 +282,12 @@ tasks were mined in `migration_benchmark/mining/README.md`.
 - With each of the two models, every task was run five times, from Stage 1 on (105 runs of
   Stage 1 and 110 of Stage 2 per model). The paper's shares are over the runs of Stage 2 (110
   per model, 220 in all).
-- **Success**: a run succeeds if the task's validation commands (the benchmark's commands and
-  the client's own tests) complete without errors on the migrated code in a fresh container,
-  as in BDUpdater. A failed run is rerun up to 30 times and succeeds if any rerun passes.
+- **Validated**: a run is validated if the task's validation commands (the benchmark's commands
+  and the client's own tests) complete without errors on the migrated code in a fresh container,
+  as in BDUpdater. A run that is not validated is rerun up to 30 times and is validated if any
+  rerun passes.
 - **Correct migration**: each task's oracle (the criteria in `data/rq3/answer/<id>/oracle.json`
-  and the checks in `oracle/`) compares every successful run with the developers' migration
+  and the checks in `oracle/`) compares every validated run with the developers' migration
   and labels it identical, semantically equivalent, or plausible but not equivalent. No person
   judges individual runs; one of the authors reviewed the criteria of every task. In the paper,
   identical and semantically equivalent runs are *correct*, plausible but not equivalent runs
@@ -327,15 +328,15 @@ for task in $(seq -w 1 22); do for rep in 1 2 3 4 5; do
   python scripts/rq3/run_task.py $task --rep $rep; done; done
 PYBD_MODEL=claude-haiku-5-5 python scripts/rq3/run_task.py 01 --rep 1
 
-# 2. Rerun a failed run until it passes once, up to 30 times
+# 2. Rerun a run that is not validated until it passes once, up to 30 times
 python scripts/rq3/run_migrated.py sonnet --tries 30
 python scripts/rq3/run_migrated.py haiku --tries 30
 
-# 3. Label the successful runs with each task's oracle
+# 3. Label the validated runs with each task's oracle
 for task in $(seq -w 1 22); do python scripts/rq3/run_oracle.py $task; done
 
 # 4. The numbers
-python scripts/rq3/count_runs.py                # successes, pass@5 and pass^5
+python scripts/rq3/count_runs.py                # validated runs, pass@5 and pass^5
 python scripts/rq3/summarize_usage.py           # tokens, cost and time
 python scripts/rq3/patch_quality.py hunks       # then measure, gumtree, measure, deprecations, measure, summary
 ```
@@ -369,14 +370,14 @@ for Stage 1 and `<task>__r<rep>` for Stage 2.
 | `outputs/patch.diff` | The migration of Stage 2 (a diff to the client) |
 | `frozen/` (Stage 1) | What Stage 2 was handed: the list of breaking changes, the locator patterns and `handoff.json` |
 | `stage2/` (Stage 2) | The located sites, the repair report, and the record of the commands run in the sandbox |
-| `rerun.json`, `rerun/` | The validations rerun in a fresh container: success, and each command's exit code |
+| `rerun.json`, `rerun/` | The validations rerun in a fresh container: whether the run is validated (`success`), and each command's exit code |
 
 ### Outputs: Aggregates
 
 | File | One row per | Contents |
 |---|---|---|
 | `results/rq3/reference/<id>.json` | task | The three facts established again in this harness |
-| `results/rq3/oracle/<id>.json` | task | The oracle's label of each successful run, with what its checks observed |
+| `results/rq3/oracle/<id>.json` | task | The oracle's label of each validated run, with what its checks observed |
 | `results/rq3/usage.csv` | run | Tokens, cost, the agent's and the API's time, turns |
 | `results/rq3/usage_summary.csv` | model and unit | The mean of a Stage 1, a Stage 2, and one migration |
 | `results/rq3/causes.csv` | incorrect run (105) | How the run went wrong, whether Stage 1 listed the breaking change, the failing validation, whether the cause is quantum-specific or classical (`knowledge`), its category, and the basis. Two of the authors classified each run independently (Fleiss's kappa 0.817) and resolved the 14 disagreements through discussion; only the final classification is included |
