@@ -1,0 +1,124 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 162
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "36d3d99e-74ec-4db7-abfb-592f9fadc5c2",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done and `handoff.py validate` passes on `work/handoff.json`. The handoff records both commits (`fa0491b…` for 0.25.0 and `30a22e4…` for 1.0.2, both confirmed against the clone's tags), and the precision pass is marked as reviewed.\n\nI read \"old\" as the terra tag `0.25.0` and \"new\" as `1.0.2`, as the inputs specify. Qiskit 1.0 is a single `qiskit` package, so these tags are the right comparison.\n\n**Artifacts in `work/`:**\n- `bc_final_list.json`: 85 breaking changes. 80 are locatable and 5 are environment-only (packaging rename, dependency floors, the `toqm` extra and MSRV/psutil, graphviz for gate-map plots, and the reserved `default` plugin name).\n- `locator.json`: 381 patterns from `transform_targets.py`.\n- `locatorN.json`: the precision pass. Only `pattern` strings changed.\n- `handoff.json`: created with `--old-commit` and `--new-commit`.\n\n**How I verified:** Each entry was checked against the source at both tags, not only against the release notes. Module and symbol removals, signatures, default values, and moved-to replacements were checked with `git show` and an AST signature script. Two things the notes said were not confirmed by source (see below).\n\n**Dropped after source checks.** The notes say these changed, but the 1.0.2 source does not show the break, so I left them out:\n- `plot_histogram` still accepts QuasiDistribution and ProbDistribution inputs.\n- `timeline_drawer` still runs un-scheduled circuits with a DeprecationWarning.\n- `Estimator` still accepts PauliList observables (`ObservablesArray`).\n- `deprecate_function` is still defined at `qiskit/utils/deprecation.py:279`.\n- Singleton gate setters: I found no code that raises on `label`, `duration` or `unit` changes.\n- Other removals I could not represent: `Clifford.__getitem__`, which is subscript syntax the locator cannot express, and the `TwoQubitBasisDecomposer(target=)` call alias. The `translation_method=\"unroller\"` value is not checked.\n\n**Flagged for review (33 entries, `RequireInfoFlag: true`).** Most have a note-only or external replacement, which I did not invent:\n- Replacements outside this clone: `qiskit_algorithms`, `qiskit-ibm-provider`, `qiskit-ibm-runtime`, `qiskit-bip-mapper`, and the opflow and QI migration guides. The guides are not in the 1.0.2 tree.\n- No replacement stated: `qiskit.test`, `pulse.Call`, the legacy pulse builder gate functions, `ParametricPulse` subclasses, `QuantumCircuit.snapshot`, `header`/`extension_lib`, `pauli_basis(pauli_list=)`, `PassManager.max_iteration`, `RZXCalibrationBuilder(qubit_channel_mapping=)`, and `QCircuitImage` constructor arguments.\n- Behaviour changes with no argument to filter on: the `draw` default style, the `approximation_degree` default (old `None` meaning not documented), and `DAGCircuit.apply_operation_*` rejecting `None`.\n\n**Precision pass.** I removed `?` on 48 patterns with generic member names (`i`, `metadata`, `header`, `snapshot`, `diagonal`, `iso`, `register`, `index`, `passes`, `append`, `replace`, `submit`). I kept `?` on 69 patterns with library-specific names. The cost of removing `?` on `submit` is recall on `PrimitiveJob` objects that aren't traced to their source, and I accept that.\n\n**Corrections to the release notes.** Several note paths and names do not match the 1.0.2 tree. I used the names that are exported and verified: `qiskit.synthesis` instead of `synthesis.two_qubits`, and `qiskit/circuit/library/generalized_gates/mcg_up_to_diagonal.py` for the `mcg_up_diag` path.\n\n**Not done:** I did not write a separate `bc_candidate_list.json`. I authored the final list directly. No API-diff directory was provided, so I did not run `api_diff_evidence.py`. No client was touched. The library clone is unmodified.",
+  "cost": {
+    "total_cost_usd": 1.2537650850000002,
+    "input_tokens": 120,
+    "output_tokens": 219160,
+    "cache_read_input_tokens": 11413645,
+    "cache_creation_input_tokens": 362175
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1899,
+      "outputTokens": 219194,
+      "cacheReadInputTokens": 11413645,
+      "cacheCreationInputTokens": 362175,
+      "webSearchRequests": 0,
+      "costUSD": 1.2537650850000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 140526,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 919.825,
+  "api_duration_s": 901.879,
+  "turns": 71,
+  "tool_calls": {
+    "Read": 6,
+    "Bash": 52,
+    "Edit": 12
+  },
+  "script_calls": {
+    "transform_targets": 4,
+    "handoff": 3
+  },
+  "bash_commands": 52,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 41,
+        "tool": "Bash",
+        "input": "git diff --name-status -M 0.25.0 1.0.2 -- releasenotes/notes | awk '$1==\"A\"||$1 ~ /^R/ {print $NF}' > /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.2__r4/work/added_notes.txt; wc -l < ../work/added_notes.txt; n=0; while read f; do git show \"1.0.2:$f\" > /tmp/x 2",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 745
+  },
+  "launch": {
+    "started": "2026-10-16T15:21:53",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T15:37:13",
+    "wall_s": 920.7,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"0.44.0\",\n  \"new_version\": \"1.0.2\",\n  \"bc_count\": 85,\n  \"pattern_count\": 381,\n  \"handoff_sha256\": \"5053223102ecb87a607f8e2f9535b24361fe66ea74c7b55fd0994ad3bd1707a7\",\n  \"bc_list_sha256\": \"7960b4f732c39f4f0887d6afeecf179c28e21215808a2c5505a8ad90bcf7da96\",\n  \"pattern_file_sha256\": \"79ec2094932c64f14530371e5756b38bdb5f9248bde2118edddfa1fe7f3d2ff7\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.2__r4/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.2__r4/work/locatorN.json\"\n}\n"
+  }
+}

@@ -1,0 +1,27 @@
+
+        return self.durations.get(node.name, indices)
+
+    def run(self, dag: DAGCircuit):
+        """Run the padding pass on ``dag``.
+
+        Args:
+            dag: DAG to be checked.
+
+        Returns:
+            DAGCircuit: DAG with idle time filled with instructions.
+
+        Raises:
+            TranspilerError: When a particular node is not scheduled, likely some transform pass
+                is inserted before this node is called.
+        """
+        self._pre_runhook(dag)
+
+        node_start_time = self.property_set["node_start_time"].copy()
+
+        new_dag = DAGCircuit()
+        for qreg in dag.qregs.values():
+            new_dag.add_qreg(qreg)
+        for creg in dag.cregs.values():
+            new_dag.add_creg(creg)
+
+        # Update start time dictionary for the new_dag.

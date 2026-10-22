@@ -1,0 +1,750 @@
+##### src/algorithms/GAS/Grover_Adaptive_Search.ipynb
+===============================================================
+src/algorithms/GAS/Grover_Adaptive_Search.ipynb:7-7 (statement)
+  BC 6: line 7 col 30 import high via import [pylocate]  ref qiskit.primitives.Sampler
+    7  from qiskit.primitives import Sampler
+===================================================================
+src/algorithms/GAS/Grover_Adaptive_Search.ipynb:118-118 (statement)
+  BC 6: line 118 col 70 call high via import [pylocate]  ref qiskit.primitives.Sampler
+  118  grover_optimizer = GroverOptimizer(len(Q), num_iterations=10, sampler=Sampler())
+##### src/algorithms/QAOA/QAOA.py
+============================================================
+src/algorithms/QAOA/QAOA.py:229-283 (function qaoa_optimize)
+  BC 11: line 263 col 20 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 263 col 20 call high via import [pylocate]  call qiskit.transpile
+  229  def qaoa_optimize(qubo, layers, backend=AerSimulator()):
+  230      """
+  231      Implements QAOA with given QUBO.
+  232  
+  233      Parameters:
+  234      - qubo (numpy.ndarray): A QUBO matrix which defines the problem to be solved.
+  235      - layers (int): The number of QAOA layers to apply.
+  236      - backend: The backend to run the QAOA on.
+  237  
+  238      Returns:
+  239      - qc (QuantumCircuit): Complete QAOA circuit.
+  240      - parameters (ParameterVector): A list of parameters used in the QAOA circuit.
+  241      - theta (numpy.ndarray): An array of optimized parameters
+  242      - minimum_objective_value (float): Minimum objective value at the end of the optimization
+  243      - exp_value_list (list): A list of expectation values in every QAOA layer
+  244      """
+  245  
+  246      # Number of qubits = length of the QUBO matrix
+  247      n = len(qubo)
+  248  
+  249      # Initialize circuit
+  250      qc = initialize_qaoa(n)
+  251  
+  252      # Initialize parameters
+  253      parameters = ParameterVector('theta', 2 * layers)
+  254      theta = initialize_parameters(layers)
+  255  
+  256      # Convert the QUBO matrix to the Ising Hamiltonian
+  257      ising, offset = convert_qubo_to_ising(qubo)
+  258  
+  259      # Apply the QAOA layers
+  260      add_qaoa_layer(qc, ising, parameters, layers, n)
+  261  
+  262      qc.measure_all()
+  263      qc_transpiled = transpile(qc, backend, seed_transpiler=77, layout_method='sabre', routing_method='sabre')
+  264  
+  265      estimator_kind, estimator = _create_estimator(backend)
+  266  
+  267      # Optimize the parameters
+  268      #theta, minimum_objective_value, exp_value_list = optimize_parameters(qc, qubo, parameters, theta, backend)
+  269      theta, minimum_objective_value, exp_value_list = optimize_parameters(
+  270          qc_transpiled, ising, parameters, theta, estimator, estimator_kind
+  271      )
+  272  
+  273      qaoa_dict = {
+  274          "qc": qc,
+  275          "parameters": parameters,
+  276          "theta": theta,
+  277          "minimum_objective_value": minimum_objective_value,
+  278          "exp_value_list": exp_value_list,
+  279          "offset": offset
+  280      }
+  281  
+  282      # Return QAOA circuit, parameter list, optimized values for the parameters, minimum objective value at the end of the optimization and expectation values (objective values) in every QAOA layer
+  283      return qaoa_dict
+=============================================================
+src/algorithms/QAOA/QAOA.py:286-321 (function sample_results)
+  BC 11: line 287 col 20 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 287 col 20 call high via import [pylocate]  call qiskit.transpile
+  286  def sample_results(qc, parameters, theta, backend=AerSimulator()):
+  287      qc_transpiled = transpile(qc, backend, seed_transpiler=77, layout_method='sabre', routing_method='sabre')
+  288  
+  289      sampler_kind, sampler = _create_sampler(backend)
+  290  
+  291      if backend.name == 'aer_simulator':
+  292          qc_transpiled_parameters = qc_transpiled.decompose(reps=1).assign_parameters({parameters: theta})
+  293      else:
+  294          qc_transpiled_parameters = qc_transpiled.assign_parameters({parameters: theta})
+  295  
+  296      if sampler_kind == "runtime_v2":
+  297          job = sampler.run([qc_transpiled_parameters])
+  298          result = job.result()[0]
+  299          counts = result.data.meas.get_counts()
+  300      else:
+  301          job = sampler.run(qc_transpiled_parameters)
+  302          result = job.result()
+  303          quasi_dist = result.quasi_dists[0]
+  304          counts = {
+  305              format(int(state), f"0{qc_transpiled_parameters.num_qubits}b"): probability
+  306              for state, probability in quasi_dist.items()
+  307          }
+  308      if os.getenv("C2Q_VERBOSE_COUNTS", "0") == "1":
+  309          LOGGER.info("QAOA sample counts: %s", counts)
+  310      highest_possible_solution = 0
+  311      max_count = 0
+  312      for key, count in counts.items():
+  313          if count > max_count:
+  314              max_count = count
+  315              highest_possible_solution = key
+  316  
+  317      # Convert string to array
+  318      X = np.fromiter(highest_possible_solution, dtype=int)
+  319      X = X[::-1]
+  320      #print(f'Most probable solution: {highest_possible_solution}')
+  321      return X
+##### src/algorithms/VQE/VQE.py
+=========================================
+src/algorithms/VQE/VQE.py:3-3 (statement)
+  BC 6: line 3 col 30 import high via import [pylocate]  ref qiskit.primitives.Estimator
+    3  from qiskit.primitives import Estimator
+========================================================
+src/algorithms/VQE/VQE.py:25-39 (function cost_func_vqe)
+  BC 6: line 25 col 57 call high via import [pylocate]  ref qiskit.primitives.Estimator
+   25  def cost_func_vqe(theta, circuit, hamiltonian, estimator=Estimator()):
+   26      """Return estimate of energy from estimator
+   27  
+   28      Parameters:
+   29          params (ndarray): Array of ansatz parameters
+   30          ansatz (QuantumCircuit): Parameterized ansatz circuit
+   31          hamiltonian (SparsePauliOp): Operator representation of Hamiltonian
+   32          estimator (Estimator): Estimator primitive instance
+   33  
+   34      Returns:
+   35          float: Energy estimate
+   36      """
+   37      cost = estimator.run(circuit, hamiltonian, theta, shots=1000).result().values[0]
+   38  
+   39      return cost
+===========================================================
+src/algorithms/VQE/VQE.py:122-140 (function sample_results)
+  BC 11: line 124 col 20 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 124 col 20 call high via import [pylocate]  call qiskit.transpile
+  122  def sample_results(qc, parameters, theta, backend=AerSimulator()):
+  123      qc_assigned_parameters = qc.assign_parameters(theta)
+  124      qc_transpiled = transpile(qc_assigned_parameters, backend=backend)
+  125      qc_transpiled.measure_all()
+  126  
+  127      counts = backend.run(qc_transpiled, shots=1000).result().get_counts()
+  128  
+  129      highest_possible_solution = 0
+  130      max_count = 0
+  131      for key, count in counts.items():
+  132          if count > max_count:
+  133              max_count = count
+  134              highest_possible_solution = key
+  135  
+  136      # Convert string to array
+  137      X = np.fromstring(highest_possible_solution, np.int8) - 48
+  138      X = X[::-1]
+  139      #print(f'Most probable solution: {highest_possible_solution}')
+  140      return X
+##### src/algorithms/grover.py
+==========================================================
+src/algorithms/grover.py:133-143 (function sample_results)
+  BC 11: line 135 col 25 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 135 col 25 call high via import [pylocate]  call qiskit.transpile
+  133  def sample_results(grover_circuit: QuantumCircuit):
+  134      backend = AerSimulator()
+  135      transpiled_circuit = transpile(grover_circuit, backend=backend)
+  136      counts = backend.run(transpiled_circuit, shots=500000).result().get_counts()
+  137      # print(counts)
+  138      most_probable_grover_result = max(counts, key=counts.get)
+  139      most_probable_grover_result = np.fromstring(most_probable_grover_result, np.int8) - 48
+  140      # Flip the bitstring to fix the order
+  141      # from intrinsic little endian to big endian
+  142      most_probable_grover_result = most_probable_grover_result[::-1]
+  143      return most_probable_grover_result
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/VC_vqe.py
+========================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/VC_vqe.py:66-72 (function cost_function)
+  BC 11: line 68 col 9 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 68 col 9 call high via import [pylocate]  call qiskit.transpile
+   66  def cost_function(theta, qc_template, params, hamiltonian, backend, estimator, log):
+   67      qc = qc_template.assign_parameters(dict(zip(params, theta)))
+   68      qc = transpile(qc, backend)
+   69      h = hamiltonian.apply_layout(qc.layout)
+   70      result = estimator.run([(qc, h)]).result()[0].data.evs
+   71      log.append(result)
+   72      return result
+=======================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/VC_vqe.py:75-119 (function run_vqe_mvc)
+  BC 11: line 109 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 109 col 17 call high via import [pylocate]  call qiskit.transpile
+   75  def run_vqe_mvc():
+   76      # Define graph (cycle of 4 nodes)
+   77      G = nx.cycle_graph(4)
+   78      n = G.number_of_nodes()
+   79      layers = 2
+   80  
+   81      # QUBO → Ising
+   82      qubo = get_mvc_qubo(G)
+   83      ising, offset = convert_qubo_to_ising(qubo)
+   84  
+   85      # Ansatz setup
+   86      parameters = ParameterVector("θ", (layers + 1) * n)
+   87      qc_template = build_ansatz(n, layers, parameters)
+   88      init_theta = np.random.uniform(0, 2 * np.pi, len(parameters))
+   89  
+   90      # Backend + Estimator
+   91      backend = AerSimulator()
+   92      estimator = Estimator(backend)
+   93      estimator.options.default_shots = 1024
+   94  
+   95      # VQE loop
+   96      eval_log = []
+   97      result = minimize(
+   98          cost_function,
+   99          init_theta,
+  100          args=(qc_template, parameters, ising, backend, estimator, eval_log),
+  101          method="Powell",
+  102          options={"maxiter": 200},
+  103      )
+  104  
+  105      # Final measurement
+  106      qc_final = build_ansatz(n, layers, parameters)
+  107      qc_bound = qc_final.assign_parameters(dict(zip(parameters, result.x)))
+  108      qc_bound.measure_all()
+  109      transpiled = transpile(qc_bound, backend)
+  110      job = backend.run(transpiled, shots=1024)
+  111      counts = job.result().get_counts()
+  112  
+  113      # Result
+  114      best_bitstring = max(counts, key=counts.get)
+  115      print("Best bitstring:", best_bitstring)
+  116  
+  117      selected = [i for i, bit in enumerate(reversed(best_bitstring)) if bit == '1']
+  118      print("Selected nodes (cover):", selected)
+  119      return counts, selected
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/add_full.py
+=============================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/add_full.py:53-53 (statement)
+  BC 11: line 53 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 53 col 21 call high via import [pylocate]  call qiskit.transpile
+   53  result = backend.run(transpile(qc, backend), shots=1024).result()
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/clique_qaoa.py
+=============================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/clique_qaoa.py:92-99 (function cost_function)
+  BC 11: line 95 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 95 col 17 call high via import [pylocate]  call qiskit.transpile
+   92  def cost_function(theta):
+   93      qc = build_qaoa_circuit(n, ising, parameters)
+   94      qc_bound = qc.assign_parameters(dict(zip(parameters, theta)))
+   95      transpiled = transpile(qc_bound, backend)
+   96      job = estimator.run([(transpiled, ising)])
+   97      val = job.result()[0].data.evs
+   98      exp_values.append(val)
+   99      return val
+==================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/clique_qaoa.py:109-109 (statement)
+  BC 11: line 109 col 11 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 109 col 11 call high via import [pylocate]  call qiskit.transpile
+  109  qc_final = transpile(qc_final, backend)
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/extra/maxcut_qaoa.py
+===================================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/extra/maxcut_qaoa.py:55-62 (function cost_function)
+  BC 11: line 57 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 57 col 17 call high via import [pylocate]  call qiskit.transpile
+   55  def cost_function(theta, qc, parameters, ising, backend, estimator, evals):
+   56      bound_qc = qc.assign_parameters(dict(zip(parameters, theta)))
+   57      transpiled = transpile(bound_qc, backend=backend, seed_transpiler=42)
+   58      ising_applied = ising.apply_layout(transpiled.layout)
+   59      job = estimator.run([(transpiled, ising_applied)])
+   60      result = job.result()[0].data.evs
+   61      evals.append(result)
+   62      return result
+=====================================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/extra/maxcut_qaoa.py:65-96 (function run_qaoa_maxcut)
+  BC 11: line 88 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 88 col 17 call high via import [pylocate]  call qiskit.transpile
+   65  def run_qaoa_maxcut():
+   66      # 4-node cycle graph
+   67      edges = [(0, 1), (1, 2), (2, 3), (3, 0)]
+   68      n = 4
+   69      layers = 1
+   70      backend = AerSimulator()
+   71      estimator = Estimator(backend)
+   72      estimator.options.default_shots = 1000
+   73  
+   74      qubo = get_maxcut_qubo(n, edges)
+   75      ising, offset = convert_qubo_to_ising(qubo)
+   76  
+   77      parameters = ParameterVector('θ', 2 * layers)
+   78      initial_theta = [2*np.pi, np.pi] * layers
+   79      qc = build_qaoa_circuit(n, ising, parameters, layers)
+   80  
+   81      evals = []
+   82      result = minimize(cost_function, initial_theta, args=(qc, parameters, ising, backend, estimator, evals),
+   83                        method='Powell', options={'maxiter': 200})
+   84      theta_opt = result.x
+   85  
+   86      qc_final = build_qaoa_circuit(n, ising, parameters, layers)
+   87      qc_bound = qc_final.assign_parameters(dict(zip(parameters, theta_opt)))
+   88      transpiled = transpile(qc_bound, backend=backend)
+   89      job = backend.run(transpiled, shots=1024)
+   90      counts = job.result().get_counts()
+   91  
+   92      best_bitstring = max(counts, key=counts.get)
+   93      cut_value = sum(1 for (i, j) in edges if best_bitstring[i] != best_bitstring[j])
+   94  
+   95      print(f"Best bitstring: {best_bitstring}, Cut size: {cut_value}")
+   96      return counts, best_bitstring
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/extra/vertex_cover.py
+=============================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/extra/vertex_cover.py:74-81 (function energy)
+  BC 11: line 78 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 78 col 17 call high via import [pylocate]  call qiskit.transpile
+   74  def energy(params):
+   75      gamma, beta = params
+   76      qc = build_qaoa_circuit(gamma, beta)
+   77      qc.measure_all()
+   78      transpiled = transpile(qc, backend)
+   79      result = backend.run(transpiled, shots=1024).result()
+   80      counts = result.get_counts()
+   81      return evaluate_counts(counts)
+=======================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/extra/vertex_cover.py:97-97 (statement)
+  BC 11: line 97 col 19 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 97 col 19 call high via import [pylocate]  call qiskit.transpile
+   97  final_transpiled = transpile(final_qc, backend)
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/factor_grover.py
+==========================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/factor_grover.py:83-90 (function evaluate)
+  BC 11: line 87 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 87 col 17 call high via import [pylocate]  call qiskit.transpile
+   83  def evaluate(params):
+   84      gamma, beta = params
+   85      qc = build_qaoa_circuit(gamma, beta)
+   86      qc.measure_all()
+   87      transpiled = transpile(qc, backend)
+   88      result = backend.run(transpiled, shots=1024).result()
+   89      counts = result.get_counts()
+   90      return expectation(counts)
+====================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/factor_grover.py:106-106 (statement)
+  BC 11: line 106 col 13 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 106 col 13 call high via import [pylocate]  call qiskit.transpile
+  106  transpiled = transpile(final_qc, backend)
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/kcolor_qaoa.py
+=========================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/kcolor_qaoa.py:114-121 (function cost_fn)
+  BC 11: line 117 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 117 col 17 call high via import [pylocate]  call qiskit.transpile
+  114  def cost_fn(theta):
+  115      qc = build_qaoa_circuit(n_qubits, ising_hamiltonian, params)
+  116      qc_bound = qc.assign_parameters(dict(zip(params, theta)))
+  117      transpiled = transpile(qc_bound, backend)
+  118      job = estimator.run([(transpiled, ising_hamiltonian)])
+  119      val = job.result()[0].data.evs
+  120      exp_vals.append(val)
+  121      return val
+==================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/kcolor_qaoa.py:131-131 (statement)
+  BC 11: line 131 col 11 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 131 col 11 call high via import [pylocate]  call qiskit.transpile
+  131  final_qc = transpile(final_qc, backend)
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/maxcut_vqe.py
+============================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/maxcut_vqe.py:66-73 (function cost_function)
+  BC 11: line 68 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 68 col 17 call high via import [pylocate]  call qiskit.transpile
+   66  def cost_function(theta, qc_template, parameters, ising, backend, estimator, eval_log):
+   67      qc_bound = qc_template.assign_parameters(dict(zip(parameters, theta)))
+   68      transpiled = transpile(qc_bound, backend=backend, seed_transpiler=42)
+   69      hamiltonian = ising.apply_layout(transpiled.layout)
+   70      job = estimator.run([(transpiled, hamiltonian)])
+   71      result = job.result()[0].data.evs
+   72      eval_log.append(result)
+   73      return result
+==============================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/maxcut_vqe.py:76-112 (function run_vqe_maxcut)
+  BC 11: line 104 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 104 col 17 call high via import [pylocate]  call qiskit.transpile
+   76  def run_vqe_maxcut():
+   77      # 4-node cycle graph
+   78      edges = [(0, 1), (1, 2), (2, 3), (3, 0)]
+   79      n = 4
+   80      layers = 2
+   81      backend = AerSimulator()
+   82      estimator = Estimator(backend)
+   83      estimator.options.default_shots = 1000
+   84  
+   85      qubo = get_maxcut_qubo(n, edges)
+   86      ising, offset = convert_qubo_to_ising(qubo)
+   87  
+   88      # Total parameters = (layers + 1) * n
+   89      parameters = ParameterVector('θ', (layers + 1) * n)
+   90      init_theta = np.random.uniform(0, 2 * np.pi, len(parameters))
+   91  
+   92      # Build ansatz
+   93      qc_template = build_vqe_ansatz(n, layers, parameters)
+   94  
+   95      # Optimization
+   96      evals = []
+   97      result = minimize(cost_function, init_theta, args=(qc_template, parameters, ising, backend, estimator, evals),
+   98                        method='Powell', options={'maxiter': 300})
+   99      theta_opt = result.x
+  100  
+  101      # Final execution
+  102      qc_final = build_vqe_ansatz(n, layers, parameters)
+  103      qc_bound = qc_final.assign_parameters(dict(zip(parameters, theta_opt)))
+  104      transpiled = transpile(qc_bound, backend=backend)
+  105      job = backend.run(transpiled, shots=1024)
+  106      counts = job.result().get_counts()
+  107  
+  108      best_bitstring = max(counts, key=counts.get)
+  109      cut_value = sum(1 for (i, j) in edges if best_bitstring[i] != best_bitstring[j])
+  110  
+  111      print(f"Best bitstring: {best_bitstring}, Cut size: {cut_value}")
+  112      return counts, best_bitstring
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/mis_grover.py
+============================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/mis_grover.py:92-120 (while)
+  BC 11: line 103 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 103 col 21 call high via import [pylocate]  call qiskit.transpile
+   92      while m <= 2 ** (num_qubits // 2):
+   93          j = np.random.randint(0, m)
+   94          qc = QuantumCircuit(num_qubits, num_qubits)
+   95  
+   96          qc.compose(build_initial_state(), inplace=True)
+   97  
+   98          for _ in range(j):
+   99              qc.compose(oracle, inplace=True)
+  100              qc.compose(diffuser, inplace=True)
+  101  
+  102          qc.measure(range(num_qubits), range(num_qubits))
+  103          transpiled = transpile(qc, backend)
+  104          result = backend.run(transpiled, shots=shots).result()
+  105          counts = result.get_counts()
+  106  
+  107          sorted_counts = sorted(counts.items(), key=lambda x: x[1], reverse=True)
+  108          for bitstring, _ in sorted_counts:
+  109              bitstring = bitstring[::-1]  # reverse due to endianness
+  110              if is_valid_mis(bitstring, adj):
+  111                  size = count_ones(bitstring)
+  112                  if size > max_size:
+  113                      max_size = size
+  114                      best_solution = bitstring
+  115                  break
+  116  
+  117          if best_solution:
+  118              break
+  119  
+  120          m = min(int(np.ceil(λ * m)), int(np.ceil(np.sqrt(2 ** num_qubits))))
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/mul_qft.py
+============================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/mul_qft.py:96-96 (statement)
+  BC 11: line 96 col 7 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 96 col 7 call high via import [pylocate]  call qiskit.transpile
+   96  qc_t = transpile(qc, backend)
+##### src/c2q-dataset/usability_comparison/problem_examples_usability/sub_full.py
+=============================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/sub_full.py:57-57 (statement)
+  BC 11: line 57 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 57 col 21 call high via import [pylocate]  call qiskit.transpile
+   57  result = backend.run(transpile(qc, backend), shots=1024).result()
+##### src/problems/basic_arithmetic/arithmetic.py
+====================================================================
+src/problems/basic_arithmetic/arithmetic.py:26-34 (function execute)
+  BC 11: line 30 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 30 col 21 call high via import [pylocate]  call qiskit.transpile
+   26      def execute(self):
+   27          qc = self.quantum_circuit()
+   28  
+   29          backend = AerSimulator()
+   30          transpiled = transpile(qc, backend)
+   31          shots = 10000
+   32  
+   33          counts = backend.run(transpiled, shots=shots).result().get_counts()
+   34          return counts
+##### src/problems/factorization.py
+===============================================
+src/problems/factorization.py:16-16 (statement)
+  BC 6: line 16 col 30 import high via import [pylocate]  ref qiskit.primitives.Sampler
+   16  from qiskit.primitives import Sampler
+======================================================
+src/problems/factorization.py:35-43 (function execute)
+  BC 11: line 39 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 39 col 21 call high via import [pylocate]  call qiskit.transpile
+   35      def execute(self):
+   36          qc = self.grover(iterations=2)
+   37  
+   38          backend = AerSimulator()
+   39          transpiled = transpile(qc, backend)
+   40          shots = 10000
+   41  
+   42          counts = backend.run(transpiled, shots=shots).result().get_counts()
+   43          return counts
+##### src/problems/np_problems.py
+====================================================
+src/problems/np_problems.py:19-27 (function _grover)
+  BC 11: line 25 col 25 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 25 col 25 call high via import [pylocate]  call qiskit.transpile
+   19  def _grover(sat, iterations=2):
+   20      oracle = cnf_to_quantum_oracle_optimized(sat)
+   21      grover_circuit = grover(oracle,
+   22                              objective_qubits=list(range(sat.nv)),
+   23                              iterations=iterations)
+   24      backend = AerSimulator()
+   25      transpiled_circuit = transpile(grover_circuit, backend=backend)
+   26      counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+   27      return counts
+##### src/problems/tests/tests.py
+=================================================================
+src/problems/tests/tests.py:153-161 (function test_factorization)
+  BC 11: line 158 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 158 col 29 call high via import [pylocate]  call qiskit.transpile
+  153      def test_factorization(self):
+  154          factor = Factor(24)
+  155          qc = factor.grover(iterations=2)
+  156          print(qc)
+  157          backend = AerSimulator()
+  158          transpiled_circuit = transpile(qc, backend=backend)
+  159          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  160          plot_histogram(counts)
+  161          plt.show()
+##### src/recommender/recommender_engine.py
+==================================================
+src/recommender/recommender_engine.py:984-995 (if)
+  BC 11: line 994 col 36 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 994 col 36 call high via import [pylocate]  call qiskit.transpile
+  984                  if (
+  985                      "Quantinuum" in device
+  986                      and hasattr(device_dict["backend"], "get_compiled_circuit")
+  987                      and qiskit_to_tk is not None
+  988                      and tk_to_qiskit is not None
+  989                  ):
+  990                      qc_tk = qiskit_to_tk(qc)
+  991                      compiled_qc = device_dict["backend"].get_compiled_circuit(qc_tk)
+  992                      qc_transpiled = tk_to_qiskit(compiled_qc)
+  993                  else:
+  994                      qc_transpiled = transpile(qc, device_dict["backend"], seed_transpiler=77, layout_method='sabre',
+  995                                                routing_method='sabre', optimization_level=3)
+##### src/reports/helmi/algorithms/QAOA/QAOA.py
+==========================================================================
+src/reports/helmi/algorithms/QAOA/QAOA.py:180-240 (function qaoa_optimize)
+  BC 11: line 214 col 20 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 214 col 20 call high via import [pylocate]  call qiskit.transpile
+  180  def qaoa_optimize(qubo, layers, backend=AerSimulator()):
+  181      """
+  182      Implements QAOA with given QUBO.
+  183  
+  184      Parameters:
+  185      - qubo (numpy.ndarray): A QUBO matrix which defines the problem to be solved.
+  186      - layers (int): The number of QAOA layers to apply.
+  187      - backend: The backend to run the QAOA on.
+  188  
+  189      Returns:
+  190      - qc (QuantumCircuit): Complete QAOA circuit.
+  191      - parameters (ParameterVector): A list of parameters used in the QAOA circuit.
+  192      - theta (numpy.ndarray): An array of optimized parameters
+  193      - minimum_objective_value (float): Minimum objective value at the end of the optimization
+  194      - exp_value_list (list): A list of expectation values in every QAOA layer
+  195      """
+  196  
+  197      # Number of qubits = length of the QUBO matrix
+  198      n = len(qubo)
+  199  
+  200      # Initialize circuit
+  201      qc = initialize_qaoa(n)
+  202  
+  203      # Initialize parameters
+  204      parameters = ParameterVector('theta', 2 * layers)
+  205      theta = initialize_parameters(layers)
+  206  
+  207      # Convert the QUBO matrix to the Ising Hamiltonian
+  208      ising, offset = convert_qubo_to_ising(qubo)
+  209  
+  210      # Apply the QAOA layers
+  211      add_qaoa_layer(qc, ising, parameters, layers, n)
+  212  
+  213      qc.measure_all()
+  214      qc_transpiled = transpile(qc, backend, seed_transpiler=77, layout_method='sabre', routing_method='sabre')
+  215  
+  216      #estimator = Estimator(backend)
+  217      #estimator.options.default_shots = 1000
+  218  
+  219      # Optimize the parameters
+  220      #theta, minimum_objective_value, exp_value_list = optimize_parameters(qc, qubo, parameters, theta, backend)
+  221      theta, minimum_objective_value, exp_value_list = optimize_parameters(qc_transpiled, qubo, parameters, theta, backend)
+  222  
+  223      qaoa_dict = {
+  224          "qc": qc_transpiled,
+  225          "parameters": parameters,
+  226          "theta": theta,
+  227          "minimum_objective_value": minimum_objective_value,
+  228          "exp_value_list": exp_value_list,
+  229          "offset": offset
+  230      }
+  231  
+  232      qaoa_dict_saved = qaoa_dict.copy()
+  233      del qaoa_dict_saved["qc"]
+  234      del qaoa_dict_saved["parameters"]
+  235  
+  236      with open('qaoa_dict_saved.pkl', 'wb') as f:
+  237          pickle.dump(qaoa_dict_saved, f)
+  238  
+  239      # Return QAOA circuit, parameter list, optimized values for the parameters, minimum objective value at the end of the optimization and expectation values (objective values) in every QAOA layer
+  240      return qaoa_dict
+##### src/tests/tests.ipynb
+=========================================
+src/tests/tests.ipynb:106-106 (statement)
+  BC 11: line 106 col 6 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 106 col 6 call high via import [pylocate]  call qiskit.transpile
+  106  tqc = transpile(qc, sim)
+=========================================
+src/tests/tests.ipynb:152-152 (statement)
+  BC 11: line 152 col 6 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 152 col 6 call high via import [pylocate]  call qiskit.transpile
+  152  tqc = transpile(qc, sim)
+##### src/tests/tests.py
+==========================================================
+src/tests/tests.py:541-558 (function test_grover_operator)
+  BC 11: line 555 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 555 col 29 call high via import [pylocate]  call qiskit.transpile
+  541      def test_grover_operator(self):
+  542          # Example usage:
+  543  
+  544          # Define the oracle for Grover's algorithm
+  545          # This oracle flips the phase of the state |11> (marked state)
+  546          num_qubits = 2
+  547          oracle = QuantumCircuit(num_qubits)
+  548          oracle.cz(0, 1)  # Apply a controlled-Z gate to the state |11>
+  549          oracle.name = "Oracle"
+  550  
+  551          grover_circuit = grover(oracle, iterations=1)
+  552          backend = AerSimulator()
+  553  
+  554          grover_circuit.draw('mpl')
+  555          transpiled_circuit = transpile(grover_circuit, backend=backend)
+  556          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  557          plot_histogram(counts)
+  558          plt.show()
+=======================================================
+src/tests/tests.py:560-578 (function test_cnf_circuits)
+  BC 11: line 574 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 574 col 29 call high via import [pylocate]  call qiskit.transpile
+  560      def test_cnf_circuits(self):
+  561          # Define CNF formula using clauses
+  562          clauses = [
+  563              [-1, -2], [-2, -3], [-3, -4], [1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4]
+  564          ]
+  565          # Create a CNF object from the clauses
+  566          formula = CNF(from_clauses=clauses)
+  567          self.assertEqual(True, True)
+  568          qc = cnf_to_quantum_circuit_optimized(formula)
+  569          qc.measure_all()
+  570          combined_circuit = QuantumCircuit(qc.num_qubits)
+  571          combined_circuit.h([0, 1, 2, 3])
+  572          combined_circuit = combined_circuit.compose(qc)
+  573          backend = AerSimulator()
+  574          transpiled_circuit = transpile(combined_circuit, backend=backend)
+  575          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  576          plot_histogram(counts)
+  577          plt.show()
+  578          print(counts)
+====================================================
+src/tests/tests.py:621-646 (function test_is_grover)
+  BC 11: line 642 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 642 col 29 call high via import [pylocate]  call qiskit.transpile
+  621      def test_is_grover(self):
+  622          problem_type, data = self.parser.parse(self.is_snippet)
+  623          print(problem_type, data)
+  624          G = nx.Graph()
+  625          G.add_edges_from([(0, 1), (0, 2), (1, 2)])
+  626          graph = Graph([(0, 1), (0, 2), (1, 2)])
+  627          graph.visualize()
+  628          # Convert to SAT problem with an independent set of size 2
+  629          independent_set_cnf = independent_set_to_k_sat(data.G, 1)
+  630          oracle = cnf_to_quantum_oracle_optimized(independent_set_cnf)
+  631          state_prep = QuantumCircuit(oracle.num_qubits)
+  632          state_prep.h([0, 1, 2])
+  633          grover_circuit = grover(oracle, objective_qubits=[0, 1, 2],
+  634                                  working_qubits=[0, 1, 2], state_pre=state_prep
+  635                                  , iterations=1)
+  636          oracle.draw('mpl')
+  637          plt.show()
+  638          print(solve_all_cnf_solutions(independent_set_cnf))
+  639          # print(op.decompose())
+  640          print(grover_circuit)
+  641          backend = AerSimulator()
+  642          transpiled_circuit = transpile(grover_circuit, backend=backend)
+  643          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  644          plot_histogram(counts)
+  645          plt.show()
+  646          print(counts)
+=====================================================
+src/tests/tests.py:648-669 (function test_cnf_grover)
+  BC 11: line 665 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 665 col 29 call high via import [pylocate]  call qiskit.transpile
+  648      def test_cnf_grover(self):
+  649          cnf = [[-1, -2, -3], [1, 2, 3], [1, -2, -3], [1, 3, -2], [-1, -2, 3], [2, 1, 4],
+  650                 [-1, -3, -4], [2, 3, 4], [1, 3, 4], [1, -3, 4], [1, 3, 5], [3, 4, 5], [-2, -3, -5], [1, 2, -3],
+  651                 [2, 4, 5], [2, 3, 5], [-1, -4, -5], [3, 4]]
+  652  
+  653          # Convert clauses to CNF formula
+  654          formula = CNF(from_clauses=cnf)
+  655          print(solve_all_cnf_solutions(formula))
+  656          oracle = cnf_to_quantum_oracle_optimized(formula)
+  657          state_prep = QuantumCircuit(oracle.num_qubits)
+  658          state_prep.h([0, 1, 2, 3, 4])
+  659          grover_circuit = grover(oracle, iterations=3,
+  660                                  objective_qubits=[0, 1, 2, 3, 4],
+  661                                  state_pre=state_prep,
+  662                                  working_qubits=[0, 1, 2, 3, 4]
+  663                                  )
+  664          backend = AerSimulator()
+  665          transpiled_circuit = transpile(grover_circuit, backend=backend)
+  666          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  667          print(counts)
+  668          plot_histogram(counts)
+  669          plt.show()
+=================================================
+src/tests/tests.py:671-679 (function test_factor)
+  BC 11: line 676 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 676 col 29 call high via import [pylocate]  call qiskit.transpile
+  671      def test_factor(self):
+  672          factor = Factor(35)
+  673          qc = factor.grover(iterations=2)
+  674          print(qc)
+  675          backend = AerSimulator()
+  676          transpiled_circuit = transpile(qc, backend=backend)
+  677          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  678          plot_histogram(counts)
+  679          plt.show()
+==============================================
+src/tests/tests.py:739-756 (function test_def)
+  BC 11: line 750 col 24 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 750 col 24 call high via import [pylocate]  call qiskit.transpile
+  739      def test_def(self):
+  740          # Create a sample circuit
+  741          from qiskit import assemble
+  742          qc = QuantumCircuit(2)
+  743          qc.h(0)
+  744          qc.cx(0, 1)
+  745  
+  746          # Choose a backend (here, a simulator)
+  747          backend = Aer.get_backend('qasm_simulator')
+  748  
+  749          # Transpile and assemble the circuit into a Qobj
+  750          transpiled_qc = transpile(qc, backend)
+  751          qobj = assemble(transpiled_qc, backend)
+  752  
+  753          # Convert the Qobj to a dictionary and then to JSON
+  754          qobj_dict = qobj.to_dict()  # Qobj has a to_dict() method
+  755          json_str = json.dumps(qobj_dict, indent=2)
+  756          print(json_str)

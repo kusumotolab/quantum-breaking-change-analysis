@@ -1,0 +1,52 @@
+        for qreg in dag.qregs.values():
+            new_dag.add_qreg(qreg)
+        for creg in dag.cregs.values():
+            new_dag.add_creg(creg)
+
+        # Update start time dictionary for the new_dag.
+        # This information may be used for further scheduling tasks,
+        # but this is immediately invalidated because node id is updated in the new_dag.
+        self.property_set["node_start_time"].clear()
+
+        new_dag.name = dag.name
+        new_dag.metadata = dag.metadata
+        new_dag._unit = self.property_set["time_unit"]
+        new_dag.global_phase = dag.global_phase
+
+        idle_after = dict.fromkeys(dag.qubits, 0)
+
+        # Compute fresh circuit duration from the node start time dictionary and op duration.
+        # Note that pre-scheduled duration may change within the alignment passes, i.e.
+        # if some instruction time t0 violating the hardware alignment constraint,
+        # the alignment pass may delay t0 and accordingly the circuit duration changes.
+        circuit_duration = 0
+        for node in dag.topological_op_nodes():
+            if node in node_start_time:
+                t0 = node_start_time[node]
+                dur = self.get_duration(node, dag)
+                t1 = t0 + dur
+                circuit_duration = max(circuit_duration, t1)
+
+                if isinstance(node.op, Delay):
+                    # The padding class considers a delay instruction as idle time
+                    # rather than instruction. Delay node is removed so that
+                    # we can extract non-delay predecessors.
+                    dag.remove_op_node(node)
+                    continue
+
+                for bit in node.qargs:
+                    # Fill idle time with some sequence
+                    if t0 - idle_after[bit] > 0 and self.__delay_supported(dag.find_bit(bit).index):
+                        # Find previous node on the wire, i.e. always the latest node on the wire
+                        prev_node = next(new_dag.predecessors(new_dag.output_map[bit]))
+25:from qiskit.transpiler.instruction_durations import InstructionDurations
+61:        durations: InstructionDurations = None,
+69:            durations: The instruction durations. This is mostly for legacy applications without
+75:        self.durations = durations
+80:            return node.op.duration
+83:        if not self.target and not self.durations:
+100:        return self.durations.get(node.name, indices)
+221:            raise TranspilerError("Scheduling cannot run on circuits with stretch durations.")
+46:from qiskit.transpiler.passes import PadDelay
+662:        # Call padding pass if circuit is scheduled
+663:        scheduling.append(PadDelay(target=target, durations=instruction_durations))

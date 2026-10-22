@@ -1,0 +1,119 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 89
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "9430a1b5-31c3-45db-831e-6af4ed926f1b",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "e 2 is complete: the ledger validates and the three declared validation commands pass in the sandbox. I edited the client, but I did not commit. Stage 1 was not touched.\n\n## Validation\n\nBaseline (before edits, `exec` seq 7–9): all three commands failed at import, with `No module named 'qiskit.qasm.exceptions'`.\n\nAfter edits (seq 12–14, latest run of each):\n\n| Command | Result |\n|---|---|\n| `cd /w && python -c \"import qdao.qiskit.gate\"` | passed |\n| `cd /w && python -c \"import qdao.qiskit.instruction\"` | passed |\n| `cd /w && python -m pytest -q ... circuit_test.py manager_test.py util_test.py` | 10 passed, 5 warnings (quafu regex deprecation warnings) |\n\nThe version probe reports `qiskit 1.0.1`. `repair_report.py validate` returns \"89 BC dispositions, validation=passed\". The sandbox is stopped.\n\n## Dispositions (89 BCs)\n\n- **repaired (3)**\n  - **BC 0** (`qiskit.extensions` removed): `gate.py` now imports `UnitaryGate` from `qiskit.circuit.library`.\n  - **BC 4** (`QuantumCircuit.qasm` removed): 8 sites in `example.py` and `tests/qdao/engine_test.py` now use `qiskit.qasm2.dumps(circ)`.\n  - **BC 41** (`qiskit.qasm` removed): `instruction.py` uses `QASM2ExportError` in place of `QasmError`.\n- **unaffected (1)**\n  - **BC 76** (default draw style): the `draw()` calls only render figures and nothing compares their output.\n- **environment_checked (7)**, BCs 82–88: no client manifest references qiskit-terra, the lock supplies the other packages, and the client has no Clifford, namespace-hook, parallel-process, extras or graphviz use. BCs 87 and 88 are behaviour-only; they are checked only by the validation commands, which pass.\n- **not_found (78)**: the complete AST locator run had zero hits, and a text grep of the client found no qiskit use of those APIs.\n\n## Judgement calls\n\n- **BC 41, exception class:** the BC names `qiskit.qasm2` but not an exception class. I mapped `QasmError` to `QASM2ExportError` because qiskit 1.0.1's `qasm2/export.py:253` raises that class with the same \"can only condition on registers\" message.\n- **BC 4, test file:** I edited `tests/qdao/engine_test.py`, which is not in the validation set, because its calls break under 1.0.1. Its validation coverage is therefore nil; those edits are only checked by reading.\n- **Left alone:** `README.md:62` still has `circ.qasm()`, the docstring at `gate.py:66` still names `qiskit.extensions`, and the commented-out `qasm` lines are unchanged. The `from qiskit import QuantumCircuit, qiskit` line in `engine_test.py` is pre-existing and untouched.\n- **Dependencies:** policy is `none`, so no manifest was changed. `extra_install_commands` is empty.\n\n## git diff\n\n```diff\n--- a/example.py\n+++ b/example.py\n@@ -1,6 +1,7 @@\n from qdao import Engine\n from qiskit.circuit.random import random_circuit\n from qiskit import transpile\n+from qiskit import qasm2\n from qiskit_aer import Aer\n@@ -20,7 +21,7 @@\n quafu_circ = QuantumCircuit(1)\n-quafu_circ.from_openqasm(circ.qasm())\n+quafu_circ.from_openqasm(qasm2.dumps(circ))\n--- a/qdao/qiskit/gate.py\n+++ b/qdao/qiskit/gate.py\n@@ -68,7 +68,7 @@\n-        from qiskit.extensions.unitary import (\n+        from qiskit.circuit.library import (\n             UnitaryGate,\n--- a/qdao/qiskit/instruction.py\n+++ b/qdao/qiskit/instruction.py\n@@ -42,7 +42,7 @@\n-from qiskit.qasm.exceptions import QasmError\n+from qiskit.qasm2 import QASM2ExportError\n@@ -476,7 +476,7 @@\n-            raise QasmError(\n+            raise QASM2ExportError(\n--- a/tests/qdao/engine_test.py\n+++ b/tests/qdao/engine_test.py\n@@ -3,6 +3,7 @@\n from qiskit import QuantumCircuit, qiskit\n+from qiskit import qasm2\n@@ (7 hunks) @@\n-                f.write(circ.qasm())\n+                f.write(qasm2.dumps(circ))\n-        quafu_circ.from_openqasm(circ.qasm())\n+        quafu_circ.from_openqasm(qasm2.dumps(circ))\n```\n\nFour files changed, all modifications, none committed. Ledger and logs are in `stage2/`: `preflight.json`, `locations.json`, `locate-run.json`, `repair_report.json`, and `exec_log.main.jsonl`.",
+  "cost": {
+    "total_cost_usd": 0.138387005,
+    "input_tokens": 66,
+    "output_tokens": 43402,
+    "cache_read_input_tokens": 2310726,
+    "cache_creation_input_tokens": 119137
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2052,
+      "outputTokens": 43429,
+      "cacheReadInputTokens": 2310726,
+      "cacheCreationInputTokens": 119137,
+      "webSearchRequests": 0,
+      "costUSD": 0.138387005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 24331,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 218.58,
+  "api_duration_s": 200.505,
+  "turns": 42,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 28,
+    "Edit": 8,
+    "Grep": 2
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 8,
+    "preflight": 1,
+    "py_locate": 1,
+    "ast_context": 2,
+    "repair_report": 3
+  },
+  "bash_commands": 28,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 250
+  },
+  "launch": {
+    "started": "2026-10-16T12:25:05",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T12:28:44",
+    "wall_s": 219.7,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 89 BC dispositions, validation=passed, qiskit==1.0.1 in the sandbox\n"
+  },
+  "diff_stat": " example.py                 |  3 ++-\n qdao/qiskit/gate.py        |  2 +-\n qdao/qiskit/instruction.py |  4 ++--\n tests/qdao/engine_test.py  | 15 ++++++++-------\n 4 files changed, 13 insertions(+), 11 deletions(-)\n"
+}

@@ -1,0 +1,137 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 82
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "634d4c89-15eb-4471-b45d-df6fe99c915d",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is finished and `handoff.py validate` passed (exit code 0). The handoff has 79 breaking changes (BCs) and 578 patterns, with `--precision-reviewed` set and both commits passed.\n\nAll of these are in `work_dir`:\n- `bc_final_list.json`\n- `locator.json`\n- `locator1.json`, the precision-reviewed copy that the handoff points to\n- `handoff.json`\n\nI also left `up.py`, the note extracts and `scratch/` (the generator and verifier scripts) there.\n\n**Identities.** The old tag `0.25.0` is the Terra code behind pip `qiskit` 0.44.0. The new tag is `1.0.2`. Reno notes moved into `0.xx/` folders between the tags, so I selected notes by basename: those present at `1.0.2` but not at `0.25.0`.\n\n**How each BC was confirmed.** I checked each removal against the source at both tags. The checks covered file or module presence, `def`/`class` presence, and the changed defaults and signatures (`convert_to_target` flags, `approximation_degree`, `rho`, `circuits`, `Pauli.__init__`). I opened and read the libraries' source diffs, not only the release notes. The list covers:\n- removed modules (`algorithms`, `opflow`, `extensions`, `tools`, `qasm`, `test`, `BasicAer`, the fake backends, `execute` and others)\n- removed methods\n- the singleton-gate setter breaks\n- changed defaults\n- environment changes\n\n**Where the notes were wrong or incomplete:**\n- `qiskit.utils.deprecate_function` is still present in `1.0.2`, despite a 0.45 note saying it was removed. I dropped that BC.\n- The note says `BooleanFunction` was removed from `qiskit.circuit`. The `0.25.0` source lists `BooleanExpression` and has no `BooleanFunction`, so I targeted `BooleanExpression`.\n- `qiskit.passmanager.flow_controllers.FlowController` exists at neither tag, so I dropped it. `decompose_cnotdihedral` was not exported from `qiskit.quantum_info` at `0.25.0`, so I dropped that target too.\n- I did not check `qiskit.providers.aer` and `qiskit.providers.ibmq` against the library source at `0.25.0`. They are old import hooks, so the check can't see them; the evidence is the redirect hook in `qiskit/__init__.py`.\n\n**BCs with `RequireInfoFlag: true`** (the evidence for the fix is missing):\n- `opflow` and `QuantumInstance`: only external guide links, which I did not fetch.\n- Algorithm utils, `IBMQ`, `CouplingMap.subgraph` and `ParametricPulse`: no concrete replacement given.\n- Discrete pulses, `get_vf2_limits`, `NoiseAdaptiveLayout`, `BIPMapping` and `process_fidelity`: the mapping is not documented.\n- The `QuantumCircuit` methods removed with `extensions` (`diagonal`, `iso`, `uc` and others): the argument mapping is not documented.\n- Primitive base-class internals: only the source diff exists, no release note.\n- The `qpy.dump` default format change (v8 to v11): I did not read the `version=` argument in detail.\n\n**Considered but not emitted as patterns** (no usable locator):\n- `Clifford.__getitem__` and `__setitem__` removal, because indexing can't be matched.\n- The `link_interval_dt` style key.\n- Behaviour-only changes: the `assign_parameters` binding change, the unscheduled-circuit `timeline_drawer` behaviour, and the preset pass-manager changes (VF2 limits, initial resets kept).\n- The `TwoQubitBasisDecomposer` `target=` alias, which is only described in a BC description.\n\n**Precision pass.** I removed `?` from the generic member names `register`, `index`, `hamiltonian`, `subgraph` and `snapshot`, which was 16 patterns. I kept it on names specific to Qiskit, such as `cnot`, `toffoli`, `fredkin`, `mct`, `bind_parameters`, `squ`, `ucrx`/`ucry`/`ucrz` and `isometry`.",
+  "cost": {
+    "total_cost_usd": 1.9489916999999999,
+    "input_tokens": 80,
+    "output_tokens": 71248,
+    "cache_read_input_tokens": 3839032,
+    "cache_creation_input_tokens": 187340
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1783,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00019530000000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 80,
+      "outputTokens": 71248,
+      "cacheReadInputTokens": 3839032,
+      "cacheCreationInputTokens": 187340,
+      "webSearchRequests": 0,
+      "costUSD": 1.9487964,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 24117,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 569.552,
+  "api_duration_s": 495.472,
+  "turns": 41,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 37
+  },
+  "script_calls": {
+    "handoff": 2,
+    "transform_targets": 2
+  },
+  "bash_commands": 37,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 246,
+        "tool": "Bash",
+        "input": "cat > /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-0.44.0-1.0.2__r5/work/scratch/verify.py <<'EOF'\nimport json, subprocess, re, sys, functools\nLIB=\"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-0.44.0-1.0.2__r5/library\"\nbcs=json.load(open(\"/",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 305
+  },
+  "launch": {
+    "started": "2026-10-16T09:00:43",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T09:10:13",
+    "wall_s": 570.5,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"0.44.0\",\n  \"new_version\": \"1.0.2\",\n  \"bc_count\": 79,\n  \"pattern_count\": 578,\n  \"handoff_sha256\": \"7730cdbb48d27d8207a93eaec1c9c4fc45c7e8fc48de7ed5b5072b02088f9694\",\n  \"bc_list_sha256\": \"42f252c39b100b79c8488db536855d3a58c13a96c8cf9fe6ccd5c99d68b1c3dc\",\n  \"pattern_file_sha256\": \"1371212055b0c4857862471885db9d7b2dc2122a03311e76efee10425a561ae3\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-0.44.0-1.0.2__r5/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-0.44.0-1.0.2__r5/work/locator1.json\"\n}\n"
+  }
+}

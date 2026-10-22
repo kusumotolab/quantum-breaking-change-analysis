@@ -1,0 +1,31 @@
+        for qreg in dag.qregs.values():
+            new_dag.add_qreg(qreg)
+        for creg in dag.cregs.values():
+            new_dag.add_creg(creg)
+
+        # Update start time dictionary for the new_dag.
+        # This information may be used for further scheduling tasks,
+        # but this is immediately invalidated because node id is updated in the new_dag.
+        self.property_set["node_start_time"].clear()
+
+        new_dag.name = dag.name
+        new_dag.metadata = dag.metadata
+        new_dag._unit = self.property_set["time_unit"]
+        new_dag.global_phase = dag.global_phase
+
+        idle_after = dict.fromkeys(dag.qubits, 0)
+
+        # Compute fresh circuit duration from the node start time dictionary and op duration.
+        # Note that pre-scheduled duration may change within the alignment passes, i.e.
+        # if some instruction time t0 violating the hardware alignment constraint,
+        # the alignment pass may delay t0 and accordingly the circuit duration changes.
+        circuit_duration = 0
+        for node in dag.topological_op_nodes():
+            if node in node_start_time:
+                t0 = node_start_time[node]
+                dur = self.get_duration(node, dag)
+                t1 = t0 + dur
+                circuit_duration = max(circuit_duration, t1)
+
+                if isinstance(node.op, Delay):
+                    # The padding class considers a delay instruction as idle time

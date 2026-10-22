@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "repair_report (Python port)",
+  "description": "Created by `repair_report.py init`; the agent fills entries, extra_install_commands and validation; `repair_report.py validate` checks it against the sandbox log.",
+  "type": "object",
+  "required": ["schema_version", "handoff", "handoff_sha256", "bc_list_sha256", "pattern_file_sha256", "preflight", "preflight_sha256", "locate_run", "locate_run_sha256", "supplemental_run", "supplemental_run_sha256", "locations_sha256", "target_client_dir", "package_name", "new_version", "state_dir", "entries", "extra_install_commands", "validation"],
+  "properties": {
+    "schema_version": {"const": "py-1"},
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bc_id", "status", "hit_count", "changed_files", "evidence", "notes"],
+        "properties": {
+          "bc_id": {"type": "integer", "minimum": 0},
+          "status": {"enum": ["pending", "repaired", "unaffected", "not_found", "manual", "blocked", "environment_checked"]},
+          "hit_count": {"type": "integer", "minimum": 0},
+          "changed_files": {"type": "array", "items": {"type": "string"}, "description": "Relative paths; each must differ from the original commit."},
+          "evidence": {"type": "array", "items": {"type": "string"}},
+          "notes": {"type": "string"}
+        }
+      }
+    },
+    "extra_install_commands": {"type": "array", "items": {"type": "string"}, "description": "Installs beyond the declared ones that the repair needs; replayed by the final judge."},
+    "validation": {
+      "type": "object",
+      "required": ["overall", "commands"],
+      "properties": {
+        "overall": {"enum": ["pending", "passed", "unverified", "failed"]},
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["command", "status", "exec_seq"],
+            "properties": {
+              "command": {"type": "string", "description": "Exactly as declared in the preflight."},
+              "status": {"enum": ["passed", "failed", "skipped"]},
+              "exec_seq": {"type": "integer", "description": "The seq sandbox.py exec printed for this run."}
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,189 @@
+=============================================================
+piqture/data_encoder/image_representations/neqr.py:65-68 (if)
+  BC 12: line 66 col 16 call low via untraced [pylocate]  ref qiskit.QuantumCircuit#mct?
+   65              if color == "1":
+   66                  self.circuit.mct(
+   67                      control_qubits=control_qubits, target_qubit=self.feature_dim + index
+   68                  )
+======
+========================================================================
+piqture/gates/two_qubit_unitary.py:133-171 (function real_general_block)
+  BC 12: line 154 col 8 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#cnot?
+  BC 12: line 164 col 8 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#cnot?
+  133      @staticmethod
+  134      def real_general_block(
+  135          parameter_vector: ParameterVector,
+  136      ) -> tuple[QuantumCircuit, ParameterVector]:
+  137          """
+  138          Builds a two-qubit unitary gate with a general parameterization,
+  139          consisting of real gates only, as given in the following reference paper.
+  140  
+  141          Reference:
+  142              [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+  143              general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+  144              Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+  145  
+  146          Args:
+  147              parameter_vector (ParameterVector): list of parameters
+  148              of the unitary gates.
+  149          """
+  150          block = QuantumCircuit(2)
+  151          block.rz(np.pi / 2, 0)
+  152          block.rz(np.pi / 2, 1)
+  153          block.ry(np.pi / 2, 1)
+  154          block.cnot(1, 0)
+  155  
+  156          block.rz(parameter_vector[0], 0)
+  157          block.ry(parameter_vector[1], 0)
+  158          block.rz(parameter_vector[2], 0)
+  159  
+  160          block.rz(parameter_vector[3], 1)
+  161          block.ry(parameter_vector[4], 1)
+  162          block.rz(parameter_vector[5], 1)
+  163  
+  164          block.cnot(1, 0)
+  165          block.ry(-np.pi / 2, 1)
+  166          block.rz(-np.pi / 2, 0)
+  167          block.rz(-np.pi / 2, 1)
+  168  
+  169          parameter_vector = parameter_vector[6:]
+  170  
+  171          return block, parameter_vector
+===========================================================================
+piqture/gates/two_qubit_unitary.py:173-216 (function complex_general_block)
+  BC 12: line 198 col 8 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#cnot?
+  BC 12: line 202 col 8 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#cnot?
+  BC 12: line 205 col 8 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#cnot?
+  173      @staticmethod
+  174      def complex_general_block(
+  175          parameter_vector: ParameterVector,
+  176      ) -> tuple[QuantumCircuit, ParameterVector]:
+  177          """
+  178          Builds a two-qubit unitary gate with a general parameterization,
+  179          consisting of complex gates, as given in the following reference paper.
+  180  
+  181          Reference:
+  182              [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+  183              general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+  184              Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+  185  
+  186          Args:
+  187              parameter_vector (ParameterVector): list of parameters
+  188              of the unitary gates.
+  189          """
+  190          block = QuantumCircuit(2)
+  191          block.rz(parameter_vector[0], 0)
+  192          block.ry(parameter_vector[1], 0)
+  193          block.rz(parameter_vector[2], 0)
+  194  
+  195          block.rz(parameter_vector[3], 1)
+  196          block.ry(parameter_vector[4], 1)
+  197          block.rz(parameter_vector[5] + np.pi / 2, 1)
+  198          block.cnot(1, 0)
+  199  
+  200          block.rz((2 * parameter_vector[6]) - np.pi / 2, 0)
+  201          block.ry(np.pi / 2 - (2 * parameter_vector[7]), 1)
+  202          block.cnot(0, 1)
+  203          block.ry((2 * parameter_vector[8]) - np.pi / 2, 1)
+  204  
+  205          block.cnot(1, 0)
+  206          block.rz(parameter_vector[9], 1)
+  207          block.ry(parameter_vector[10], 1)
+  208          block.rz(parameter_vector[11], 1)
+  209  
+  210          block.rz(parameter_vector[12] - np.pi / 2, 0)
+  211          block.ry(parameter_vector[13], 0)
+  212          block.rz(parameter_vector[14], 0)
+  213  
+  214          parameter_vector = parameter_vector[15:]
+  215  
+  216          return block, parameter_vector
+======
+===================================================================================
+tests/data_encoder/image_representations/test_ineqr.py:26-49 (function circuit_2_2)
+  BC 12: line 34 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+  BC 12: line 35 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+  BC 12: line 39 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+  BC 12: line 43 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+  BC 12: line 44 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+  BC 12: line 47 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+   26  @pytest.fixture
+   27  def circuit_2_2():
+   28      """Circuit fixture for img_dims (2, 2)"""
+   29      circuit = QuantumCircuit(2 + COLOR_QUBITS)
+   30      circuit.h(range(2))
+   31      # Pixel vals = [[40, 128], [65, 2]]
+   32      # Pixel-00
+   33      circuit.x([0, 1])
+   34      circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 2)
+   35      circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 4)
+   36      circuit.x([0, 1])
+   37      # Pixel-01
+   38      circuit.x(0)
+   39      circuit.mct(control_qubits=list(range(2)), target_qubit=2)
+   40      circuit.x(0)
+   41      # Pixel-10
+   42      circuit.x(1)
+   43      circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 1)
+   44      circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 7)
+   45      circuit.x(1)
+   46      # Pixel-11
+   47      circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 6)
+   48  
+   49      return circuit
+===================================================================================
+tests/data_encoder/image_representations/test_ineqr.py:52-86 (function circuit_4_2)
+  BC 12: line 60 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+  BC 12: line 64 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+  BC 12: line 68 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+  BC 12: line 72 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+  BC 12: line 84 col 4 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+   52  @pytest.fixture
+   53  def circuit_4_2():
+   54      """Circuit fixture for img_dims (4, 2)"""
+   55      circuit = QuantumCircuit(3 + COLOR_QUBITS)
+   56      circuit.h(range(3))
+   57      # Pixel vals = [[128, 64, 1, 2], [0, 0, 0, 1]]
+   58      # Pixel-000
+   59      circuit.x([0, 1, 2])
+   60      circuit.mct(control_qubits=list(range(3)), target_qubit=3)
+   61      circuit.x([0, 1, 2])
+   62      # Pixel-001
+   63      circuit.x([0, 1])
+   64      circuit.mct(control_qubits=list(range(3)), target_qubit=3 + 1)
+   65      circuit.x([0, 1])
+   66      # Pixel-010
+   67      circuit.x([0, 2])
+   68      circuit.mct(control_qubits=list(range(3)), target_qubit=3 + 7)
+   69      circuit.x([0, 2])
+   70      # Pixel-011
+   71      circuit.x(0)
+   72      circuit.mct(control_qubits=list(range(3)), target_qubit=3 + 6)
+   73      circuit.x(0)
+   74      # Pixel-100
+   75      circuit.x([1, 2])
+   76      circuit.x([1, 2])
+   77      # Pixel-101
+   78      circuit.x(1)
+   79      circuit.x(1)
+   80      # Pixel-110
+   81      circuit.x(2)
+   82      circuit.x(2)
+   83      # Pixel-111
+   84      circuit.mct(control_qubits=list(range(3)), target_qubit=3 + 7)
+   85  
+   86      return circuit
+===================================================================
+tests/data_encoder/image_representations/test_ineqr.py:158-161 (if)
+  BC 12: line 159 col 24 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+  158                      if val == "1":
+  159                          test_circuit.mct(
+  160                              control_qubits=list(range(3)), target_qubit=3 + index
+  161                          )
+======
+================================================================
+tests/data_encoder/image_representations/test_neqr.py:36-37 (if)
+  BC 12: line 37 col 16 call high via resolver [pylocate]  ref qiskit.circuit.QuantumCircuit#mct?
+   36              if color == "1":
+   37                  test_circuit.mct(list(range(feature_dim)), feature_dim + index)
+======

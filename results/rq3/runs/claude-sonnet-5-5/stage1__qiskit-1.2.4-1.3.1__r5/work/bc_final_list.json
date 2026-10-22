@@ -1,0 +1,276 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "bc_type": null,
+      "BC_description": "1.3.0: PauliEvolutionGate, EvolvedOperatorAnsatz and PauliFeatureMap now diagonalize the Pauli-Y operator with the sqrt(X) gate (SXGate / SXdgGate) instead of H\u00b7S or RX(-pi/2). Circuits built have different gates (same unitary action up to the basis change), which breaks code relying on the exact gate content, basis, depth or gate counts. Confirmed: 1.2.4 pauli_feature_map.py used circuit.h / circuit.rx(\u00b1pi/2); 1.3.1 uses circuit.sx / circuit.sxdg; the Rust pauli_evolution.rs maps 'y' to SXGate.",
+      "Reference": [
+        "releasenotes/notes/1.3/pauli-evo-plugins-612850146c3f7d49.yaml (upgrade)",
+        "git show 1.3.1:crates/accelerate/src/circuit_library/pauli_evolution.rs",
+        "git diff 1.2.4 1.3.1 -- qiskit/circuit/library/data_preparation/pauli_feature_map.py"
+      ],
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.PauliEvolutionGate",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.pauli_evolution.PauliEvolutionGate",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.EvolvedOperatorAnsatz",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.n_local.evolved_operator_ansatz.EvolvedOperatorAnsatz",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.PauliFeatureMap",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.data_preparation.pauli_feature_map.PauliFeatureMap",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Release note guidance: if the old gate usage is required, build the circuits with Qiskit 1.2 and export them with qiskit.qpy.dump, or write a custom TransformationPass that translates SXGate/SXdgGate to the desired basis change gate. Otherwise adjust any code asserting exact gate lists or counts.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 1,
+      "bc_type": null,
+      "BC_description": "1.3.0: QuantumVolume generates different unitary matrices and permutations for a given seed than 1.2 because a new internal RNG is used. Code relying on seed-reproducible circuits or fixed expected results changes silently. Confirmed QuantumVolume (qiskit/circuit/library/quantum_volume.py) in 1.3.1 (a new quantum_volume function is also added); the RNG change itself is in Rust and the note is the evidence.",
+      "Reference": [
+        "releasenotes/notes/1.3/add-qv-function-a8990e248d5e7e1a.yaml (upgrade_circuits)"
+      ],
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.QuantumVolume",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.quantum_volume.QuantumVolume",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Release note guidance: to reproduce an exact circuit, generate it with the previous Qiskit release (flatten=True), export with qiskit.qpy.dump and load it with qiskit.qpy.load in 1.3.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 2,
+      "bc_type": null,
+      "BC_description": "1.3.0: BackendSamplerV2 no longer clears circuit metadata before calling the wrapped BackendV2.run(). Confirmed: 1.3.1 backend_sampler_v2.py passes clear_metadata=False to _run_circuits; 1.2.4 had no such argument.",
+      "Reference": [
+        "releasenotes/notes/1.3/backend-sampler-v2-level1-dc13af460cd38454.yaml (upgrade_primitives)",
+        "git diff 1.2.4 1.3.1 -- qiskit/primitives/backend_sampler_v2.py"
+      ],
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.primitives.BackendSamplerV2",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.backend_sampler_v2.BackendSamplerV2",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "If the old behavior is needed, clear metadata before running: circuit.metadata.clear() before BackendSamplerV2.run(...).",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 3,
+      "bc_type": null,
+      "BC_description": "1.3.0: DAGOpNode/DAGNode objects returned from DAGCircuit methods are no longer shared references to the DAG's data (DAGCircuit is now Rust-backed). Mutating a node, e.g. `node.op = new_op` inside `for node in dag.op_nodes()`, no longer modifies the DAG; node identity (`is`) comparisons fail while == still works.",
+      "Reference": [
+        "releasenotes/notes/1.3/dag-oxide-60b3d7219cb21703.yaml (upgrade_transpiler)",
+        "git show 1.3.1:crates/circuit/src/dag_node.rs"
+      ],
+      "Changed_object": {
+        "type": "write",
+        "targets": [
+          {
+            "fqn": "qiskit.dagcircuit.DAGOpNode",
+            "member": "op",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagnode.DAGOpNode",
+            "member": "op",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `for node in dag.op_nodes(): node.op = new_op`  After: `for node in dag.op_nodes(): dag.substitute_node(node, new_op)` (or DAGCircuit.substitute_node_with_dag). Replace `is` comparisons on nodes with ==.",
+      "RequireInfo": "Only the `.op` attribute write is located; other mutation of node attributes (qargs, cargs) and identity comparisons are not enumerated in the note's examples.",
+      "RequireInfoFlag": true
+    },
+    {
+      "Id": 4,
+      "bc_type": "default_value_change",
+      "BC_description": "1.3.0: qpy.dump() emits QPY format version 13 by default (QPY_VERSION 12 -> 13 in qiskit/qpy/common.py; dump(version=common.QPY_VERSION)). Payloads written with the default are not loadable by Qiskit < 1.3.",
+      "Reference": [
+        "releasenotes/notes/1.3/add-qpy-v13-3b22ae33045af6c1.yaml (upgrade_qpy)",
+        "git show 1.2.4:qiskit/qpy/common.py",
+        "git show 1.3.1:qiskit/qpy/common.py"
+      ],
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.qpy.dump",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.qpy.interface.dump",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "version",
+              "position": 4
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "Before: qpy.dump(circuit, fptr)  After: qpy.dump(circuit, fptr, version=12) when the payload must be loaded by an earlier Qiskit.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 5,
+      "bc_type": null,
+      "BC_description": "1.3.0: transpile() has a new argument qubits_initially_zero=True (keyword at the end of the signature) and now assumes qubits start in |0>, which lets transpilation (HighLevelSynthesis) optimize accordingly. Confirmed in qiskit/compiler/transpiler.py at 1.3.1; absent at 1.2.4.",
+      "Reference": [
+        "releasenotes/notes/1.3/hls-with-ancillas-d6792b41dfcf4aac.yaml (upgrade_transpiler)",
+        "git diff 1.2.4 1.3.1 -- qiskit/compiler/transpiler.py"
+      ],
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.transpile",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.transpile",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.transpiler.transpile",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: transpile(qc, ...)  After: transpile(qc, ..., qubits_initially_zero=False) to avoid the |0> assumption.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 6,
+      "bc_type": null,
+      "BC_description": "1.3.0: DAGCircuit.replace_block_with_op now raises DAGCircuitError when an n-qubit operation is placed on a block of m != n qubits (previously it silently left the DAG invalid). Confirmed in crates/circuit/src/dag_circuit.rs at 1.3.1 (Err(DAGCircuitError)); 1.2.4 Python implementation had no such check.",
+      "Reference": [
+        "releasenotes/notes/1.3/raise-on-illegal-replace-block-50cef8da757a580a.yaml (fixes)",
+        "git show 1.3.1:crates/circuit/src/dag_circuit.rs"
+      ],
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "replace_block_with_op",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "replace_block_with_op",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Ensure op.num_qubits equals the number of qubits in the block passed to replace_block_with_op.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 7,
+      "bc_type": null,
+      "BC_description": "1.3.0: BasicSimulator.configuration().basis_gates is now a list instead of a dict_keys object (1.2.4: basis_gates=self.target.operation_names; 1.3.1: list(self.target.operation_names)). Code relying on set-like dict_keys behaviour (e.g. `&`, `|`) breaks. BasicSimulator.configuration() is itself deprecated in 1.3.",
+      "Reference": [
+        "releasenotes/notes/1.3/basicsimulator-config-copy-5ecdfdf161e488f2.yaml (fixes)",
+        "releasenotes/notes/1.3/deprecate-basic-simulator-configuration-9d782925196993e9.yaml",
+        "git diff 1.2.4 1.3.1 -- qiskit/providers/basic_provider/basic_simulator.py"
+      ],
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.providers.basic_provider.BasicSimulator",
+            "member": "configuration",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.providers.basic_provider.basic_simulator.BasicSimulator",
+            "member": "configuration",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Use backend.target.operation_names (as in the deprecation guide) or wrap list results in set() when set operations are needed.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 8,
+      "bc_type": "method_removal",
+      "BC_description": "1.3.0: the private module qiskit.synthesis.two_qubit.weyl was removed (commit 54fe09b21, #13193), together with its functions weyl_coordinates and transform_to_magic_basis. Confirmed: file present at 1.2.4, absent at 1.3.1, not re-exported by qiskit/synthesis/two_qubit/__init__.py. weyl_coordinates is now available from the Rust extension qiskit._accelerate.two_qubit_decompose. transform_to_magic_basis has no replacement shown in the sources.",
+      "Reference": [
+        "commit 54fe09b2172f4e552a9d0662ac81bc735f65374d (#13193)",
+        "git ls-tree 1.3.1 qiskit/synthesis/two_qubit",
+        "test/python/synthesis/test_weyl.py at 1.3.1"
+      ],
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.synthesis.two_qubit.weyl",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from qiskit.synthesis.two_qubit.weyl import weyl_coordinates  After: from qiskit._accelerate.two_qubit_decompose import weyl_coordinates (private extension module, as used by upstream tests at 1.3.1). No replacement for transform_to_magic_basis was found.",
+      "RequireInfo": "No upstream replacement found for transform_to_magic_basis.",
+      "RequireInfoFlag": true
+    },
+    {
+      "Id": 9,
+      "bc_type": null,
+      "BC_description": "1.3.0: the minimum supported Python is 3.9 (was 3.8). Environment requirement; not locatable.",
+      "Reference": [
+        "releasenotes/notes/1.3/py3.9-min-now-c9781484a0eb288e.yaml (upgrade)"
+      ],
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "Run Qiskit 1.3 on Python >= 3.9.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    }
+  ]
+}

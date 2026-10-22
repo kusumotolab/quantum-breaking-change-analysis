@@ -1,0 +1,48 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________ TestExpressCompile.test_compile ________________________
+
+self = <test.test_express_compile.TestExpressCompile testMethod=test_compile>
+
+    def test_compile(self):
+        a, b = Qbit("a"), Qbit("b")
+        exp = 1 + a*b + a - 2
+        expected_qubo = {('a', 'a'): 1.0, ('a', 'b'): 1.0, ('b', 'b'): 0.0}
+        expected_offset = -1
+        expected_structure = {'a': ('a',), 'b': ('b',)}
+>       self.compile_check(exp, expected_qubo, expected_offset, expected_structure)
+
+test/test_express_compile.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_express_compile.py:26: in compile_check
+    qubo, offset = model.to_qubo(feed_dict=feed_dict)
+pyqubo/core/model.py:288: in to_qubo
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+1 failed in 0.14 seconds
+-1.0 <class 'float'> {('a', 'b'): <class 'float'>, ('a', 'a'): <class 'float'>, ('b', 'b'): <class 'int'>}

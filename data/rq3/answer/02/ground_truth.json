@@ -1,0 +1,102 @@
+{
+  "task_id": "02",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "1.2.4",
+  "new_version": "2.1.2",
+  "break_observed": "ImportError: cannot import name 'Sampler' from 'qiskit.primitives' (qvar.py:15)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "qvar.py",
+      "before_lines": [15],
+      "before": "from qiskit.primitives import Sampler",
+      "after": "from qiskit.primitives import StatevectorSampler as Sampler",
+      "api": "qiskit.primitives.Sampler",
+      "change": "The V1 reference implementation qiskit.primitives.Sampler was removed in Qiskit 2.0 (it is in qiskit/primitives/sampler.py of 1.2.4 and not in 2.1.2; its replacement is the V2 StatevectorSampler)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "qvar.py",
+      "before_lines": [104],
+      "before": "sampler.set_options(backend=backend)",
+      "after": "(line removed)",
+      "api": "qiskit.primitives.BasePrimitive.set_options (a method of the V1 Sampler)",
+      "change": "The V1 Sampler has set_options, but its replacement, the V2 Sampler (BaseSamplerV2 / StatevectorSampler), does not",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "qvar.py",
+      "before_lines": [123],
+      "before": "sampler.set_options(backend=backend)",
+      "after": "(line removed)",
+      "api": "qiskit.primitives.BasePrimitive.set_options (a method of the V1 Sampler)",
+      "change": "The V1 Sampler has set_options, but its replacement, the V2 Sampler (BaseSamplerV2 / StatevectorSampler), does not",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S4",
+      "file": "qvar.py",
+      "before_lines": [95, 143],
+      "before": "counts = backend.run(transpile(qc, backend), shots=shots).result().get_counts()\n...\ntranspiled_circuit = transpile(qc, backend)",
+      "after": "counts = backend.run(transpile(qc, backend, optimization_level=1), shots=shots).result().get_counts()\n...\ntranspiled_circuit = transpile(qc, backend, optimization_level=1)",
+      "api": "qiskit.compiler.transpile (the default of optimization_level)",
+      "change": "The default optimization_level of transpile went from 1 in 1.2.4 to 2 in 2.1.2 (no exception). On a backend with coupling constraints the layout changes, and since the 'STATEVECTOR' branch reads the indices of the state vector in the order of the circuit's qubits, the values differ from the original (for all 6 inputs; results/rq3/notes/checks/02_statevector.py). The developers did not fix these 2 lines (developer_missed). The answer is the original behaviour: pass optimization_level=1",
+      "required": true,
+      "is_test": false,
+      "behavioral": true
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "requirements.txt",
+      "before": "# 3 comment lines for conda\nnumpy==1.26.4\npandas==2.1.4\nqiskit==1.2.4\nqiskit-aer==0.15.1\nqiskit-algorithms==0.3.0\nscikit-learn==1.5.2\nscipy==1.14.1",
+      "after": "matplotlib==3.10.8\nnumpy==2.4.1\npandas==2.3.3\nqiskit==2.1.2\nqiskit_aer==0.17.1\nqiskit_algorithms==0.4.0\nqiskit_ibm_runtime==0.40.1\nscikit_learn==1.8.0"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [
+    {
+      "file": "qvar.py",
+      "before_lines": [95, 143],
+      "api": "qiskit.compiler.transpile (the default of optimization_level)",
+      "summary": "The 2 calls transpile(qc, backend). The default optimization_level went from 1 to 2, and on a backend with coupling constraints the values of 'STATEVECTOR' differ from the original. The developers kept the new default. Added as site S4 (required)."
+    }
+  ],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "LICENSE",
+      "summary": "Adds an MIT license."
+    },
+    {
+      "file": "README.md",
+      "summary": "Adds sections on citation (bibtex) and the license. Documentation only."
+    },
+    {
+      "file": "__pycache__/qvar.cpython-310.pyc, __pycache__/qvar.cpython-312.pyc, plots/gaussian.png, plots/uniform.png",
+      "summary": "Compiled files, and figures changed by running again."
+    },
+    {
+      "file": "prova.py, qvar_old_vs_new.py, qvar_old_vs_new_old.py, results/final_result.txt, test_old_vs_new.py",
+      "summary": "Deletes experiment scripts and result files. They do not use qiskit.primitives.Sampler (qvar_old_vs_new_old.py uses the Sampler of qiskit_ibm_runtime, a separate package). A clean-up, not a migration."
+    },
+    {
+      "file": "test_old_vs_new_fidelity.py, test_old_vs_new_hellinger.py",
+      "summary": "Adds a new comparison script (a new feature)."
+    },
+    {
+      "file": "test_real.py -> test_old_vs_new_realdataset.py",
+      "summary": "Renames and rewrites: deletes the copy of the QVAR function kept in the file, imports it from qvar instead, and tidies the imports. The Sampler in the copy is qiskit_ibm_runtime.Sampler (a separate package), so the change is not forced by Qiskit."
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+diff --git a/archived-work/trailhead_III_B1.py b/archived-work/trailhead_III_B1.py
+index c54a804..bf21458 100644
+--- a/archived-work/trailhead_III_B1.py
++++ b/archived-work/trailhead_III_B1.py
+@@ -7,10 +7,10 @@ import numpy as np
+ from scipy.linalg import expm
+ 
+ from qiskit.circuit import QuantumCircuit, Parameter
+-from qiskit.quantum_info import Operator
++from qiskit.quantum_info import Operator, SparsePauliOp
+ 
+ from qiskit_aer.primitives import Sampler#, Estimator
+-from qiskit.primitives import Estimator
++from qiskit.primitives import StatevectorEstimator
+ 
+ from decompose_pauli import to_pauli_vec, from_pauli_vec, remove_zero_entries
+ from Trotter_evol import Trotter_evol2
+@@ -158,13 +158,13 @@ def run_Trotter_electric(tmin, tmax, tsteps, order, trotter_steps):
+     evs = []
+     time = Parameter("time")
+     for _dt in dts:
+-        estimator = Estimator()
++        estimator = StatevectorEstimator()
+         Trotter_steps = [Tstep1_circ(3+17/6, -1.5, -1.5, time), 
+                         Tstep2_circ(-1/4, -1/4, 1/6, time), 
+                         Tstep3_circ(-0.5, -0.5, time)]
+         circuit = Trotter_evol2([], Trotter_steps, time, _dt, order=order, nsteps=trotter_steps)
+-        job = estimator.run(circuit, Operator(electric_energy(1.)), run_options={'nshots': 1000})
+-        evs.append(job.result().values[0])
++        job = estimator.run([(circuit, SparsePauliOp.from_operator(Operator(electric_energy(1.))))])
++        evs.append(job.result()[0].data.evs)
+ 
+     return dts, evs
+ 
+diff --git a/archived-work/trailhead_IV_A1.py b/archived-work/trailhead_IV_A1.py
+index ebde0f8..8d37669 100644
+--- a/archived-work/trailhead_IV_A1.py
++++ b/archived-work/trailhead_IV_A1.py
+@@ -10,7 +10,7 @@ from qiskit.circuit import QuantumCircuit, Parameter
+ from qiskit.quantum_info import Operator
+ 
+ from qiskit_aer.primitives import Sampler#, Estimator
+-from qiskit.primitives import Estimator
++from qiskit.primitives import StatevectorEstimator
+ 
+ from decompose_pauli import to_pauli_vec, from_pauli_vec, remove_zero_entries
+ from Trotter_evol import Trotter_evol2
+diff --git a/requirements.txt b/requirements.txt
+index 7ec824c..81134de 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -4,8 +4,8 @@ numpy~=2.1
+ pandas~=2.2
+ pytest~=8.3
+ pylatexenc~=2.10
+-qiskit~=1.2
+-qiskit-aer~=0.15
++qiskit~=2.2
++qiskit-aer~=0.17
+ qiskit-qasm3-import~=0.6
+ scipy~=1.14
+ typing_extensions~=4.12
+diff --git a/run/functions.py b/run/functions.py
+index c6fad93..bce638f 100644
+--- a/run/functions.py
++++ b/run/functions.py
+@@ -344,7 +344,8 @@ def save_circuit(circuit: QuantumCircuit, simulation_identifier: str, script_opt
+         circuit.draw(
+             output="mpl",
+             filename=diagram_file_path,
+-            fold=False
++            fold=False,
++            idle_wires=True
+         )
+ 
+ 
+diff --git a/ymcirc/circuit.py b/ymcirc/circuit.py
+index 6621188..ffa208a 100644
+--- a/ymcirc/circuit.py
++++ b/ymcirc/circuit.py
+@@ -614,6 +614,10 @@ class LatticeCircuitManager:
+                         bs1_bs2_circuit, inplace=True
+                     )
+             if optimize_circuits is True:
++                # Qiskit 2 no longer unrolls v-chain MCX gates in a basis-less transpile.
++                plaquette_local_rotation_circuit = plaquette_local_rotation_circuit.decompose(
++                    gates_to_decompose=["mcx_vchain*"], reps=2
++                )
+                 plaquette_local_rotation_circuit = transpile(
+                     plaquette_local_rotation_circuit, optimization_level=3
+                 )

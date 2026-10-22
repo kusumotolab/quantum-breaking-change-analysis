@@ -1,0 +1,252 @@
+F.FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF............................. [ 30%]
+.........................FFFFFFFFFFFFFFFFFF............................. [ 61%]
+........................................................................ [ 92%]
+.........FFFFFFFF                                                        [100%]
+=================================== FAILURES ===================================
+______________________ test_set_execution_backend_options ______________________
+
+    def test_set_execution_backend_options() -> None:
+        circ = QuantumCircuit(1, 1)
+        circ.initialize('+')
+        circ.measure_x(0, 0)
+        backend = ProcessorSimulator(PhysicalCatProcessor())
+        backend.set_options(shots=7)
+        backend.set_options(memory=True)
+        assert backend.options['shots'] == 7
+>       transpiled = transpile(circ, backend)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/local/test_backend.py:48: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/compiler/transpiler.py:313: in transpile
+    out_circuits = pm.run(circuits, callback=callback, num_processes=num_processes)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:419: in run
+    return super().run(circuits, output_name, callback, num_processes=num_processes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:456: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:196: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:239: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:314: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:220: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:168: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:102: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <qiskit.transpiler.passes.scheduling.padding.pad_delay.PadDelay object at 0x7a938f30ad80>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x610d8f83e4d0>
+
+    def run(self, dag: DAGCircuit):
+        """Run the padding pass on ``dag``.
+    
+        Args:
+            dag: DAG to be checked.
+    
+        Returns:
+            DAGCircuit: DAG with idle time filled with instructions.
+    
+        Raises:
+            TranspilerError: When a particular node is not scheduled, likely some transform pass
+                is inserted before this node is called.
+        """
+        self._pre_runhook(dag)
+    
+        node_start_time = self.property_set["node_start_time"].copy()
+    
+        new_dag = DAGCircuit()
+        for qreg in dag.qregs.values():
+            new_dag.add_qreg(qreg)
+        for creg in dag.cregs.values():
+            new_dag.add_creg(creg)
+    
+        # Update start time dictionary for the new_dag.
+        # This information may be used for further scheduling tasks,
+        # but this is immediately invalidated because node id is updated in the new_dag.
+        self.property_set["node_start_time"].clear()
+    
+        new_dag.name = dag.name
+        new_dag.metadata = dag.metadata
+        new_dag._unit = self.property_set["time_unit"]
+        new_dag.global_phase = dag.global_phase
+    
+        idle_after = dict.fromkeys(dag.qubits, 0)
+    
+        # Compute fresh circuit duration from the node start time dictionary and op duration.
+        # Note that pre-scheduled duration may change within the alignment passes, i.e.
+        # if some instruction time t0 violating the hardware alignment constraint,
+        # the alignment pass may delay t0 and accordingly the circuit duration changes.
+        circuit_duration = 0
+        for node in dag.topological_op_nodes():
+            if node in node_start_time:
+                t0 = node_start_time[node]
+                dur = self.get_duration(node, dag)
+>               t1 = t0 + dur
+                     ^^^^^^^^
+E               TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'
+
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:146: TypeError
+___________________________ test_translation_plugin ____________________________
+
+    def test_translation_plugin() -> None:
+        backend = ProcessorSimulator(SimpleProcessor(1))
+    
+        # if Initialize('+'), do nothing
+        circ = QuantumCircuit(1)
+        circ.initialize('+')
+>       transpiled = transpile(circ, backend)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/local/test_backend.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/compiler/transpiler.py:313: in transpile
+    out_circuits = pm.run(circuits, callback=callback, num_processes=num_processes)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:419: in run
+    return super().run(circuits, output_name, callback, num_processes=num_processes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:456: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:196: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:239: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:314: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:220: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:168: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:102: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <qiskit.transpiler.passes.scheduling.padding.pad_delay.PadDelay object at 0x7a938f2fd760>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x610d8f51ce90>
+
+    def run(self, dag: DAGCircuit):
+        """Run the padding pass on ``dag``.
+    
+        Args:
+            dag: DAG to be checked.
+    
+        Returns:
+            DAGCircuit: DAG with idle time filled with instructions.
+    
+        Raises:
+            TranspilerError: When a particular node is not scheduled, likely some transform pass
+                is inserted before this node is called.
+        """
+        self._pre_runhook(dag)
+    
+        node_start_time = self.property_set["node_start_time"].copy()
+    
+        new_dag = DAGCircuit()
+        for qreg in dag.qregs.values():
+            new_dag.add_qreg(qreg)
+        for creg in dag.cregs.values():
+            new_dag.add_creg(creg)
+    
+        # Update start time dictionary for the new_dag.
+        # This information may be used for further scheduling tasks,
+        # but this is immediately invalidated because node id is updated in the new_dag.
+        self.property_set["node_start_time"].clear()
+    
+        new_dag.name = dag.name
+        new_dag.metadata = dag.metadata
+        new_dag._unit = self.p
+[... 343794 chars, full output in /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/10__r3/stage2/exec_outputs/main-0075.txt ...]
+ may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+tests/local/test_simulation.py::test_interpolated_cat
+  /w/qiskit_alice_bob_provider/local/readout_errors.py:71: UserWarning: Qubit(s) (0,) already contain a readout error, cannot add another one. The readout error of instruction mz will be ignored.
+    warnings.warn(
+
+tests/local/test_simulation.py::test_interpolated_cat
+  /w/qiskit_alice_bob_provider/local/readout_errors.py:71: UserWarning: Qubit(s) (1,) already contain a readout error, cannot add another one. The readout error of instruction mz will be ignored.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/local/test_backend.py::test_set_execution_backend_options - Type...
+FAILED tests/local/test_backend.py::test_translation_plugin - TypeError: unsu...
+FAILED tests/local/test_backend.py::test_synthesize_rz - ValueError: Either b...
+FAILED tests/local/test_backend.py::test_synthesize_cz - TypeError: unsupport...
+FAILED tests/local/test_backend.py::test_all_gates - assert not [('sx', Value...
+FAILED tests/local/test_backend.py::test_do_nothing_on_mx - TypeError: unsupp...
+FAILED tests/local/test_backend.py::test_do_nothing_on_pp - TypeError: unsupp...
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_basic_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_if_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_while_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_for_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_switch_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_basic_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_if_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_while_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_for_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_switch_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_TARGET-generate_basic_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_TARGET-generate_if_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_TARGET-generate_while_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_TARGET-generate_for_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_TARGET-generate_switch_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_NOISELESS-generate_basic_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_NOISELESS-generate_if_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_NOISELESS-generate_while_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_NOISELESS-generate_for_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_NOISELESS-generate_switch_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:15Q:LOGICAL_EARLY-generate_basic_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:15Q:LOGICAL_EARLY-generate_if_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:15Q:LOGICAL_EARLY-generate_while_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:15Q:LOGICAL_EARLY-generate_for_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:15Q:LOGICAL_EARLY-generate_switch_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_basic_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_if_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_while_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_for_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_switch_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:CUSTOM_LOGICAL-generate_basic_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:CUSTOM_LOGICAL-generate_if_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:CUSTOM_LOGICAL-generate_while_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:CUSTOM_LOGICAL-generate_for_circuit]
+FAILED tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:CUSTOM_LOGICAL-generate_switch_circuit]
+FAILED tests/local/test_scheduling.py::test_circuit[tup0-proc0] - TypeError: ...
+FAILED tests/local/test_scheduling.py::test_circuit[tup1-proc1] - TypeError: ...
+FAILED tests/local/test_scheduling.py::test_circuit[tup2-proc2] - TypeError: ...
+FAILED tests/local/test_scheduling.py::test_circuit[tup3-proc3] - TypeError: ...
+FAILED tests/local/test_scheduling.py::test_reset_to_initialize[proc0] - Type...
+FAILED tests/local/test_scheduling.py::test_reset_to_initialize[proc1] - Type...
+FAILED tests/local/test_simulation.py::test_circuit[tup0-backend0] - TypeErro...
+FAILED tests/local/test_simulation.py::test_circuit[tup1-backend1] - TypeErro...
+FAILED tests/local/test_simulation.py::test_memory_experiment - TypeError: un...
+FAILED tests/local/test_simulation.py::test_memory_without_parameter - TypeEr...
+FAILED tests/local/test_simulation.py::test_multiple_experiments - TypeError:...
+FAILED tests/local/test_simulation.py::test_non_default_shots - TypeError: un...
+FAILED tests/local/test_simulation.py::test_qubit_ordering[tup0] - TypeError:...
+FAILED tests/local/test_simulation.py::test_qubit_ordering[tup1] - TypeError:...
+FAILED tests/local/test_simulation.py::test_interpolated_cat - TypeError: uns...
+FAILED tests/local/test_simulation.py::test_no_delay - TypeError: unsupported...
+FAILED tests/local/test_simulation.py::test_conditional_instruction - TypeErr...
+FAILED tests/local/test_simulation.py::test_large_processor - TypeError: unsu...
+FAILED tests/test_custom_instructions.py::test_measure_x_is_kept_when_target_supports_it[0]
+FAILED tests/test_custom_instructions.py::test_measure_x_is_kept_when_target_supports_it[1]
+FAILED tests/test_custom_instructions.py::test_measure_x_is_kept_when_target_supports_it[2]
+FAILED tests/test_custom_instructions.py::test_measure_x_is_kept_when_target_supports_it[3]
+FAILED tests/test_custom_instructions.py::test_reset_becomes_initialize_zero[0]
+FAILED tests/test_custom_instructions.py::test_reset_becomes_initialize_zero[1]
+FAILED tests/test_custom_instructions.py::test_reset_becomes_initialize_zero[2]
+FAILED tests/test_custom_instructions.py::test_reset_becomes_initialize_zero[3]
+68 failed, 165 passed, 17 warnings in 2.91s
+
+[sandbox] seq=75 exit=1 (5.08s)

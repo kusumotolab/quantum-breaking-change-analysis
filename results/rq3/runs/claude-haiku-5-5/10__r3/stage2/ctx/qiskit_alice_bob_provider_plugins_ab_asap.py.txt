@@ -1,0 +1,62 @@
+=======================================================
+qiskit_alice_bob_provider/plugins/ab_asap.py:55-62 (if)
+  BC 17: line 55 col 11 read low via untraced [pylocate]  read qiskit.QuantumCircuit#calibrations?
+   55          if dag.calibrations:
+   56              cal_durations = []
+   57              for gate, gate_cals in dag.calibrations.items():
+   58                  for (qubits, parameters), schedule in gate_cals.items():
+   59                      cal_durations.append(
+   60                          (gate, qubits, parameters, schedule.duration)
+   61                      )
+   62              circ_durations.update(cal_durations, circ_durations.dt)
+========================================================
+qiskit_alice_bob_provider/plugins/ab_asap.py:57-61 (for)
+  BC 17: line 57 col 35 read low via untraced [pylocate]  read qiskit.QuantumCircuit#calibrations?
+   57              for gate, gate_cals in dag.calibrations.items():
+   58                  for (qubits, parameters), schedule in gate_cals.items():
+   59                      cal_durations.append(
+   60                          (gate, qubits, parameters, schedule.duration)
+   61                      )
+========================================================================================
+qiskit_alice_bob_provider/plugins/ab_asap.py:75-114 (class AliceBobASAPSchedulingPlugin)
+  BC 69: line 75 col 35 subclass high via import [pylocate]  subclass qiskit.transpiler.preset_passmanagers.plugin.PassManagerStagePlugin
+   75  class AliceBobASAPSchedulingPlugin(PassManagerStagePlugin):
+   76      """A pass manager to compute scheduling of a circuit to run on
+   77      Alice & Bob's local backends with the ASAP strategy."""
+   78  
+   79      def pass_manager(
+   80          self,
+   81          pass_manager_config: PassManagerConfig,
+   82          optimization_level=None,
+   83      ) -> PassManager:
+   84          pm = generate_scheduling(
+   85              instruction_durations=pass_manager_config.instruction_durations,
+   86              scheduling_method='asap',
+   87              timing_constraints=pass_manager_config.timing_constraints,
+   88              inst_map=pass_manager_config.inst_map,
+   89              target=pass_manager_config.target,
+   90          )
+   91  
+   92          for task in pm._tasks:
+   93              for i, subtask in enumerate(task):
+   94                  # Substitute the default TimeUnitConversion with our
+   95                  # custom implementation.
+   96                  if isinstance(subtask, TimeUnitConversion):
+   97                      pm.replace(
+   98                          i,
+   99                          CustomTimeUnitConversion(
+  100                              target=pass_manager_config.target
+  101                          ),
+  102                      )
+  103                  if isinstance(subtask, ASAPScheduleAnalysis):
+  104                      # By default, the ASAPScheduleAnalysis pass only supports
+  105                      # conditionals for Gate & Delay instructions. We add the
+  106                      # support for ControlFlowOp (which itself allows for
+  107                      # If-Else, For-Loop, While-Loop and Switch-Case
+  108                      # to be supported)
+  109                      subtask.CONDITIONAL_SUPPORTED = (
+  110                          *subtask.CONDITIONAL_SUPPORTED,
+  111                          ControlFlowOp,
+  112                      )
+  113  
+  114          return pm

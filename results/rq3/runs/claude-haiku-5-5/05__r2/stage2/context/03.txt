@@ -1,0 +1,44 @@
+=========================================
+src/algorithms/VQE/VQE.py:3-3 (statement)
+  BC 10: line 3 col 30 import high via import [pylocate]  ref qiskit.primitives.Estimator
+    3  from qiskit.primitives import Estimator
+========================================================
+src/algorithms/VQE/VQE.py:25-39 (function cost_func_vqe)
+  BC 10: line 25 col 57 call high via import [pylocate]  ref qiskit.primitives.Estimator
+   25  def cost_func_vqe(theta, circuit, hamiltonian, estimator=Estimator()):
+   26      """Return estimate of energy from estimator
+   27  
+   28      Parameters:
+   29          params (ndarray): Array of ansatz parameters
+   30          ansatz (QuantumCircuit): Parameterized ansatz circuit
+   31          hamiltonian (SparsePauliOp): Operator representation of Hamiltonian
+   32          estimator (Estimator): Estimator primitive instance
+   33  
+   34      Returns:
+   35          float: Energy estimate
+   36      """
+   37      cost = estimator.run(circuit, hamiltonian, theta, shots=1000).result().values[0]
+   38  
+   39      return cost
+===========================================================
+src/algorithms/VQE/VQE.py:122-140 (function sample_results)
+  BC 16: line 124 col 20 call high via import [pylocate]  call qiskit.transpile
+  122  def sample_results(qc, parameters, theta, backend=AerSimulator()):
+  123      qc_assigned_parameters = qc.assign_parameters(theta)
+  124      qc_transpiled = transpile(qc_assigned_parameters, backend=backend)
+  125      qc_transpiled.measure_all()
+  126  
+  127      counts = backend.run(qc_transpiled, shots=1000).result().get_counts()
+  128  
+  129      highest_possible_solution = 0
+  130      max_count = 0
+  131      for key, count in counts.items():
+  132          if count > max_count:
+  133              max_count = count
+  134              highest_possible_solution = key
+  135  
+  136      # Convert string to array
+  137      X = np.fromstring(highest_possible_solution, np.int8) - 48
+  138      X = X[::-1]
+  139      #print(f'Most probable solution: {highest_possible_solution}')
+  140      return X

@@ -1,0 +1,128 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 259
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "79350d4c-e62b-4b6c-b25f-d848ef604249",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "er(ProviderV1):\n+class AliceBobLocalProvider:\n\ndiff --git a/qiskit_alice_bob_provider/local/quantum_errors.py b/qiskit_alice_bob_provider/local/quantum_errors.py\n-        if is_diagonal(chi_matrix) and instruction.condition is None:\n+        if is_diagonal(chi_matrix):\n             # if the matrix is diagonal, insert the noise as Pauli errors\n             # rather than as a Chi/Kraus instruction.\n             # This allows the user to use a Clifford simulator like\n             # \"stabilizer\".\n-            # About \"instruction.condition is None\": ... (5 lines removed)\n             pauli_errors = chi_to_pauli_errors(chi_matrix)\n-        def _handle_delay_params(requested: Instruction) -> Optional[List]:\n+        def _handle_delay_params(requested: Delay) -> Optional[List]:\n\ndiff --git a/qiskit_alice_bob_provider/plugins/ab_asap.py b/qiskit_alice_bob_provider/plugins/ab_asap.py\n-            inst_map=pass_manager_config.inst_map,\n\ndiff --git a/qiskit_alice_bob_provider/plugins/sk_synthesis.py b/qiskit_alice_bob_provider/plugins/sk_synthesis.py\n-from qiskit.synthesis.discrete_basis.gate_sequence import GateSequence\n-from qiskit.synthesis.discrete_basis.solovay_kitaev import (\n-    generate_basic_approximations,\n-)\n+from qiskit.synthesis.discrete_basis import generate_basic_approximations\n-) -> List[GateSequence]:\n+) -> List:\n-        # Use above SK approximations by default\n+        # Use above SK approximations by default. Qiskit 2.x rejects\n+        # 'basis_gates' next to 'basic_approximations', so only the latter is\n+        # passed here; the discrete basis is set on the pass below.\n+        # Qiskit 2.x defaults recursion_degree to 5 (it was 3), so keep 3.\n             'basic_approximations': approximations,\n-            'basis_gates': discrete_basis_gates,\n+            'recursion_degree': 3,\n\ndiff --git a/qiskit_alice_bob_provider/plugins/state_preparation.py b/qiskit_alice_bob_provider/plugins/state_preparation.py\n-from qiskit.transpiler.passes.synthesis.unitary_synthesis import (\n+from qiskit.transpiler.passes.synthesis.default_unitary_synth_plugin import (\n-        backend_props=config.backend_properties,\n\ndiff --git a/qiskit_alice_bob_provider/remote/job.py b/qiskit_alice_bob_provider/remote/job.py\n-    QobjExperimentHeader,\n-                    header=QobjExperimentHeader(\n-                        name=self._circuit.name,\n-                        input_params=self._last_response['inputParams'],\n-                        memory_slots=self._circuit.num_clbits,\n-                    ),\n+                    header={\n+                        'name': self._circuit.name,\n+                        'input_params': self._last_response['inputParams'],\n+                        'memory_slots': self._circuit.num_clbits,\n+                    },\n\ndiff --git a/qiskit_alice_bob_provider/remote/provider.py b/qiskit_alice_bob_provider/remote/provider.py\n-from qiskit.providers import BackendV2, ProviderV1\n+from qiskit.providers import BackendV2\n+from qiskit.providers.exceptions import QiskitBackendNotFoundError\n-class AliceBobRemoteProvider(ProviderV1):\n+class AliceBobRemoteProvider:\n-        backend = super().get_backend(name)\n+        backends = self.backends(name)\n+        if len(backends) > 1:\n+            raise QiskitBackendNotFoundError(\n+                'More than one backend matches the criteria'\n+            )\n+        if not backends:\n+            raise QiskitBackendNotFoundError('No backend matches the criteria')\n+        backend = backends[0]\n\ndiff --git a/tests/local/test_simulation.py b/tests/local/test_simulation.py\n-    circ.x(1).c_if(0, 0)\n+    with circ.if_test((circ.clbits[0], 0)):\n+        circ.x(1)        (applied twice, once per test case)\n```\n\nChoices you may want to redirect: `recursion_degree=3` (BC 49's adaptation), the QIR pin 0.6.1 (needed to resolve), `requires-python >=3.10`, the `header` dict (BC 9), and dropping the `condition` check (safe because conditional ops are `if_else` nodes that the pass never matches).",
+  "cost": {
+    "total_cost_usd": 0.796796925,
+    "input_tokens": 190,
+    "output_tokens": 127812,
+    "cache_read_input_tokens": 10908930,
+    "cache_creation_input_tokens": 231121
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2707,
+      "outputTokens": 127835,
+      "cacheReadInputTokens": 10908930,
+      "cacheCreationInputTokens": 231121,
+      "webSearchRequests": 0,
+      "costUSD": 0.796796925,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 72009,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 722.241,
+  "api_duration_s": 614.102,
+  "turns": 105,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 80,
+    "Grep": 1,
+    "Edit": 22
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 45,
+    "preflight": 1,
+    "py_locate": 1,
+    "ast_context": 2,
+    "repair_report": 6
+  },
+  "bash_commands": 80,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 17,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5 && ls .tools/bin | head -30; docker image ls 2>&1 | head; docker info 2>&1 | head -5; ls 10__r2/env/tools/wheelhouse | wc -l; ls 10__r2/env/tools/wheelhouse | grep -i qiskit\nCheck tooling, docker and image availability",
+        "places": [
+          "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5"
+        ]
+      }
+    ],
+    "transcript_lines": 738
+  },
+  "launch": {
+    "started": "2026-10-16T03:27:06",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T03:39:09",
+    "wall_s": 723.2,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": false,
+    "output": "repair report invalid: BCs left manual/blocked: [0, 33, 49]\n"
+  },
+  "diff_stat": " pyproject.toml                                     |   7 +-\n qiskit_alice_bob_provider/local/provider.py        |   4 +-\n qiskit_alice_bob_provider/local/quantum_errors.py  |   9 +-\n qiskit_alice_bob_provider/plugins/ab_asap.py       |   1 -\n qiskit_alice_bob_provider/plugins/sk_synthesis.py  |  14 +-\n .../plugins/state_preparation.py                   |   3 +-\n qiskit_alice_bob_provider/remote/job.py            |  11 +-\n qiskit_alice_bob_provider/remote/provider.py       |  14 +-\n tests/local/test_simulation.py                     |   6 +-\n uv.lock                                            | 622 ++-------------------\n 10 files changed, 82 insertions(+), 609 deletions(-)\n"
+}

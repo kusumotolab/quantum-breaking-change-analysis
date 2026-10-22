@@ -1,0 +1,32 @@
+============================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/mis_grover.py:92-120 (while)
+  BC 16: line 103 col 21 call high via import [pylocate]  call qiskit.transpile
+   92      while m <= 2 ** (num_qubits // 2):
+   93          j = np.random.randint(0, m)
+   94          qc = QuantumCircuit(num_qubits, num_qubits)
+   95  
+   96          qc.compose(build_initial_state(), inplace=True)
+   97  
+   98          for _ in range(j):
+   99              qc.compose(oracle, inplace=True)
+  100              qc.compose(diffuser, inplace=True)
+  101  
+  102          qc.measure(range(num_qubits), range(num_qubits))
+  103          transpiled = transpile(qc, backend)
+  104          result = backend.run(transpiled, shots=shots).result()
+  105          counts = result.get_counts()
+  106  
+  107          sorted_counts = sorted(counts.items(), key=lambda x: x[1], reverse=True)
+  108          for bitstring, _ in sorted_counts:
+  109              bitstring = bitstring[::-1]  # reverse due to endianness
+  110              if is_valid_mis(bitstring, adj):
+  111                  size = count_ones(bitstring)
+  112                  if size > max_size:
+  113                      max_size = size
+  114                      best_solution = bitstring
+  115                  break
+  116  
+  117          if best_solution:
+  118              break
+  119  
+  120          m = min(int(np.ceil(λ * m)), int(np.ceil(np.sqrt(2 ** num_qubits))))

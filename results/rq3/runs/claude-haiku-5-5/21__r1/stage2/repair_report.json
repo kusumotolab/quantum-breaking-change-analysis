@@ -1,0 +1,187 @@
+{
+  "schema_version": "py-1",
+  "handoff": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/21__r1/stage1/handoff.json",
+  "handoff_sha256": "8ada0513d1cdf8424fc1e45bf355c828a77682e0b3b8c834e49209cdd4bf68f4",
+  "bc_list_sha256": "aeb7f3481829fbf15c2ca4f30b5942b75145ea3f353d0469a98b5477db6744f2",
+  "pattern_file_sha256": "fef89998926f3e8c8ec04472091eda9ab47ed0f3dd558fcf7fd5054294a27b49",
+  "preflight": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/21__r1/stage2/preflight.json",
+  "preflight_sha256": "8e1eb186936335b32a212dd9d8af8ae380d60cbf3fa74d4a2bbc2b8080558ed0",
+  "locate_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/21__r1/stage2/locate-run.json",
+  "locate_run_sha256": "41442e923fb80cfa3bb268de9a089534403ac571051f1ebf9c752eda26ab8fce",
+  "supplemental_run": null,
+  "supplemental_run_sha256": null,
+  "locations_sha256": "a5525f96649ce1a86c1593bcdd7577837eadd63c09e8d0d9546ce7f01cf5f4df",
+  "target_client_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/21__r1/workspace",
+  "package_name": "dimod",
+  "new_version": "0.8.4",
+  "state_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/21__r1/stage2",
+  "entries": [
+    {
+      "bc_id": 0,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json hits_per_bc[0]=0",
+        "grep -rnE over workspace (*.py, *.ipynb): no match"
+      ],
+      "notes": "dimod.embedding import: no import of the removed subpackage in the client."
+    },
+    {
+      "bc_id": 1,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json hits_per_bc[1]=0",
+        "grep -rnE over workspace (*.py, *.ipynb): no match"
+      ],
+      "notes": "embed_bqm/embed_ising/embed_qubo/unembed_response/chain_break_frequency: no use in the client."
+    },
+    {
+      "bc_id": 2,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json hits_per_bc[2]=0",
+        "grep -rnE over workspace (*.py, *.ipynb): no match"
+      ],
+      "notes": "dimod.io imports: none in the client (pyqubo does not use dimod serialization)."
+    },
+    {
+      "bc_id": 3,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json hits_per_bc[3]=0",
+        "grep -rnE over workspace (*.py, *.ipynb): no match"
+      ],
+      "notes": "BinaryQuadraticModel.to_json/from_json: not used."
+    },
+    {
+      "bc_id": 4,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json hits_per_bc[4]=0",
+        "grep -rnE over workspace (*.py, *.ipynb): no match"
+      ],
+      "notes": "BinaryQuadraticModel.to_bson/from_bson: not used."
+    },
+    {
+      "bc_id": 5,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json hits_per_bc[5]=0",
+        "grep -rnE over workspace (*.py, *.ipynb): no match"
+      ],
+      "notes": "OrderedBinaryQuadraticModel: not used."
+    },
+    {
+      "bc_id": 6,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json hits_per_bc[6]=0",
+        "grep -rnE over workspace (*.py, *.ipynb): no match"
+      ],
+      "notes": "Response.samples_matrix / data_vectors: not used."
+    },
+    {
+      "bc_id": 7,
+      "status": "unaffected",
+      "hit_count": 1,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: pyqubo/core/model.py:223 read dimod.Response#variable_labels (low, untraced)"
+      ],
+      "notes": "model.py:223 only iterates response.variable_labels inside zip(); Variables yields the same labels as the old list, so the Response-side change does not alter behaviour. The line was edited for BC 8 (samplers return SampleSet, which has no variable_labels), see BC 8."
+    },
+    {
+      "bc_id": 8,
+      "status": "repaired",
+      "hit_count": 3,
+      "changed_files": [
+        "pyqubo/core/model.py",
+        "pyqubo/utils/solver.py"
+      ],
+      "evidence": [
+        "stage2/locate-run.json: pyqubo/core/model.py:223 (via BC 7 pattern), test/test_model.py:135,143,177 (resolver, high)",
+        "exec_log seq 6 (notebook) and seq 7 (pytest, 18 failed): AttributeError 'SampleSet' object has no attribute 'variable_labels' at pyqubo/utils/solver.py:48,83 and model.py:224",
+        "exec_log seq 17 (pytest) and seq 20 (notebook) pass after the fix"
+      ],
+      "notes": "Replaced variable_labels with variables (BC 8 Adaptation: After resp.variables) in model.py decode_dimod_response and in both solver.py functions. The solver.py sites come from dwave-neal's sampler, which the locator did not match (its pattern is dimod.reference only); they were found by validation, not the locator. test/test_model.py sample calls are unchanged; they feed decode_dimod_response, which now works on SampleSet. Dependency: requirements.txt and setup.py dimod lower bound raised from >=0.7.4 to >=0.8.4 because the repaired code uses the SampleSet.variables API; both still admit 0.8.4 (policy update). No lockfile in the client."
+    },
+    {
+      "bc_id": 9,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json hits_per_bc[9]=0",
+        "grep -rnE over workspace (*.py, *.ipynb): no match"
+      ],
+      "notes": "Response(labels=...) keyword: none in the client."
+    },
+    {
+      "bc_id": 10,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json hits_per_bc[10]=0",
+        "grep -rnE over workspace (*.py, *.ipynb): no match"
+      ],
+      "notes": "assert_response_correct_energy: not used."
+    },
+    {
+      "bc_id": 11,
+      "status": "repaired",
+      "hit_count": 0,
+      "changed_files": [
+        "pyqubo/core/compiled_qubo.py",
+        "pyqubo/core/model.py"
+      ],
+      "evidence": [
+        "stage2/locate-run.json hits_per_bc[11]=0 (no locator hit)",
+        "exec_log seq 7: 12 x \"'int' object has no attribute 'evaluate'\" (compiled_qubo.py:83); seq 12: 6 failures, to_qubo key orientation ('b','a') vs ('a','b'); seq 10/11: make_quadratic/from_qubo keep int biases in dimod 0.8.4",
+        "exec_log seq 16/17 pass after the fix"
+      ],
+      "notes": "No locator hit and no BC names these consequences. They surfaced in validation under dimod 0.8.4's adjacency-backed BinaryQuadraticModel (BC 11): int-typed biases from make_quadratic/from_qubo were not float, and to_qubo returned pairs in insertion order. Fix 1: compiled_qubo._eval_if_not_float treats int as a number and returns float. Fix 2: model.to_qubo emits (min, max) pairs, the convention express.py and the to_qubo docstring use. Stage 1 should add a BC for these; the BC list does not name them."
+    },
+    {
+      "bc_id": 12,
+      "status": "unaffected",
+      "hit_count": 3,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: pyqubo/core/model.py:345 (untraced), test/test_model.py:43,52 (untraced)",
+        "model.py:345 calls to_ising on a BINARY BQM built by from_qubo; the returned dicts are only read and copied into new_linear/new_quadratic, never mutated",
+        "test/test_model.py:43,52 call pyqubo Model.to_ising, not dimod's"
+      ],
+      "notes": "BC 12 breaks code that mutates the dicts returned by a SPIN model's to_ising. The client does not mutate them, and the hits are pyqubo's own method or a BINARY model. No edit."
+    }
+  ],
+  "extra_install_commands": [],
+  "validation": {
+    "overall": "passed",
+    "commands": [
+      {
+        "command": "cd /w/notebooks && python /tools/nb2py.py /w/notebooks/integer_partition.ipynb /tmp/nb.py && python /tmp/nb.py",
+        "status": "passed",
+        "exec_seq": 20
+      },
+      {
+        "command": "cd /w && python -m pytest -q -p no:cacheprovider -o addopts= test/test_array.py test/test_asserts.py test/test_binaryprod.py test/test_coefficient.py test/test_constraint.py test/test_express_compile.py test/test_express_equality.py test/test_logic.py test/test_model.py test/test_placeholderprod.py test/test_solver.py",
+        "status": "passed",
+        "exec_seq": 17
+      }
+    ]
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 125
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "aa3fea53-e337-46ef-a88f-31c9e1830f57",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done and `handoff.py validate` passed. The four deliverables are in `work/`: `bc_final_list.json` (67 BCs), `locator.json` (314 patterns), `locator2.json` (the precision-reviewed file), and `handoff.json` (created with `--old-commit fa0491b8…` and `--new-commit 30a22e48…`). The library clone is unchanged.\n\n**How I read the request**\n- The old side is the `0.25.0` tag, not `0.44.0`. Qiskit 0.44 is a metapackage whose code is the 0.25.0 tag. I mined from `0.25.0..1.0.2`, which covers the 0.45.x, 1.0.0 and 1.0.x releases.\n- Each BC was checked against the source at both tags, and the migration guides were read from `0.25.0`, since the 1.0.2 tree no longer contains them.\n- No `api_diff_dir` was given, so there is no signature-level API diff evidence. All signature evidence comes from reading the source.\n\n**What the list covers**\n- Removed modules and aliases: `qiskit.algorithms`, `opflow`, `execute`, `BasicAer`, `Aer`, `IBMQ`, `tools`, `extensions`, `test`, `qasm`, `transpiler.synthesis`, and others.\n- Removed members and classes: `QuantumCircuit` gate methods and extension methods, `bind_parameters`, `qasm()`, `Bit.index`/`register`, the transpiler passes, the pulse builder functions, `ParametricPulse`, `Qobj`, and 100 fake backend classes (enumerated from the source).\n- Argument and default changes: `PassManager.append`/`replace`, `Pauli.__init__`, `plot_state_*` (`rho`), `PulseBackendConfiguration.control` (`channel`), `generate_preset_pass_manager` (`approximation_degree` default None→1.0), and the matplotlib default style. The last two use `omits` filters.\n- Environment: `symengine` now mandatory, `rustworkx>=0.14`, `numpy<2`, `psutil` removed, the `bip-mapper`/`toqm` extras removed, and graphviz needed for the gate-map plots.\n\n**Precision pass:** every member target was marked uncertain, then `?` was kept only on library-specific names (for example `bind_parameters`, `cnot`, `qasm`, `ucrx`) and removed on generic names (for example `append`, `draw`, `submit`, `snapshot`). That is 49 patterns kept with `?` and 57 without. The rule is in `work/scripts/precision_pass.py`.\n\n**Dropped, or not included, and why**\n- `deprecate_function` removal: the note says it was removed, but it is still defined at 1.0.2 (`qiskit/utils/deprecation.py:279`).\n- `qpy.dump(circuits=…)`: the argument was already gone at 0.25.0, so it is not a break in this range.\n- `ConditionalController.append` removal: the old controllers have no `append`, so it is not in this range.\n- `Clifford` item subscripts: a subscript cannot be located by pattern.\n- `Estimator` PauliList observables, `DAGCircuit` `None` qargs, `QCircuitImage` arguments, `plot_histogram` data types, `timeline_drawer`: not verified in source. I did not emit them as BCs.\n- `Instruction`'s `write` BC (singleton immutability): receivers of singleton gates such as `XGate` are not traced to `Instruction`, so Stage 2 must check them by hand.\n\n**Stated gaps:** Several adaptations depend on external packages not in the clone (`qiskit_algorithms`, `qiskit_aer`, `qiskit-ibm-provider`, `qiskit-ibm-runtime`, `qiskit-bip-mapper`). Those BCs are marked `RequireInfoFlag: true`. The 0.46 notes are not in the clone, so the discrete-pulse mapping is unverified.\n\n`bc_candidate_list.json` was not kept as a separate file. The drafts live in `work/scripts/build_bc.py`, which is the generator for `bc_final_list.json`. Stage 2 was not run, since it was not requested.",
+  "cost": {
+    "total_cost_usd": 0.9636010649999999,
+    "input_tokens": 98,
+    "output_tokens": 186488,
+    "cache_read_input_tokens": 8504233,
+    "cache_creation_input_tokens": 312887
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1877,
+      "outputTokens": 186522,
+      "cacheReadInputTokens": 8504233,
+      "cacheCreationInputTokens": 312887,
+      "webSearchRequests": 0,
+      "costUSD": 0.9636010649999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 125049,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 838.351,
+  "api_duration_s": 785.622,
+  "turns": 52,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 50
+  },
+  "script_calls": {
+    "transform_targets": 6,
+    "handoff": 3
+  },
+  "bash_commands": 50,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 58,
+        "tool": "Bash",
+        "input": "(for f in releasenotes/notes/0.45/*.yaml releasenotes/notes/1.0/*.yaml releasenotes/notes/*.yaml; do awk -v F=\"$f\" '/^[A-Za-z_]+:/{ p = ($0 ~ /^(upgrade|deprecations)[A-Za-z_]*:/); if (p) print \"=== \" F \" [\" $0 \"]\"; next } p' \"$f\"; done) > ../work/notes_all.txt; cd ../work; wc -c notes_all.txt; grep",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 211,
+        "tool": "Bash",
+        "input": "sig(){ for t in 0.25.0 1.0.2; do echo \"## $t $1\"; git show $t:$2 2>/dev/null | awk -v pat=\"$3\" 'BEGIN{p=0} $0 ~ pat {p=1; n=0} p {print; n++; if ($0 ~ /\\) *(->.*)?:\\s*$/ || n>40) {p=0}}' | head -${4:-30}; done; }; \nsig PassManager.append qiskit/transpiler/passmanager.py 'def append\\(' 14;\nsig PassMa",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 631
+  },
+  "launch": {
+    "started": "2026-10-16T02:38:03",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T02:52:02",
+    "wall_s": 839.3,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"0.44.0\",\n  \"new_version\": \"1.0.2\",\n  \"bc_count\": 67,\n  \"pattern_count\": 314,\n  \"handoff_sha256\": \"f80643f440281fdcc17014662485179baa096adef35bb1374c2d17e1e4bd807a\",\n  \"bc_list_sha256\": \"82f408c4e2e139ef048019c913395ff000fdfd742b8858af3bf63dd7e69d25eb\",\n  \"pattern_file_sha256\": \"2d3dcc42d2e121c776503cdb8e7bbd7ba4a9b5ad5ac8f2693e4a31957d058a0c\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.2__r2/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.2__r2/work/locator2.json\"\n}\n"
+  }
+}

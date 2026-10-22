@@ -1,0 +1,128 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 51
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "149c9db5-b6b7-4887-a4d2-b6cf005e921a",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is finished, and `handoff.py validate` passed (exit 0). The handoff records 49 BCs and 316 patterns, with `--old-commit` and `--new-commit` set to the two commits you gave.\n\nEverything is in `work/`:\n- `bc_final_list.json` has 49 BCs.\n- `locator.json` has 316 patterns from `transform_targets.py`.\n- `locator1.json` is the precision-reviewed copy.\n- `handoff.json` was created with `--precision-reviewed`.\n\n`handoff.json` also reports sha256 hashes, and `bc_final_list.json` and `locator1.json` are the files it points at. My scratch scripts and the release-note dump are in the same folder.\n\n**How I mined it**\n- I read the upgrade and deprecation sections of every release note added for 1.3, 2.0 and 2.1 (79 notes). There is no migration-guide directory in the clone.\n- I confirmed each removal against the old and new tags. I used `git show` and `git grep`, signature diffs of the functions, and a comparison of what each `__init__.py` exports.\n- No API diff directory was given, so `api_diff_evidence.py` wasn't used.\n\n**Precision pass:** I dropped `?` from the generic member names `condition`, `calibration`, `unit`, `duration` and `cast`. The specific ones keep it, and 65 patterns still carry `?`.\n\n**Evidence gaps (not guessed)**\n- **Bit/Register:** the note says they can no longer be subclassed or instantiated. At 2.1.2 `bit.rs` still declares `pyclass(subclass, …)`. I recorded this as non-locatable `environment` with `RequireInfoFlag: true` and no pattern.\n- **DAG node mutation:** the changes to DAG node identity and in-place mutation are recorded without a pattern, because they would match unrelated attribute writes.\n- **Flagged for a missing before/after:** I set `RequireInfoFlag: true` on seven BCs:\n  - the `Instruction`/`Gate` constructor `duration`/`unit` removal;\n  - the V1 primitives;\n  - the legacy scheduling passes (`ASAPSchedule`, `ALAPSchedule`, `DynamicalDecoupling`);\n  - the classical function removal;\n  - the product-formula `atomic_evolution` change;\n  - the Bit/Register and DAG-mutation records above.\n- **Not verified:** whether `DAGCircuit.add_calibration` was removed, whether `DAGInNode` and `DAGOutNode` lost their `dag=` keyword, and whether `Target.calibration` was removed. Each is noted in its BC description.\n- **Not recorded:** I left out behaviour changes with no locatable API. Examples are the commutation threshold, the standard-gate definition rewrites, and `UnitaryGate`'s internal representation.\n- **Moved name:** `random_circuit` is still importable, so I did not record it.\n\n**Filters:** I used `argFilters` only where the source showed the break depends on the arguments:\n- the `dag` keyword on `DAGOpNode`;\n- the `idle_wires` default;\n- the `seed_transpiler` default;\n- the `recursion_degree` default;\n- the missing `target`/`durations` in the padding passes and `timeline_drawer`.\n\nFor `transpile` and `qubits_initially_zero`, the filter is `omits` with no position, since the parameter is new.",
+  "cost": {
+    "total_cost_usd": 1.250103,
+    "input_tokens": 56,
+    "output_tokens": 53352,
+    "cache_read_input_tokens": 1944512,
+    "cache_creation_input_tokens": 130949
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1791,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00019610000000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 56,
+      "outputTokens": 53352,
+      "cacheReadInputTokens": 1944512,
+      "cacheCreationInputTokens": 130949,
+      "webSearchRequests": 0,
+      "costUSD": 1.2499069,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 17329,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 382.169,
+  "api_duration_s": 376.172,
+  "turns": 28,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 24
+  },
+  "script_calls": {
+    "transform_targets": 2,
+    "handoff": 2
+  },
+  "bash_commands": 24,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 201
+  },
+  "launch": {
+    "started": "2026-10-15T21:55:50",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T22:02:13",
+    "wall_s": 383.1,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.2.4\",\n  \"new_version\": \"2.1.2\",\n  \"bc_count\": 49,\n  \"pattern_count\": 316,\n  \"handoff_sha256\": \"d0b5df943d01bcabb3e4d0ef98efc672f2f119453d88c98ff0fa58bcfbc14a2c\",\n  \"bc_list_sha256\": \"f4247a5620f50ca8c0390e636e465090d98d01aac4e0168478d13ac4cc3889c6\",\n  \"pattern_file_sha256\": \"8b6a99295eaf47e3608aafa002788bdf0f9a4fcee6d5b80d02ddda53fdaaf880\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-2.1.2__r2/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-2.1.2__r2/work/locator1.json\"\n}\n"
+  }
+}

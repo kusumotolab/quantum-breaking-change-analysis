@@ -1,0 +1,65 @@
+80:        seed=None,
+93:            seed (int): Sets the seed of the PRNG. -1 Means no node shuffling.
+126:        self.seed = seed
+149:        cm_graph, cm_nodes = vf2_utils.shuffle_coupling_graph(
+150:            self.coupling_map, self.seed, self.strict_direction
+24-from qiskit.transpiler.passes import SabreSwap
+25-from qiskit.transpiler.passes import Error
+26-from qiskit.transpiler.passes import SetLayout
+27:from qiskit.transpiler.passes import VF2Layout
+28-from qiskit.transpiler.passes import SabreLayout
+29-from qiskit.transpiler.passes import DenseLayout
+30-from qiskit.transpiler.passes import TrivialLayout
+31-from qiskit.transpiler.passes import CheckMap
+32-from qiskit.transpiler.passes import BarrierBeforeFinalMeasurements
+33-from qiskit.transpiler.passes import ElidePermutations
+34-from qiskit.transpiler.passes import RemoveDiagonalGatesBeforeMeasure
+35-from qiskit.transpiler.preset_passmanagers import common
+36-from qiskit.transpiler.preset_passmanagers.plugin import (
+37-    PassManagerStagePlugin,
+38-    PassManagerStagePluginManager,
+39-)
+--
+49-from qiskit.transpiler.passes.synthesis.unitary_synthesis import UnitarySynthesis
+50-from qiskit.passmanager.flow_controllers import ConditionalController, DoWhileController
+51-from qiskit.transpiler.timing_constraints import TimingConstraints
+52:from qiskit.transpiler.passes.layout.vf2_layout import VF2LayoutStopReason
+53-from qiskit.circuit.library.standard_gates import (
+54-    CXGate,
+55-    ECRGate,
+56-    CZGate,
+57-    XGate,
+58-    YGate,
+59-    ZGate,
+60-    TGate,
+61-    TdgGate,
+62-    SwapGate,
+63-    SGate,
+64-    SdgGate,
+--
+762-            # if VF2 layout stopped for any reason other than solution found we need
+763-            # to run layout since VF2 didn't converge.
+764-            return (
+765:                property_set["VF2Layout_stop_reason"] is not None
+766:                and property_set["VF2Layout_stop_reason"] is not VF2LayoutStopReason.SOLUTION_FOUND
+767-            )
+768-
+769-        def _swap_mapped(property_set):
+770-            return property_set["final_layout"] is None
+771-
+772-        if pass_manager_config.target is None:
+773-            coupling_map = pass_manager_config.coupling_map
+774-        else:
+775-            coupling_map = pass_manager_config.target
+776-
+777-        layout = PassManager()
+778-        layout.append(_given_layout)
+--
+791-                    condition=_choose_layout_condition,
+792-                )
+793-            )
+794:            choose_layout_1 = VF2Layout(
+795-                coupling_map=pass_manager_config.coupling_map,
+796-                seed=pass_manager_config.seed_transpiler,
+797-                call_limit=int(5e4),  # Set call limit to ~100ms with rustworkx 0.10.2
+798-                properties=pass_manager_config.backend_properties,

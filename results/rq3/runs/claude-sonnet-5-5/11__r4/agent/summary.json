@@ -1,0 +1,130 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 30
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "81bde390-a563-4ff0-abb0-312ac5c95026",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 2 is complete. `repair_report.py validate` accepts the ledger: 38 BC dispositions, validation passed, qiskit 2.0.0 in the sandbox. I stopped the sandbox afterwards.\n\n## Dispositions\n- **BC 4, repaired.** `NoisyGatesProvider` subclassed `ProviderV1`, which 2.0.0 removed. Under 2.0.0 the import failed with `cannot import name 'ProviderV1'`. I dropped the base class and the `super().__init__()` call.\n- **BC 23, unaffected.** I reviewed all 6 `transpile` call sites. None passes `inst_map`, `backend_properties`, `instruction_durations`, `timing_constraints` or custom `basis_gates`.\n- **BC 29, unaffected.** The `draw()` calls the locator flagged are on untranspiled circuits, which have no layout, so the new `'auto'` default keeps all wires. Draws of transpiled circuits already pass `idle_wires=False`.\n- **BC 36 and 37, environment_checked.** The sandbox runs 64-bit Python 3.9. I found no use of `sympify`, QPY loading, `UnitaryGate` mutation or `copy_empty_like`. BC 37 can't be located statically, so that is a limited check.\n- **The other 33 BCs, not_found.** They had no locator hits.\n\nThe locator reported no supplemental scan required, so I did not run the text-based one.\n\n## Diff\n```\n environment.yml                                   | 6 +++---\n setup.cfg                                         | 6 +++---\n src/quantum_gates/_qiskit_provider/ng_provider.py | 4 +---\n```\n- **`ng_provider.py`:** removed the `ProviderV1` import, the base class and the `super().__init__()` call.\n- **`setup.cfg`:** now requires `qiskit>=2.0.0`, `qiskit-aer>=0.17.0` and `qiskit-ibm-runtime>=0.39.0`.\n- **`environment.yml`:** pins `qiskit==2.0.0`, `qiskit-aer==0.17.0` and `qiskit-ibm-runtime==0.39.0`.\n- **Companion packages:** I raised `qiskit-aer` and `qiskit-ibm-runtime` to the versions in `/locks/new.txt` so the declarations match the environment that was tested.\n- **`pyproject.toml`:** it declares no dependencies, so I left it alone.\n- **Lockfiles:** the client has none.\n\n## Validation\n- The three install commands, the version probe (qiskit 2.0.0) and all three validation commands ran inside the sandbox.\n- The two import checks passed (exec seq 12 and 13). The pytest command passed on its final run (seq 16): 310 passed, 45 deselected.\n- An earlier pytest run (seq 14) failed once, on `test_backends_get_same_result_with_random_matrix_products[9-5]`. That test uses unseeded random matrices. It passed when I ran it alone (7 passed) and in the full rerun. I didn't edit anything between the failing and passing runs, so I'm treating it as flaky. I haven't confirmed that against the original code.",
+  "cost": {
+    "total_cost_usd": 0.3180175,
+    "input_tokens": 38,
+    "output_tokens": 10077,
+    "cache_read_input_tokens": 559353,
+    "cache_creation_input_tokens": 42015
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2499,
+      "outputTokens": 27,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0002634,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 38,
+      "outputTokens": 10077,
+      "cacheReadInputTokens": 559353,
+      "cacheCreationInputTokens": 42015,
+      "webSearchRequests": 0,
+      "costUSD": 0.3177541,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 578,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 127.166,
+  "api_duration_s": 81.265,
+  "turns": 20,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 18
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 6,
+    "preflight": 1,
+    "py_locate": 1,
+    "repair_report": 3
+  },
+  "bash_commands": 18,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 71
+  },
+  "launch": {
+    "started": "2026-10-16T06:31:21",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T06:33:29",
+    "wall_s": 128.3,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 38 BC dispositions, validation=passed, qiskit==2.0.0 in the sandbox\n"
+  },
+  "diff_stat": " environment.yml                                   | 6 +++---\n setup.cfg                                         | 6 +++---\n src/quantum_gates/_qiskit_provider/ng_provider.py | 4 +---\n 3 files changed, 7 insertions(+), 9 deletions(-)\n"
+}

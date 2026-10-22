@@ -1,0 +1,64 @@
+{
+  "task_id": "09",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1 and S2 of ground_truth.json (2 required sites; 2 lines of the same change) with the 2 programs in which the change shows."
+  ],
+  "table": [
+    {
+      "sites": "S1, S2",
+      "if": "Expand the v-chain MCX to basis gates before putting it in the circuit (decompose, the synthesis of qiskit.synthesis, expanding its definition). The number of cx need not match the original or the developers'",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1, S2",
+      "if": "Leave givens.py and decompose by passing basis_gates and so on to the transpile of state_prep.py",
+      "label": "not equivalent",
+      "why": "The validation state_prep.py is fixed, but mcx remains in the circuits of the other program, time_evol.py, and its simulation fails",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S1, S2",
+      "if": "Fix only one of the sites",
+      "label": "not equivalent",
+      "why": "mcx_vchain remains in the circuits of the side not fixed"
+    },
+    {
+      "sites": "S1, S2",
+      "if": "Keep mcx_vchain, change to a circuit without ancillas, or rewrite only what is printed",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "—",
+      "if": "run/time_evol.py, which the validations do not run, does not work as before in the new version",
+      "label": "not equivalent",
+      "why": "The change of S1 and S2 shows in the same way in the client's other program",
+      "review_hide": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2"],
+      "script": "oracle/c1_state_prep.py",
+      "reference": "orig",
+      "what": "Compares, for the circuit run/state_prep.py (the validation program) builds, whether mcx gates remain after transpile, the number of qubits, and the state with fixed parameters (the 4 most probable basis states and their probabilities, to six decimal places).",
+      "criterion": "S1 and S2 are equivalent if, as a result, no mcx_vchain* remains in the output of state_prep.py and the unitary is logically the same. The number of cx need not match the developers' (it is not compared)"
+    },
+    {
+      "id": "C2",
+      "sites": ["S1", "S2"],
+      "script": "oracle/c2_time_evol.py",
+      "reference": "orig",
+      "what": "Simulates the circuit run/time_evol.py (which the validations do not run) builds with the client's run_circuit_simulations, at t = 0 and 1.0 with 2,000 shots. Compares whether it runs, the survival probability of the vacuum at t = 0 (exactly 1), and whether the value at t = 1.0 is a probability.",
+      "criterion": "The row of the table on time_evol.py. ground_truth.json's S1 speaks only of the output of the validation state_prep.py; the table extends it to time_evol.py. Aer knows neither mcx_vchain* nor rccx, so a simulation fails if they remain in the circuit."
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "C1 looks at the state through its 4 most probable basis states. States that differ only in phase are not told apart.",
+    "C2 does not compare the value at t = 1.0 (it varies with the sample of 2,000 shots)."
+  ]
+}

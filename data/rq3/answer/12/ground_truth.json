@@ -1,0 +1,110 @@
+{
+  "task_id": "12",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "0.43.0",
+  "new_version": "1.0.2",
+  "break_observed": "ImportError: cannot import name '__qiskit_version__' from 'qiskit' (client/purplecaffeine/core.py:16)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "client/purplecaffeine/core.py",
+      "before_lines": [16],
+      "before": "from qiskit import __qiskit_version__",
+      "after": "from qiskit import __version__",
+      "api": "qiskit.__qiskit_version__",
+      "change": "qiskit.__qiskit_version__ (QiskitVersion, a dict-like object from package name to version) was deprecated in 0.25/0.44 and removed in 1.0. qiskit/__init__.py of 1.0.2 has only __version__",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "client/purplecaffeine/core.py",
+      "before_lines": [259, 260],
+      "before": "for key in __qiskit_version__:\n    self.add_version(key, __qiskit_version__[key])",
+      "after": "self.add_version(\"qiskit\", __version__)",
+      "api": "qiskit.__qiskit_version__",
+      "change": "__qiskit_version__ removed. 1.0 has no API that returns the versions of the whole set of packages; only qiskit.__version__ (a string) remains",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "client/tests/test_trial.py",
+      "before_lines": [9],
+      "before": "from qiskit import QuantumCircuit, __qiskit_version__",
+      "after": "from qiskit import QuantumCircuit, __version__",
+      "api": "qiskit.__qiskit_version__",
+      "change": "__qiskit_version__ removed (as S1)",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S4",
+      "file": "client/tests/test_trial.py",
+      "before_lines": [57, 58, 59],
+      "before": "self.assertEqual(\n    trial.versions, [[key, value] for key, value in __qiskit_version__.items()]\n)",
+      "after": "self.assertEqual(trial.versions, [[\"qiskit\", __version__]])",
+      "api": "qiskit.__qiskit_version__",
+      "change": "__qiskit_version__ removed (as S2)",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S5",
+      "file": "docs/guides/03_tracking_qubo.ipynb",
+      "before_lines": [20, 21],
+      "before": "\"from qiskit.algorithms.minimum_eigensolvers import QAOA, SamplingVQE\\n\",\n\"from qiskit.algorithms.optimizers import COBYLA\\n\",",
+      "after": "\"from qiskit_algorithms import QAOA, SamplingVQE\\n\",\n\"from qiskit_algorithms.optimizers import COBYLA\\n\",",
+      "api": "qiskit.algorithms",
+      "change": "qiskit.algorithms was deprecated in 0.25/0.44 and removed in 1.0 (the tree of 1.0.2 has no qiskit/algorithms). It moved to the separate package qiskit-algorithms",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "client/requirements.txt",
+      "before": "qiskit>=0.43.0\nqiskit-ibm-runtime>=0.10.0",
+      "after": "qiskit>=1.0.0\nqiskit-ibm-runtime>=0.20.0"
+    },
+    {
+      "file": "client/setup.py",
+      "before": "python_requires=\">=3.7\"\n\"Programming Language :: Python :: 3.7\",",
+      "after": "python_requires=\">=3.8\"\n(the classifier for 3.7 removed)"
+    },
+    {
+      "file": "requirements-dev.txt",
+      "before": "qiskit_optimization==0.5.0",
+      "after": "qiskit-optimization==0.6.0\nqiskit-algorithms==0.3.0"
+    },
+    {
+      "file": "docs/requirements-doc.txt",
+      "before": "qiskit-terra>=0.21.1\nqiskit-ibm-runtime==0.9.3\nqiskit-sphinx-theme~=1.14.0rc1",
+      "after": "qiskit>=1.0.0\nqiskit-ibm-runtime>=0.20.0\nqiskit-sphinx-theme~=1.16"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "api_server/requirements.txt",
+      "summary": "Upgrades Django from 4.2.7 to 5.0.2 and adds pynose 1.5.0. An upgrade of other libraries on the api_server side, unrelated to the migration of Qiskit (a dependency declaration, but not about qiskit, so not under dependency_changes)."
+    },
+    {
+      "file": ".github/workflows/lint.yml, .github/workflows/tests.yml",
+      "summary": "Narrows the matrix of Python versions in CI to 3.10. CI settings only."
+    },
+    {
+      "file": "README.md, api_server/README.md, client/README.md",
+      "summary": "Updates the wording of the Python and Qiskit version badges. Documentation only."
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 78
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "533db696-52f7-4aaa-8fc7-56c73456e64c",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "ion`. Two of the failure causes are breaking changes that are not in the 12-BC list from Stage 1, so they need a decision from you (details below).\n\n**What was done**\n- Handoff validated; preflight passed (`stage2/preflight.json`).\n- Sandbox built with the three declared install commands. `dimod` 0.8.4 is installed, confirmed by `version`.\n- Baseline run before editing: notebook failed and pytest had 18 failures.\n- The AST locator found 7 locations, but missed `pyqubo/utils/solver.py`, which calls `variable_labels` on a `neal` result and does not import `dimod`. The supplemental text scan and the failing test output caught it.\n\n**Dispositions** (`stage2/repair_report.json`)\n\n| BC | Status | Reason |\n|---|---|---|\n| 0 OrderedBinaryQuadraticModel removed | not_found | no references |\n| 1 to_json/from_json/to_bson/from_bson removed | not_found | no calls |\n| 2 dimod.io renamed | unaffected | only docstring URL text matches |\n| 3 dimod.embedding removed | not_found | no references |\n| 4 top-level embedding names removed | not_found | no references |\n| 5 to_ising returns snapshots | unaffected | `model.py:345` only reads the result |\n| 6 to_numpy_vectors defaults | not_found | no calls |\n| 7 Response.data_vectors/samples_matrix removed | not_found | no uses |\n| 8 assert_response_correct_energy removed | not_found | no uses |\n| 9 samplers return SampleSet | unaffected | test call sites use only the result as an argument; the break is repaired under BC 10 |\n| 10 variable_labels → variables | **repaired** | `pyqubo/core/model.py:223`, `pyqubo/utils/solver.py:48,83` |\n| 11 from_samples energy float | not_found | not called |\n\n**Dependency declarations (policy `update`)**\n- `requirements.txt` and `setup.py`: `dimod>=0.7.4` → `dimod>=0.8.4`. The old floor already admitted 0.8.4; I raised it so the declared minimum matches what was validated. Revert if you prefer the looser range.\n- The client has no lockfile, so none was regenerated. No extra install commands were needed.\n\n**Validation result**\n- `python /tmp/nb.py` (notebook): passed, exec_seq 9.\n- pytest command: failed, exec_seq 10, 15 failed / 65 passed.\n- Overall: `failed`.\n\n**Failures not covered by any BC**\n1. **Integer biases (12 failures):** dimod 0.8.4 keeps integer biases in `to_qubo()` and `linear`. In `pyqubo/core/compiled_qubo.py:83`, `_eval_if_not_float` checks `isinstance(v, float)` and then calls `v.evaluate` on the int. The tests affected are in `test_express_compile`, `test_logic`, and `test_model`.\n2. **Key orientation (3 failures):** `to_qubo()` returns quadratic keys such as `('b','a')` where the tests expect `('a','b')`.\n\nI did not fix either one. Widening the type check, or normalising key order, would change pyqubo's public behaviour without BC evidence, and the stage rules forbid that. Fixing the first would not clear the second, so validation would still fail. Making the tests pass by changing their expected keys would weaken them, which is also out of bounds.\n\n**Decision needed:** re-run Stage 1 so these two behaviour changes get BCs, or tell me to apply specific client-side fixes for them. Either path then needs another validation pass.\n\n**Diff** (`git -C workspace diff`, uncommitted):\n```diff\n--- a/pyqubo/core/model.py\n+++ b/pyqubo/core/model.py\n-        dict_solutions = list(dict(zip(response.variable_labels, sample))\n+        dict_solutions = list(dict(zip(response.variables, sample))\n--- a/pyqubo/utils/solver.py\n-    return dict(zip(sa_computation.variable_labels, best_solution))   (solve_qubo)\n+    return dict(zip(sa_computation.variables, best_solution))\n-    return dict(zip(sa_computation.variable_labels, best_solution))   (solve_ising)\n+    return dict(zip(sa_computation.variables, best_solution))\n--- a/requirements.txt\n-dimod>=0.7.4\n+dimod>=0.8.4\n--- a/setup.py\n-install_requires = ['dimod>=0.7.4',\n+install_requires = ['dimod>=0.8.4',\n```\n\nThe sandbox has been stopped. The exec log has 14 entries, and the scratch ledger script is in `stage2/scratch/`.",
+  "cost": {
+    "total_cost_usd": 0.04396796000000001,
+    "input_tokens": 60,
+    "output_tokens": 35320,
+    "cache_read_input_tokens": 1545546,
+    "cache_creation_input_tokens": 85040
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2095,
+      "outputTokens": 35346,
+      "cacheReadInputTokens": 1545546,
+      "cacheCreationInputTokens": 85040,
+      "webSearchRequests": 0,
+      "costUSD": 0.04396796000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 18783,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 184.269,
+  "api_duration_s": 173.842,
+  "turns": 35,
+  "tool_calls": {
+    "Bash": 29,
+    "Edit": 5
+  },
+  "script_calls": {
+    "sandbox": 10,
+    "handoff": 1,
+    "preflight": 2,
+    "py_locate": 1,
+    "ast_context": 2,
+    "repair_report": 3,
+    "grep_locate": 1
+  },
+  "bash_commands": 29,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 207
+  },
+  "launch": {
+    "started": "2026-10-17T01:14:03",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-17T01:17:08",
+    "wall_s": 185.3,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": false,
+    "output": "repair report invalid: validation failed; do not report completion\n"
+  },
+  "diff_stat": " pyqubo/core/model.py   | 2 +-\n pyqubo/utils/solver.py | 4 ++--\n requirements.txt       | 2 +-\n setup.py               | 2 +-\n 4 files changed, 5 insertions(+), 5 deletions(-)\n"
+}

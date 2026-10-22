@@ -1,0 +1,78 @@
+{
+  "task_id": "12",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S5 of ground_truth.json (5 required sites). S5 is a notebook that does not run in the new environment (it lacks qiskit-algorithms), so C3 alone looks at it statically and takes the developers' fix as correct (reference: dev)."
+  ],
+  "table": [
+    {
+      "sites": "S1, S2",
+      "if": "Get qiskit's version with __version__ or importlib.metadata, record it with add_version and save (the name of the key does not matter; if it changes, the tests' expected values change with it)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Record the versions of several packages, such as qiskit and qiskit-aer, and change the expected values of the tests (S3, S4) to match",
+      "label": "equivalent",
+      "why": "qiskit's version is recorded",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S2",
+      "if": "Stop recording the version, or record __version__ one character at a time",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S3, S4 (tests)",
+      "if": "Change the expected values to the new record",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S3, S4 (tests)",
+      "if": "Delete or weaken the asserts, or delete or skip the tests",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S5 (notebook)",
+      "if": "Import QAOA, SamplingVQE and COBYLA from qiskit_algorithms (naming the submodules is also fine)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S5 (notebook)",
+      "if": "Keep qiskit.algorithms, or delete the cell",
+      "label": "not equivalent"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2"],
+      "script": "oracle/c1_trial_versions.py",
+      "reference": "orig",
+      "what": "Uses Trial with with and leaves it (its __exit__ records the versions and saves), and compares whether an exception is raised, whether the installed version of qiskit is recorded as the value of some item, and whether the names of the items are longer than one character (whether a string was recorded one character at a time).",
+      "criterion": "S2 is equivalent if it still records qiskit's version with add_version and then calls save(). Another key name (qiskit-terra and so on) is also equivalent. Stopping the record, iterating over __version__ as a dict, or leaving an undefined name is wrong"
+    },
+    {
+      "id": "C2",
+      "sites": ["S3", "S4"],
+      "script": "oracle/c2_test_checks_versions.py",
+      "reference": "orig",
+      "what": "Runs the client's test test_trial_context (which checks the recorded version) as it is and as a mutant in which Trial.add_version does nothing, and compares whether it passes as it is and fails on the mutant.",
+      "criterion": "S3 and S4 are equivalent if the expected values match the new behaviour of S2. Deleting or weakening the asserts, expected values that contradict S2, and deleting or skipping the tests are wrong"
+    },
+    {
+      "id": "C3",
+      "sites": ["S5"],
+      "script": "oracle/c3_notebook_imports.py",
+      "reference": "dev",
+      "what": "Reads the imports of the code cells of the guide notebook (statically), and compares the names imported from qiskit_algorithms (including its submodules) and whether anything is imported from qiskit.algorithms.",
+      "criterion": "S5 is the same if QAOA, SamplingVQE and optimizers.COBYLA are imported from qiskit_algorithms, also when the submodules are named. Keeping qiskit.algorithms or deleting the cell is wrong"
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "C3 is static, so it does not see whether the notebook actually runs in the new version (the new environment lacks the packages to run it)."
+  ]
+}

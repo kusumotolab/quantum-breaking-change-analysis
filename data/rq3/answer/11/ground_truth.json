@@ -1,0 +1,64 @@
+{
+  "task_id": "11",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "1.2.0",
+  "new_version": "2.0.0",
+  "break_observed": "ImportError: cannot import name 'ProviderV1' from 'qiskit.providers' (src/quantum_gates/_qiskit_provider/ng_provider.py:1)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "src/quantum_gates/_qiskit_provider/ng_provider.py",
+      "before_lines": [1, 8],
+      "before": "from qiskit.providers import ProviderV1\n...\nclass NoisyGatesProvider(ProviderV1):",
+      "after": "#from qiskit.providers import ProviderV1\n...\nclass NoisyGatesProvider:",
+      "api": "qiskit.providers.ProviderV1 (qiskit.providers.provider.ProviderV1)",
+      "change": "The abstract classes Provider / ProviderV1 were deprecated in 1.1 and removed in 2.0 (2.0.0 has no qiskit/providers/provider.py at all)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "src/quantum_gates/_utility/simulations_utility.py",
+      "before_lines": [139, 140, 141, 142, 143, 144, 145, 147],
+      "before": "coupling_map = CouplingMap.from_line(nqubit, bidirectional=True)\nqc1 = transpile(\n    circuits=circuit_generator(nqubit),\n    backend=sim,\n    coupling_map=coupling_map,\n    seed_transpiler=42\n)\nqc2 = transpile(\n    circuits=qc1,",
+      "after": "qc2 = transpile(\n    circuits=circuit_generator(nqubit),",
+      "api": "qiskit.transpile (qiskit.transpiler.preset_passmanagers.generate_preset_pass_manager)",
+      "change": "From 2.0, passing a backend that has gates on three or more qubits (ccx, cswap and so on) together with a custom coupling_map raises ValueError (OVER_3Q_GATES in generate_preset_pass_manager.py of 2.0.0; release note remove-deprecated-transpile-args). The operation_names of AerSimulator (qiskit-aer 0.17) include ccx and cswap",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "environment.yml",
+      "before": "qiskit==1.2\nqiskit-aer==0.15.0\nqiskit-ibm-runtime==0.28.0",
+      "after": "qiskit==2.0\nqiskit-aer==0.17.0\nqiskit-ibm-runtime==0.39.0"
+    },
+    {
+      "file": "setup.cfg",
+      "before": "qiskit-aer>=0.15.0\nqiskit>=1.2\nqiskit-ibm-runtime>=0.28.0",
+      "after": "qiskit-aer>=0.17.0\nqiskit>=2.0\nqiskit-ibm-runtime>=0.39.0"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "docs/tutorials/notebooks/tutorial_qiskit_NoisyGatesProvider.ipynb",
+      "summary": "Deletes an unused import (FakeSherbrooke of qiskit_ibm_runtime.fake_provider) and sets execution_count to null. FakeSherbrooke is a name of qiskit-ibm-runtime, not of Qiskit itself, and does not come from the change from Qiskit 1.2 to 2.0."
+    },
+    {
+      "file": "docs/tutorials/notebooks/tutorial_quantum_gates.ipynb",
+      "summary": "Adds the import of FakeBrisbane, changes the device name from ibm_kyiv to ibm_brisbane, and sets execution_count to null. Follows IBM's replacement of its devices, not a change in the library's API."
+    },
+    {
+      "file": "tests/qiskit_provider/test_ng_provider.py",
+      "summary": "Comments out a debugging assert False at the end of test_random_circuits. Unrelated to the change in Qiskit (only removes a deliberate failure of the test)."
+    }
+  ]
+}

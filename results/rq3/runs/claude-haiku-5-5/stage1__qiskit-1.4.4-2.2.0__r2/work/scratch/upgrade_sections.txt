@@ -1,0 +1,3480 @@
+## releasenotes/notes/2.0/64-bit-only-4132f330ec7804b3.yaml :: upgrade:
+  - |
+    Qiskit no longer supports Linux i686 and 32 bit Windows. Starting in Qiskit
+    2.0 a 64 bit platform is needed to run Qiskit. The user base for 32bit
+    architectures is relatively small and as Qiskit continues to focus on
+    improving performance to handle the increased scale in the complexity
+    of quantum computing hardware maintaining support for 32 bit platforms
+    is proving increasingly difficult. This coupled with the larger
+    scientific/numeric Python community's trend away from 32 bit platform
+    support maintaining support for 32bit platforms is no longer viable.
+    Qiskit 1.x will still continue to support 32 bit platforms, but starting
+    in this 2.0.0 release Qiskit no longer supports these platforms, will
+    not publish pre-compiled binaries for these platforms any longer, and
+    there is no longer any guarantee of being able to build from source on
+    32 bit platforms.
+## releasenotes/notes/2.0/add-2q-fractional-gates-to-consolidate-blocks-pass-65fadda8ba17c831.yaml :: features_transpiler:
+  - |
+    Added support for two-qubit fractional basis gates, such as :class:`.RZZGate`, to the
+    :class:`.ConsolidateBlocks` transpiler pass. The decomposition itself is done using the
+    :class:`.TwoQubitControlledUDecomposer`.
+
+    For example::
+
+      from qiskit import QuantumCircuit
+      from qiskit.transpiler import generate_preset_pass_manager
+      from qiskit.transpiler.passes import ConsolidateBlocks
+
+      qc = QuantumCircuit(2)
+      qc.rzz(0.1, 0, 1)
+      qc.rzz(0.2, 0, 1)
+      consolidate_pass = ConsolidateBlocks(basis_gates=["rz", "rzz", "sx", "x", "rx"])
+      block = consolidate_pass(qc)  # consolidate the circuit into a single unitary block
+      block.draw(output='mpl')
+
+      pm = generate_preset_pass_manager(
+          optimization_level=2, basis_gates=["rz", "rzz", "sx", "x", "rx"]
+      )
+      tqc = pm.run(qc)  # synthesizing the circuit into basis gates
+      tqc.draw(output='mpl')
+## releasenotes/notes/2.0/add-2q-fractional-gates-to-unitarysynthesis-pass-f66eee29903f5639.yaml :: features_synthesis:
+  - |
+    Add a :class:`.TwoQubitControlledUDecomposer` that decomposes any two-qubit unitary
+    in terms of basis two-qubit fractional gates, such as :class:`.RZZGate`
+    (or two-gates gates which are locally equivalent to :class:`.RZZGate` up to single qubit gates).
+
+    For example::
+
+      from qiskit.circuit.library import RZZGate
+      from qiskit.synthesis import TwoQubitControlledUDecomposer
+      from qiskit.quantum_info import random_unitary
+
+      unitary = random_unitary(4, seed=1)
+      decomposer = TwoQubitControlledUDecomposer(RZZGate, euler_basis="ZXZ")
+      circ = decomposer(unitary)
+      circ.draw(output='mpl')
+
+## releasenotes/notes/2.0/add-2q-fractional-gates-to-unitarysynthesis-pass-f66eee29903f5639.yaml :: features_transpiler:
+  - |
+    Added support for two-qubit fractional basis gates, such as :class:`.RZZGate`, to the
+    :class:`.UnitarySynthesis` transpiler pass. The decomposition is done using the
+    :class:`.TwoQubitControlledUDecomposer`, and supports both standard and custom basis gates.
+
+    For example::
+
+      from qiskit import QuantumCircuit
+      from qiskit.quantum_info import random_unitary
+      from qiskit.transpiler.passes import UnitarySynthesis
+      from qiskit.converters import circuit_to_dag, dag_to_circuit
+
+      unitary = random_unitary(4, seed=1)
+      qc = QuantumCircuit(2)
+      qc.append(unitary, [0, 1])
+      dag = circuit_to_dag(qc)
+      circ = UnitarySynthesis(basis_gates=['rzz', 'rx', 'rz']).run(dag)
+      dag_to_circuit(circ).draw(output='mpl')
+## releasenotes/notes/2.0/add-bit-register-rust-979dd113aefb3563.yaml :: upgrade_circuits:
+  - |
+    :class:`.Bit` and :class:`.Register` as well as their subclassess are no
+    longer guaranteed to be comparable using ``is`` checks, due to conversions to
+    and from Python which may re-allocate each instance exposed to Python.
+  - |
+    :class:`.Bit` and :class:`.Register` (and their subclasses) can no longer be
+    subclassed.  This was never intended to be supported behavior, and doing so
+    would cause unspecified behavior in Qiskit.  It is no longer possible to do
+    this as an implementation detail of the classes.
+  - |
+    It is no longer possible to create instances of the base :class:`.Bit` and
+    :class:`.Register` classes is no longer possible. Directly instantiating
+    these classes was clearly documented as something that was **not** supported
+    and being able to do it was was just an implementation artifact of how the
+    class heirarchy in previous releases. Starting in this release it is no longer
+    possible to do this.
+## releasenotes/notes/2.0/add-bool-bitarray-ddc30e5280f21c67.yaml :: features_primitives:
+  - |
+    Added :meth:`~BitArray.to_bool_array` method to :class:`~BitArray` class that returns the bit array 
+    as a boolean NumPy array. The ``order`` argument can be used to specify the endianness of the output array.
+## releasenotes/notes/2.0/add-ctrl-flow-name-mapping-21842a23726e6e77.yaml :: features_circuits:
+  - |
+    Added a new :func:`.get_control_flow_name_mapping` convenience function that returns a 
+    mapping of Qiskit's control-flow operation names to their corresponding class. 
+    Example usage:
+
+    .. code-block:: python
+
+        from qiskit.circuit import get_control_flow_name_mapping
+
+        ctrl_flow_name_map = get_control_flow_name_mapping()
+        if_else_object = ctrl_flow_name_map["if_else"]
+
+        print(if_else_object)
+
+    .. code-block:: text
+
+        <class 'qiskit.circuit.controlflow.if_else.IfElseOp'>
+## releasenotes/notes/2.0/add-dt-generic-backend-v2-822f8806517e5dd1.yaml :: features_providers:
+  - |
+    Added the ability to set the ``dt`` property of :class:`.GenericBackendV2` in the class initializer
+    with a new ``dt`` argument. Example usage::
+
+      from qiskit.providers.fake_provider import GenericBackendV2
+      backend = GenericBackendV2(
+        num_qubits=5, 
+        basis_gates=["cx", "id", "rz", "sx", "x"],
+        dt= 2.22*e-10, 
+        seed=42)
+## releasenotes/notes/2.0/add-estimate_duration-method-a35bf8eef4b2f210.yaml :: features_circuits:
+  - |
+    Added a new method, :meth:`.QuantumCircuit.estimate_duration`, to compute
+    the estimated duration of a scheduled circuit output from the :mod:`.transpiler`.
+    This should be used if you need an estimate of the full circuit duration instead
+    of the deprecated :attr:`.QuantumCircuit.duration` attribute.
+## releasenotes/notes/2.0/add-light-cone-pass-6c56085734512e98.yaml :: features_transpiler:
+  - |
+    Added a new transpiler pass, :class:`.LightCone` that is used
+    to get the lightcone of a circuit when measuring a subset of
+    qubits or a specific Pauli string.
+    For example if you had a circuit like:
+
+        .. plot::
+
+          from qiskit.transpiler.passes.optimization.light_cone import LightCone
+          from qiskit.transpiler.passmanager import PassManager
+          from qiskit.circuit import QuantumCircuit
+
+          qc = QuantumCircuit(3,1)
+          qc.h(range(3))
+          qc.cx(0,1)
+          qc.cx(2,1)
+          qc.h(range(3))
+          qc.measure(0,0)
+
+          qc.draw("mpl")
+
+    running the pass would eliminate the gates that do not affect the
+    outcome.
+
+        .. plot::
+           :include-source:
+
+            from qiskit.transpiler.passes.optimization.light_cone import LightCone
+            from qiskit.transpiler.passmanager import PassManager
+            from qiskit.circuit import QuantumCircuit
+
+            qc = QuantumCircuit(3,1)
+            qc.h(range(3))
+            qc.cx(0,1)
+            qc.cx(2,1)
+            qc.h(range(3))
+            qc.measure(0,0)
+
+            pm = PassManager([LightCone()])
+            new_circuit = pm.run(qc)
+            new_circuit.draw("mpl")
+## releasenotes/notes/2.0/add-max-block-width-arg-e3677a2d26575a73.yaml :: features_transpiler:
+  - |
+    Added a new argument ``max_block_width`` to the class :class:`.BlockCollector`
+    and to the transpiler passes :class:`.CollectLinearFunctions` and :class:`.CollectCliffords`.
+    This argument allows to restrict the maximum number of qubits over which a block of nodes is 
+    defined. 
+
+    For example::
+
+      from qiskit.circuit import QuantumCircuit
+      from qiskit.transpiler.passes import CollectLinearFunctions
+
+      qc = QuantumCircuit(5)
+      qc.h(0)
+      qc.cx(0, 1)
+      qc.cx(1, 2)
+      qc.cx(2, 3)
+      qc.cx(3, 4)
+
+      # Collects all CX-gates into a single block 
+      qc1 = CollectLinearFunctions()(qc)
+      qc1.draw(output='mpl')
+
+      # Collects CX-gates into two blocks of width 3 
+      qc2 = CollectLinearFunctions(max_block_width=3)(qc)
+      qc2.draw(output='mpl')
+## releasenotes/notes/2.0/add-option-collect-from-back-cde10ee5e2e4ea9f.yaml :: features_transpiler:
+  - |
+    Added a new option, ``collect_from_back``, to 
+    :class:`~qiskit.transpiler.passes.CollectMultiQBlocks`.
+    When set to ``True``, the blocks are collected in the reverse direction, 
+    from the outputs towards the inputs of the circuit. The blocks are still
+    reported following the normal topological order. 
+    This leads to an additional flexibility provided by the pass, and 
+    additional optimization opportunities when combined with a circuit 
+    resynthesis method.
+## releasenotes/notes/2.0/arm-linux-tier1-fa79edaabf565685.yaml :: features:
+  - |
+    Support for the Linux aarch64 platform has been promoted to tier 1 support as documented in:
+
+    https://quantum.cloud.ibm.com/docs/guides/install-qiskit#operating-system-support
+
+    from its previous support level of tier 2 in the 1.x release series.
+## releasenotes/notes/2.0/barrier-label-position-reverse-bits-41819043ebb3d701.yaml :: fixes:
+  - |
+    Fixed a bug where the barrier labels were incorrectly positioned when
+    using the ``reverse_bits = True`` parameter in the :meth:`.QuantumCircuit.draw`
+    method. The bug caused the labels on barrier operations to be misaligned,
+    leading to potential confusion in circuit visualizations.
+    Fixed `#13609 <https://github.com/Qiskit/qiskit/issues/13609>`__.
+## releasenotes/notes/2.0/boolean_expression_update-39c19edbbe71ba0d.yaml :: upgrade_circuits:
+  - |
+    The :class:`.PhaseOracle` no longer relies on the `tweedledum` library
+    but might not be synthesized as effectively as before.
+    :class:`.BitFlipOracleGate` was added as an alternative to
+    directly synthesizing :class:`.BooleanExpression`, as this
+    class is removed in Qiskit 2.0. A :class:`.PhaseOracleGate`
+    was added and will replace :class:`.PhaseOracle` in Qiskit 3.0.
+
+    The interface of :class:`.PhaseOracle` was simplified; it no longer
+    accepts a `synthesizer` parameter, and the `expression` parameter
+    can only be a string; `ClassicalElement` has been deprecated in Qiskit 1.4.
+
+    :class:`.PhaseOracle` is used exactly as before:
+    
+    .. code-block:: python
+      
+      from qiskit.circuit.library.phase_oracle import PhaseOracle
+      bool_expr = "(x0 & x1 | ~x2) & x4"
+      oracle = PhaseOracle(bool_expr)
+      print(oracle)
+    
+    .. code-block:: text
+
+      q_0: ─o──■──■─
+            │  │  │ 
+      q_1: ─┼──o──■─
+            │  │  │ 
+      q_2: ─o──o──┼─
+            │  │  │ 
+      q_3: ─■──■──■─
+                      
+## releasenotes/notes/2.0/boolean_expression_update-39c19edbbe71ba0d.yaml :: features_circuits:
+  - |
+    The new :class:`.BitFlipOracleGate` and :class:`.PhaseOracleGate`
+    have the same interface as :class:`.PhaseOracle` 
+    (except the `evaluate_bitstring` method). Bit-flip oracle gate
+    synthesizes a bit flip oracle instead
+    of a phase flip oracle, meaning it acts on one additional qubit
+    and can be seen as applying a controlled X operation, where the
+    control is the value of the expression encoded by the oracle.
+
+    .. code-block:: python
+    
+      from qiskit import QuantumCircuit
+      from qiskit.circuit.library.bit_flip_oracle import BitFlipOracleGate
+      from qiskit.circuit.library.phase_oracle import PhaseOracleGate
+      qc = QuantumCircuit(5)
+      bool_expr = "(x0 & x1 | ~x2) & x4"
+      oracle = BitFlipOracleGate(bool_expr)
+      qc.compose(oracle, inplace=True)
+      print(qc)
+
+    .. code-block:: text
+
+           ┌─────────────────────┐
+      q_0: ┤0                    ├
+           │                     │
+      q_1: ┤1                    ├
+           │                     │
+      q_2: ┤2 (x0 & x1 | ~x2)... ├
+           │                     │
+      q_3: ┤3                    ├
+           │                     │
+      q_4: ┤4                    ├
+           └─────────────────────┘
+
+    .. code-block:: python
+
+      print(qc.decompose())
+
+    .. code-block:: text
+
+      q_0: ──o────■────■──
+             │    │    │  
+      q_1: ──┼────o────■──
+             │    │    │  
+      q_2: ──o────o────┼──
+             │    │    │  
+      q_3: ──■────■────■──
+           ┌─┴─┐┌─┴─┐┌─┴─┐
+      q_4: ┤ X ├┤ X ├┤ X ├
+           └───┘└───┘└───┘
+
+    .. code-block:: python
+
+      qc = QuantumCircuit(5)
+      bool_expr = "(x0 & x1 | ~x2) & x4"
+      oracle = PhaseOracleGate(bool_expr)
+      qc.compose(oracle, inplace=True)
+      print(qc)
+
+    .. code-block:: text
+
+           ┌───────────────┐
+      q_0: ┤0              ├
+           │               │
+      q_1: ┤1              ├
+           │  Phase oracle │
+      q_2: ┤2              ├
+           │               │
+      q_3: ┤3              ├
+           └───────────────┘
+      q_4: ─────────────────
+
+    .. code-block:: python
+
+      print(qc.decompose())
+
+    .. code-block:: text
+
+      q_0: ─o──■──■─
+            │  │  │ 
+      q_1: ─┼──o──■─
+            │  │  │ 
+      q_2: ─o──o──┼─
+            │  │  │ 
+      q_3: ─■──■──■─
+
+      q_4: ─────────
+## releasenotes/notes/2.0/bump-msrv-f655886d03b493f2.yaml :: upgrade:
+  - |
+    The minimum supported Rust version for building Qiskit from source is now
+    1.79. This has been raised from the previous minimum supported Rust
+    version of 1.70 in the Qiskit 1.x release series.
+## releasenotes/notes/2.0/c-sparse-observable-c14b17a9303b1c34.yaml :: features:
+  - |
+    Introduced a C API to build and interact with sparse observables.
+    While the API surface in this release is fairly small, just covering the 
+    :class:`.SparseObservable` class this new API lays the foundation for Qiskit's C interface. 
+
+    The detailed syntax and more information is available under the C API docs, 
+    but a minimal example to construct the 100-qubit observable ``X0 Y1 Z1`` is:
+
+    .. code:: c
+
+      #include <complex.h>
+      #include <qiskit.h>
+      #include <stdint.h>
+      #include <stdio.h>
+
+      int main(int argc, char *argv[]) {
+          // build a 100-qubit empty observable
+          uint32_t num_qubits = 100;
+          QkObs *obs = qk_obs_zero(num_qubits);
+
+          // add the term 2 * (X0 Y1 Z2) to the observable
+          complex double coeff = 2;
+          QkBitTerm bit_terms[3] = {QkBitTerm_X, QkBitTerm_Y, QkBitTerm_Z};
+          uint32_t indices[3] = {0, 1, 2};
+          QkObsTerm term = {coeff, 3, bit_terms, indices, num_qubits};
+          qk_obs_add_term(obs, &term);
+
+          // print some properties
+          printf("num_qubits: %u\n", qk_obs_num_qubits(obs));
+          printf("num_terms: %lu\n", qk_obs_num_terms(obs));
+
+          // free the memory allocated for the observable
+          qk_obs_free(obs);
+
+          return 0;
+      }
+## releasenotes/notes/2.0/cc-gate-fidelity-bde7a01dc8c56e29.yaml :: upgrade:
+  - |
+    Increased the minimum threshold for when gates are assumed to be the identity in
+    :class:`.RemoveIdentityEquivalent` from machine epsilon to ``1e-12`` to
+    account for round-off errors in the fidelity calculation and for consistency with the
+    other classes, such as :class:`.CommutationAnalysis` and :class:`.TwoQubitWeylDecomposition`.
+  - |
+    Updated the metric used to check commutations in :class:`.CommutationChecker`.
+    Two gates are assumed to commute if the average gate fidelity of the commutation is
+    above ``1 - 1e-12``. This value is chosen to account for round-off errors in the
+    fidelity calculation and for consistency with :class:`.RemoveIdentityEquivalent` and
+    :class:`.TwoQubitWeylDecomposition`. See the class docstring for more information.
+## releasenotes/notes/2.0/cc-gate-fidelity-bde7a01dc8c56e29.yaml :: fixes:
+  - |
+    Fixed an inconsistency in dealing with close-to-identity gates in the transpilation process,
+    where gates that are close to the identity were assumed to commute with everything, but
+    not removed. The underlying issue were different metrics used in :class:`.RemoveIdentityEquivalent`
+    and :class:`.CommutationAnalysis` (and, by extension, :class:`.CommutativeInverseCancellation`).
+    Both now use the average gate fidelity and the same threshold to assess whether a gate
+    should be treated as identity (such as a rotation gate with very small angle). See either
+    of the aforementioned classes' docstrings for more information.
+    Fixed `#13547 <https://github.com/Qiskit/qiskit/issues/13547>`__.
+## releasenotes/notes/2.0/cc-gate-fidelity-bde7a01dc8c56e29.yaml :: features_circuits:
+  - |
+    Added a new argument ``approximation_degree`` to :meth:`.CommutationChecker.commute` and
+    :meth:`.CommutationChecker.commute_nodes`, which allows to set the approximation threshold
+    for when gates are said to commute. See the docstring of :class:`.CommutationChecker` for more 
+    detail.
+## releasenotes/notes/2.0/cc-gate-fidelity-bde7a01dc8c56e29.yaml :: features_transpiler:
+  - |
+    Added a new argument ``approximation_degree`` to :class:`.CommutationAnalysis`, which allows 
+    setting the approximation threshold for when gates are said to commute. See the class docstring 
+    for more information.
+
+## releasenotes/notes/2.0/choi-to-kraus-3ae7d49f0a27f639.yaml :: fixes:
+  - |
+    Applied a small regularisation factor against ill-conditioned Hermitian matrices
+    in super-operator representations.
+## releasenotes/notes/2.0/circuit-noop-2ec1f23c0adecb99.yaml :: features_circuits:
+  - |
+    A new method, :meth:`.QuantumCircuit.noop`, allows qubits to be marked as explicitly used within
+    a control-flow builder scope, without adding a corresponding operation to them.
+## releasenotes/notes/2.0/closes_12345-2356fd2d919e3f4a.yaml :: upgrade_circuits:
+  - |
+    The method :meth:`.QuantumCircuit.measure_active` has changed the name of the classical register it creates,
+    as the previous name conflicted with an OpenQASM reserved word. Instead of ``measure``, it is now called ``meas``,
+    aligning with the register name used by :meth:`~.QuantumCircuit.measure_all`.
+## releasenotes/notes/2.0/closes_12361-d3ea2c442a4a74a7.yaml :: upgrade_visualization:
+  - |
+    The ``idle_wires`` parameter in all circuit drawers has been extended with a new option, ``"auto"``, which is now
+    the default behavior. If you still want to display wires without instructions, explicitly set ``idle_wires=True``.
+
+    When set to ``"auto"``, the behavior is as follows:
+    - If the circuit has a defined ``.layout`` attribute, ``idle_wires`` is automatically set to ``False`` (hiding idle wires).
+    - Otherwise, ``idle_wires`` remains ``True`` (showing all wires, as previous default).
+
+    Here an example. A circuit without a layout, using ``idle_wires="auto"``:
+
+    .. code-block:: text
+
+      qr_0: ────────
+            ┌───┐┌─┐
+      qr_1: ┤ H ├┤M├
+            └───┘└╥┘
+      cr_0: ══════╬═
+                  ║
+      cr_1: ══════╩═
+
+    Once a layout is applied, ``idle_wires="auto"`` sets ``idle_wires`` to ``False``, hiding idle wires:
+
+    .. code-block:: text
+
+                ┌───┐┌─┐
+      qr_1 -> 1 ┤ H ├┤M├
+                └───┘└╥┘
+          cr_1: ══════╩═
+
+    If you want to display all wires in a laid-out circuit, set ``idle_wires=True`` explicitly:
+
+    .. code-block:: text
+
+           qr_0 -> 0 ────────
+                     ┌───┐┌─┐
+           qr_1 -> 1 ┤ H ├┤M├
+                     └───┘└╥┘
+      ancilla_0 -> 2 ──────╫─
+                           ║
+               cr_0: ══════╬═
+                           ║
+               cr_1: ══════╩═
+
+    As quantum computers scale to more qubits, even small circuits can produce large circuit representations after
+    transpilation. The ``"auto"`` setting helps improve readability by hiding unnecessary wires when possible.
+## releasenotes/notes/2.0/conservative-commutation-checking-b728e7b6e1645615.yaml :: fixes:
+  - |
+    Commutation relations of :class:`~.circuit.Instruction`\ s with float-only ``params``
+    were eagerly cached by the :class:`.CommutationChecker`, using the ``params`` as key to
+    query the relation. This could lead to faulty results, if the instruction's definition
+    depended on additional information that just the :attr:`~.circuit.Instruction.params`
+    attribute, such as e.g. the case for :class:`.PauliEvolutionGate`.
+    This behavior is now fixed, and the commutation checker only conservatively caches
+    commutations for Qiskit-native standard gates. This can incur a performance cost if you were
+    relying on your custom gates being cached, however, we cannot guarantee safe caching for
+    custom gates, as they might rely on information beyond :attr:`~.circuit.Instruction.params`.
+  - |
+    Fixed a bug in the :class:`.CommmutationChecker`, where checking commutation of instruction
+    with non-numeric values in the :attr:`~.circuit.Instruction.params` attribute (such as the
+    :class:`.PauliGate`) could raise an error.
+    Fixed `#13570 <https://github.com/Qiskit/qiskit/issues/13570>`__.
+
+## releasenotes/notes/2.0/const-expr-397ff09042942b81.yaml :: features_circuits:
+  - |
+    The classical realtime-expressions module :mod:`qiskit.circuit.classical` can now represent
+    constant expressions. The :class:`~.expr.Expr` class now has a bool
+    :attr:`~.expr.Expr.const` attribute which indicates the expression's const-ness. This allows
+    us to enforce that expressions in certain contexts must be possible to evaluate at compile time.
+
+    All :class:`~.expr.Var` expressions are considered to be non-const, while all :class:`~.expr.Value`
+    expressions are const.
+
+    An expression comprised only of other const expressions is also const::
+
+      from qiskit.circuit.classical import expr
+
+      assert expr.bit_and(5, 6).const
+
+    An expression that contains any non-const expression is non-const::
+
+      from qiskit.circuit.classical import expr, types
+
+      assert not expr.bit_and(5, expr.Var.new("a", types.Uint(5)).const
+## releasenotes/notes/2.0/contract-idle-wires-in-control-flow-264f7c92396b217e.yaml :: features_transpiler:
+  - |
+    A new transpiler pass, :class:`.ContractIdleWiresInControlFlow`, is available from
+    :mod:`qiskit.transpiler.passes`.  This pass removes qubits from control-flow blocks if the
+    semantics allow this, and the qubit is idle throughout the control-flow operation.  Previously,
+    the routing stage of the preset pass managers might have done this as an accidental side-effect
+    of how they worked, but the behavior is now more properly placed in an optimization pass.
+## releasenotes/notes/2.0/control-flow-op-nodes-ceece8c398bd30ee.yaml :: upgrade_circuits:
+  - |
+    :meth:`.DAGCircuit.control_flow_op_nodes` now always returns a list, even if empty.  Previously,
+    it returned ``None`` if empty, and never returned the empty list, which required special handling.
+    If you need to explicitly test for emptiness in both Qiskit 1.x and 2.x, you can do::
+
+      control_flow_nodes = dag.control_flow_op_nodes()
+      if not control_flow_nodes:
+          # There are no control-flow nodes.
+          pass
+## releasenotes/notes/2.0/decompose-controlflow-7a7e38d402aed260.yaml :: fixes:
+  - |
+    Fixed a bug where calling :meth:`.QuantumCircuit.decompose` on an instruction
+    that had no definition inside a ``c_if`` block would raise an error.
+    Fixed `#13493 <https://github.com/Qiskit/qiskit/issues/13493>`__.
+  - |
+    Operations inside a control flow (e.g. :meth:`.QuantumCircuit.for_loop`) were not
+    correctly decomposed when calling :meth:`.QuantumCircuit.decompose`. This
+    behavior is now fixed and instructions are unrolled.
+    Fixed `#13544 <https://github.com/Qiskit/qiskit/issues/13544>`__.
+## releasenotes/notes/2.0/default-routing-e63e1bf5a1a78891.yaml :: features_transpiler:
+  - |
+    A new :ref:`routing plugin stage <transpiler-preset-stage-routing>` is added, called
+    ``"default"``.  In Qiskit 2.0, this is simply an alias for the previous default ``"sabre"``.
+    The underlying default algorithm may change over the course of the Qiskit 2.x series for some or
+    all targets, but you can always set ``routing_method="sabre"`` explicitly to maintain
+    the current behavior.
+## releasenotes/notes/2.0/default-routing-e63e1bf5a1a78891.yaml :: upgrade_transpiler:
+  - |
+    The :ref:`routing plugin stage <transpiler-preset-stage-routing>` name ``default`` is
+    now reserved for the Qiskit built-in plugin of the same name.
+  - |
+    The default :ref:`routing plugin stage <transpiler-preset-stage-routing>` is now
+    ``"default"``.  In Qiskit 2.0, this is simply an alias for the previous default ``"sabre"``.
+    The underlying default algorithm may change over the course of the Qiskit 2.x series for some or
+    all targets, but you can always set ``routing_method="sabre"`` explicitly to maintain
+    the current behavior.
+## releasenotes/notes/2.0/default-translation-stage-9d0335e354751af0.yaml :: features_transpiler:
+  - |
+    A new :ref:`translation plugin stage <transpiler-preset-stage-translation>` is added, called
+    ``"default"``.  In Qiskit 2.0, this is simply an alias for the previous default ``"translator"``.
+    The underlying default algorithm may change over the course of the Qiskit 2.x series for some or
+    all targets, but you can always set ``translation_method="translator"`` explicitly to maintain
+    the current behavior.
+## releasenotes/notes/2.0/default-translation-stage-9d0335e354751af0.yaml :: upgrade_transpiler:
+  - |
+    The :ref:`translation plugin stage <transpiler-preset-stage-translation>` name ``default`` is
+    now reserved for the Qiskit built-in plugin of the same name.
+  - |
+    The default :ref:`translation plugin stage <transpiler-preset-stage-translation>` is now
+    ``"default"``.  In Qiskit 2.0, this is simply an alias for the previous default ``"translator"``.
+    The underlying default algorithm may change over the course of the Qiskit 2.x series for some or
+    all targets, but you can always set ``translation_method="translator"`` explicitly to maintain
+    the current behavior.
+## releasenotes/notes/2.0/delay-compare-b7ecb26b94ff0cd3.yaml :: fixes:
+  - |
+    Comparisons of :class:`~.circuit.Delay` instructions, including within circuits, now require the
+    units to be equal as well as the duration value.
+## releasenotes/notes/2.0/deprecate_arguments_and_deprecate_function-5e19f6f049fa489c.yaml :: upgrade_misc:
+  - |
+    The ``deprecate_function`` and ``deprecate_arguments`` decorators had been deprecated since 0.24, released
+    on May 2023, and have been removed in 2.0.
+    Current :func:`deprecate_func`` replaces ``@deprecate_function`` and current
+    :func:`deprecate_arg` replaces ``@deprecate_arguments``.
+## releasenotes/notes/2.0/drop-legacy-scheduling-passes-ee1d593c41fe95c6.yaml :: upgrade_transpiler:
+  - |
+    The deprecated transpiler passes ``ASAPSchedule``, ``ALAPSchedule``,
+    ``DynamicalDecoupling``, and ``AlignMeasures`` have been removed. These
+    passes were marked as deprecated. They have been replaced by the
+    :class:`.ALAPScheduleAnalysis`, :class:`.ASAPScheduleAnalysis`,
+    :class:`.PadDynamicalDecoupling`, and :class:`.ConstrainedReschedule`
+    passes respectively which can be used instead.
+## releasenotes/notes/2.0/duration-expr-41b004c2165f5036.yaml :: features_circuits:
+  - |
+    The classical realtime-expressions module :mod:`qiskit.circuit.classical` can now represent
+    duration using the new types :class:`~.types.Duration`. 
+
+    The module :mod:`qiskit.circuit` also has a new :class:`~.circuit.Duration` class which
+    can be used as a literal value within classical expressions.
+
+    The :func:`~.expr.lift` function can be used to create a value expression from a
+    :class:`~.circuit.Duration` instance::
+
+      from qiskit.circuit import Duration
+      from qiskit.circuit.classical import expr
+
+      expr.lift(Duration.dt(1000))
+      # Value(Duration.dt(1000), Duration())
+## releasenotes/notes/2.0/extend-deprecation-duration-0221fcc9887ced0d.yaml :: deprecations_circuits:
+  - |
+    The deprecated :attr:`.QuantumCircuit.duration` attribute was not removed
+    in this release as originally planned, it will be removed as part of the
+    Qiskit 3.0.0 release instead. This functionality has been superseded
+    by the :meth:`.QuantumCircuit.estimate_duration` method which should be used
+    instead.
+## releasenotes/notes/2.0/extend-deprecation-duration-0221fcc9887ced0d.yaml :: deprecations_transpiler:
+  - |
+    The deprecated :attr:`.DAGCircuit.duration` attribute was not removed
+    in this release as originally planned, it will be removed as part of the
+    Qiskit 3.0.0 release instead. This functionality has been superseded
+    by the :meth:`.QuantumCircuit.estimate_duration` method which should be used
+    instead.
+## releasenotes/notes/2.0/fix-4pi-periodic-commutations-3b89d1813513f613.yaml :: fixes:
+  - |
+    The :class:`.CommutationChecker` did not handle commutations of the :class:`.CRXGate`,
+    :class:`.CRYGate` and :class:`.CRZGate` correctly for angles
+    :math:`\pi(4k + 2)` for :math:`k \in \mathbb Z`.
+    In these cases, the controlled rotations were falsely assumed to commute with any gate.
+    Now these gates correctly commute with any gate if the rotation angle is a multiple of
+    :math:`4\pi`.
+## releasenotes/notes/2.0/fix-adder-gates-39cf3d5f683e8880.yaml :: fixes:
+  - |
+    Added default definitions for :class:`.FullAdderGate`, :class:`.HalfAdderGate`,
+    :class:`.ModularAdderGate` and :class:`.MultiplierGate` gates, allowing to 
+    contruct :class:`.Operator`\s from quantum circuits containing these gates.
+  - |
+    Fixed the number of clean ancilla qubits required by
+    :class:`.FullAdderSynthesisV95`, :class:`.HalfAdderSynthesisV95`, and
+    :class:`.ModularAdderSynthesisV95` plugins.
+  - |
+    Added missing :class:`.FullAdderSynthesisDefault` plugin that chooses the best
+    decomposition for :class:`.FullAdderGate` based on the number of clean ancilla qubits
+    available.
+  - |
+    Fixed :class:`.HalfAdderSynthesisDefault` and :class:`.ModularAdderSynthesisDefault`
+    plugins, for :class:`.HalfAdderGate` and :class:`.ModularAdderGate` respectively,
+    to choose the best decomposition based on the number of clean ancilla qubits available.
+## releasenotes/notes/2.0/fix-assign-parameters-ffa284ebde429704.yaml :: fixes:
+  - |
+    Fix incorrect behavior in :class:`.CircuitData` in which, upon parameter assignment,
+    we attempted to modify the cached operation inside of a ``PackedInstruction``. Now
+    we instead discard said cache prompting the ``PackedInstruction`` to build a new Python
+    operation should it be needed.
+## releasenotes/notes/2.0/fix-blueprint-copy-empty-a35d6b01cf1edf62.yaml :: upgrade:
+  - |
+    :meth:`.BlueprintCircuit.copy_empty_like` now returns an empty :class:`.QuantumCircuit` 
+    with the same number of qubits/clbits and the same metadata as the original circuit, instead 
+    of a :class:`.BlueprintCircuit`. This change is to mitigate unexpected behavior where dealing 
+    with an "empty" copy of a blueprint circuit would re-build the circuit data.
+    Note that :meth:`.BlueprintCircuit.copy` still returns a :class:`.BlueprintCircuit`.
+    Related: `#13535 <https://github.com/Qiskit/qiskit/issues/13535>`__
+## releasenotes/notes/2.0/fix-cached-params-update-4d2814b698fa76b4.yaml :: fixes:
+  - |
+    Fixed a bug in :meth:`.QuantumCircuit.assign_parameters`, occurring when assigning parameters
+    to standard gates whose definition has already been triggered. In this case, the new values
+    were not properly propagated to the gate instances. While the circuit itself was still
+    compiled as expected, inspecting the individual operations would still show the old parameter.
+
+    For example::
+
+      from qiskit.circuit.library import EfficientSU2
+
+      circuit = EfficientSU2(2, flatten=True)
+      circuit.assign_parameters([1.25] * circuit.num_parameters, inplace=True)
+      print(circuit.data[0].operation.params)  # would print θ[0] instead of 1.25
+
+    Fixed `#13478 <https://github.com/Qiskit/qiskit/issues/13478>`__.
+## releasenotes/notes/2.0/fix-commchecker-2q-paulis-bcadef25247c7288.yaml :: fixes:
+  - |
+    Fixed a bug in the :class:`.CommutationChecker` which could fail upon checking the commutation
+    relation of a two-qubit Pauli rotation with a gate that is not in the commutation cache.
+    For example::
+
+      import numpy as np
+      from qiskit.circuit.library import RXXGate, RGate
+      from qiskit.circuit.commutation_library import SessionCommutationChecker as scc
+
+      res = scc.commute(RGate(2, 2), [1], [], RXXGate(np.pi / 2), [0, 1], [])
+
+    This behavior is now resolved and the commutation relation correctly computed.
+    Fixed `#13742 <https://github.com/Qiskit/qiskit/issues/13742>`__.
+
+## releasenotes/notes/2.0/fix-efficient-su2-numqubits-issue-2b2c91c1186f82ac.yaml :: fixes:
+  - |
+    Fixed a bug that caused the circuit library functions :func:`.efficient_su2`,
+    :func:`.real_amplitudes`, :func:`.excitation_preserving` and :func:`.pauli_two_design`
+    to error out when constructed for ``num_qubits==1``. For a single qubit these 
+    circuits will not contain any 2-qubit gates.
+## releasenotes/notes/2.0/fix-global-phase-assign-d05f182ed9ddcf57.yaml :: fixes:
+  - |
+    Fixed a series of bugs when processing circuit with parameterized global phases,
+    where upon assignment the global phase was not correctly assigned.
+    Known cases this affected include:
+
+    * assigning parameters after calling :meth:`.QuantumCircuit.decompose` on a circuit, 
+      where the decomposition introduces a global phase
+    * assigning parameters on a circuit constructed from a DAG via :func:`.dag_to_circuit`
+    * assigning parameters on circuits created with :func:`.pauli_twirl_2q_gates`, where 
+      the circuit to be twirled had a parameterized global phase
+
+    Fixed `#13534 <https://github.com/Qiskit/qiskit/issues/13534>`__.
+## releasenotes/notes/2.0/fix-hls-supported-instructions-0d80ea33b3d2257b.yaml :: fixes:
+  - |
+    Previously the :class:`.HighLevelSynthesis` transpiler pass synthesized an
+    instruction for which a synthesis plugin is available, regardless of
+    whether the instruction is already supported by the target or a part of
+    the explicitly passed ``basis_gates``. This behavior is now fixed, so that
+    such already supported instructions are no longer synthesized.
+## releasenotes/notes/2.0/fix-incorrect-qubit-stop-time-d0e056f60a01dd52.yaml :: fixes:
+  - |
+    An issue where :meth:`.QuantumCircuit.qubit_stop_time` and 
+    :meth:`.QuantumCircuit.qubit_duration` returned incorrect time (duration) was fixed.
+    It was triggered when some qubits have instructions but other qubits are idle.
+    Fixes `#8729 <https://github.com/Qiskit/qiskit/issues/8729>`__.
+## releasenotes/notes/2.0/fix-inverse-cancellation-c7f4debcde4a705a.yaml :: fixes:
+  - |
+    The transpilation pass :class:`.InverseCancellation` now runs inside of flow
+    controlled blocks. Previously, it ignored the pairs of gates in classical blocks
+    that could be cancelled. Refer to `#13437 <https://github.com/Qiskit/qiskit/issues/13437>`__ 
+    for more details.
+## releasenotes/notes/2.0/fix-mcmt-to-gate-ec84e1c625312444.yaml :: fixes:
+  - |
+    Fixed a bug where any instruction called ``"mcmt"`` would be passed into the high-level
+    synthesis routine for a :class:`.MCMTGate`, which causes a failure or invalid result.
+    In particular, this could happen accidentally when handling the :class:`.MCMT` _circuit_,
+    named ``"mcmt"``, and implicitly converting it into an instruction e.g. when appending 
+    it to a circuit.
+    Fixed `#13563 <https://github.com/Qiskit/qiskit/issues/13563>`__.
+## releasenotes/notes/2.0/fix-mcmt-to-gate-ec84e1c625312444.yaml :: upgrade_synthesis:
+  - |
+    The plugins for :class:`.LinearFunction` no longer raise an error if another object
+    than :class:`.LinearFunction` is passed into the ``run`` method. Instead, ``None`` is 
+    returned, which is consistent with the other plugins. If you relied on this error being raised,
+    you can manually perform an instance-check.
+## releasenotes/notes/2.0/fix-mcrz-19d14a8d973a82cb.yaml :: fixes:
+  - |
+    Fixed a bug in :meth:`.RZGate.control` for more than 1 control qubit, which used
+    an unnecessarily expensive decomposition.
+    Fixed `#13473 <https://github.com/Qiskit/qiskit/issues/13473>`__.
+## releasenotes/notes/2.0/fix-mcrz-19d14a8d973a82cb.yaml :: upgrade_circuits:
+  - |
+    The generic control method for gates now avoids attempting to translate gates
+    into a supported basis, if the gate is already supported. This can slightly change the
+    synthesis of the controlled gate, although it should not increase the two-qubit gate count.
+## releasenotes/notes/2.0/fix-missing-inverse-definition-af7fe8d9f2193308.yaml :: fixes:
+  - |
+    Fixed a bug in the basis approximation generation for :class:`.SolovayKitaev`. 
+    Previously, generating discrete basis approximations using 
+    ``generate_basis_approximations`` for a basis containing ``"sx"`` or 
+    ``"sxdg"`` gates would fail. This has now been fixed.
+## releasenotes/notes/2.0/fix-multi-controlled-rotation-gates-with-parameter-12a04701d0cd095b.yaml :: fixes:
+  - |
+    Fix a bug in the multi-controlled rotation circuit methods :meth:`.QuantumCircuit.mcrx`,
+    :meth:`.QuantumCircuit.mcry`, and :meth:`.QuantumCircuit.mcrz`, when the user provides an unbounded parameter,
+    as well as when calling :meth:`.RXGate.control`, :meth:`.RYGate.control` or :meth:`.RZGate.control` where the
+    rotation angle is a :class:`.ParameterExpression`.
+    Previously, the user got an error that this gate cannot be synthesized with unbound parameter,
+    and now these multi-controlled rotation circuits can be synthesized without raising an error.
+## releasenotes/notes/2.0/fix-pauli-evo-all-identity-b129acd854d8c391.yaml :: fixes:
+  - |
+    The :class:`.PauliEvolutionGate`, if used with a product formula synthesis (this is the default),
+    did not correctly handle all-identity terms in the operator. The all-identity term
+    should introduce a global phase equal to ``-evolution_time``, but was off by a factor of 2
+    and could break for parameterized times. This behavior is now fixed.
+    Fixed `#13625 <https://github.com/Qiskit/qiskit/issues/13625>`__.
+## releasenotes/notes/2.0/fix-pauli-sympify-ea9acceb2a923aff.yaml :: fixes:
+  - |
+    Fixed an inconsistency in the circuit generated by a Pauli evolution synthesis
+    with :class:`.SuzukiTrotter` or :class:`.LieTrotter` (the default) method.
+    For parameterized evolution times, the resulting circuits contained parameters
+    with a spurious, zero complex part, which affected the output of
+    :meth:`.ParameterExpression.sympify`. The output now correctly is only real.
+    Fixed `#13642 <https://github.com/Qiskit/qiskit/pull/13642>`__.
+## releasenotes/notes/2.0/fix-paulilist-length1-phase-688d0e3a64ec9a9f.yaml :: fixes:
+  - |
+    Fixed a bug that caused :meth:`.PauliList.insert` with ``qubit=True`` to produce a `phase`
+    attribute with the wrong shape when the original object was length 1.
+    Fixed `#13623 <https://github.com/Qiskit/qiskit/issues/13623>`__.
+## releasenotes/notes/2.0/fix-phase-in-remove-id-equivalent-6480da0c62f20df1.yaml :: fixes:
+  - |
+    Fixed a bug in the :class:`.RemoveIdentityEquivalent` transpiler pass, where gates close
+    to identity up to a global phase were removed from the circuit,
+    but the global phase of the circuit was not updated. In particular,
+    :class:`.RemoveIdentityEquivalent` now removes non-parameterized :class:`.GlobalPhaseGate`
+    gates.
+## releasenotes/notes/2.0/fix-pm-name-36baa550ce5d9c2c.yaml :: fixes:
+  - |
+    Circuits compiled using a preset passmanager constructed by :func:`.generate_preset_pass_manager`
+    will now correctly retain their :attr:`~.QuantumCircuit.name` attribute, as they do with
+    :func:`.transpile`.
+## releasenotes/notes/2.0/fix-qasm-3-unitary-2da190be6ba25bbd.yaml :: fixes:
+  - |
+    Fix a bug in :class:`.qasm3.Exporter` that caused the exporter to crash when
+    handling a unitary gate due to incorrect processing of its ``params`` field.
+## releasenotes/notes/2.0/fix-random-clifford-c0394becbdd7db50.yaml :: fixes:
+  - |
+    Fixed a bug in :func:`~qiskit.quantum_info.random_clifford` that stopped it
+    from sampling the full Clifford group.
+## releasenotes/notes/2.0/fix-target-instr-supported-900a1caa76e30655.yaml :: fixes:
+  - |
+    Fixed a bug in the :meth:`.Target.instruction_supported` method where 
+    targets with ``self.num_qubits==None`` would always return ``false`` 
+    independently of the  supported basis set. 
+## releasenotes/notes/2.0/fix-unitary-synthesis-3q-2b2de5305bfd11ff.yaml :: fixes:
+  - |
+    Fixed a bug in the :class:`.UnitarySynthesis` transpiler pass, where blocks of
+    :class:`.UnitaryGate`\s on 3 qubits or more were not correctly synthesized.
+    This led, e.g., to the circuit being overwritten with the last processed block or
+    to internal panics when encountering measurements after such a block.
+    Fixed `#13586 <https://github.com/Qiskit/qiskit/issues/13586>`__.
+## releasenotes/notes/2.0/fix-unitary-synthesis-global-gates-19b93840b28cfcf7.yaml :: fixes:
+  - |
+    Fixed a bug in the :class:`.UnitarySynthesis` transpiler pass where 
+    non-2-qubit gates would be included in the available 2 qubit basis,
+    causing the ``TwoQubitWeylDecomposition`` to panic because of 
+    the dimension mismatch.
+## releasenotes/notes/2.0/fix_identity_operator_9e2ec9770ac046a6.yaml :: fixes:
+  - |
+    Fixed a bug that caused :meth:`.Statevector.expectation_value` to yield incorrect results
+    for the identity operator when the statevector was not normalized.
+## releasenotes/notes/2.0/fixes_11379-4c4d6d71213a1c8c.yaml :: upgrade_circuits:
+  - |
+    Converting a quantum circuit to a gate with :func:`.converters.circuit_to_instruction` fails properly when given
+    circuit contains control flow instructions.
+## releasenotes/notes/2.0/fixes_13858-2dacfc0431c1a6ea.yaml :: upgrade_synthesis:
+  - |
+    The ``atomic_evolution`` argument to :class:`.ProductFormula` (and its
+    subclasses :class:`.QDrift`, :class:`.LieTrotter` and :class:`SuzukiTrotter` ) 
+    has a new function signature. Rather than taking some Pauli
+    operator and time coefficient and returning the evolution circuit, the new
+    function takes in an existing circuit and should append the evolution of the
+    provided Pauli and given time to this circuit. This new implementation
+    benefits from significantly better performance.
+## releasenotes/notes/2.0/float-expr-02b01d9ea89ad47a.yaml :: features_circuits:
+  - |
+    The classical realtime-expressions module :mod:`qiskit.circuit.classical` can now represent
+    IEEE-754 double-precision floating point values using the new type :class:`~.types.Float`.
+
+    The :func:`~.expr.lift` function can be used to create a value expression from a Python
+    float::
+
+      from qiskit.circuit.classical import expr
+
+      expr.lift(5.0)
+      # >>> Value(5.0, Float())
+    
+    This type is intended primarily for use in timing-related (duration and stretch)
+    expressions. It is not compatible with bitwise or logical operations, though it
+    can be used (dangerously) with these if first explicitly cast to something else.
+## releasenotes/notes/2.0/followup_13150-5bd0c77248601e1a.yaml :: deprecations_circuits:
+  - |
+    The Multiple-Control-Multiple-Target in :class:`~qiskit.circuit.library.generalized_gates.MCMT` is now deprecated
+    and replaced by :class:`.MCMTGate`, which is a proper :class:`.Gate` subclass. Using
+    a gate instead of a circuit allows the compiler to reason about the object at a higher
+    level of abstraction and allows for multiple synthesis plugins.
+  
+## releasenotes/notes/2.0/improve-decomposition-controlled-one-qubit-unitaries-3ae333a106274b79.yaml :: features_circuits:
+  - |
+    Reduce the number of two-qubit gates when decomposing some multi-controlled
+    single-qubit unitary gates. For example,
+
+    * For multi-controlled :class:`.YGate` on 10 qubits, we reduce the :class:`.CXGate` count by 56%,
+    * For multi-controlled :class:`.HGate` on 10 qubits, we reduce the :class:`.CXGate` count by 56%,
+    * For multi-controlled :class:`.SXGate` and :class:`.SXdgGate` on 10 qubits, we reduce the :class:`.CXGate` count by 80%,
+    * For multi-controlled :class:`.UGate` on 10 qubits, we reduce the :class:`.CXGate` count by 31%.
+## releasenotes/notes/2.0/improve-hls-pass-620389dde24e9707.yaml :: features_transpiler:
+  - |
+    The :class:`.HighLevelSynthesis` transpiler pass now synthesizes
+    objects of type :class:`~.AnnotatedOperation` via the
+    plugin interface.
+## releasenotes/notes/2.0/improve-hls-pass-620389dde24e9707.yaml :: upgrade_transpiler:
+  - |
+    In the case that neither a target nor a set of basis gates are specified,
+    the :class:`.HighLevelSynthesis` transpiler pass synthesizes circuits with
+    annotated operations with fewer layers of wrappings than before (this happens,
+    for instance, for the circuit produced by :func:`.multiplier_cumulative_h18`).
+## releasenotes/notes/2.0/improve_observables_array_docstring-d6e74b1871e3145c.yaml :: features_primitives:
+  - |
+    Expanded the docstring of :meth:`.ObservablesArray.tolist`
+    to make it clear it might return a scalar in the case
+    the observables array is of dimension 0.
+## releasenotes/notes/2.0/math-expr-a71515664473fdc4.yaml :: features_circuits:
+  - |
+    The classical realtime-expressions module :mod:`qiskit.circuit.classical` can now represent
+    arithmetic operations :func:`~.expr.add`, :func:`~.expr.sub`, :func:`~.expr.mul`,
+    and :func:`~.expr.div` on numeric and timing operands.
+
+    For example::
+      
+      from qiskit.circuit import QuantumCircuit, ClassicalRegister, Duration
+      from qiskit.circuit.classical import expr
+
+      # Subtract two integers
+      cr = ClassicalRegister(4, "cr")
+      qc = QuantumCircuit(cr)
+      with qc.if_test(expr.equal(expr.sub(cr, 2), 3)):
+          pass
+
+      # Multiply a Duration by a Float
+      with qc.if_test(expr.less(expr.mul(Duration.dt(200), 2.0), Duration.ns(500))):
+          pass
+
+      # Divide a Duration by a Duration to get a Float
+      with qc.if_test(expr.greater(expr.div(Duration.dt(200), Duration.dt(400)), 0.5)):
+          pass
+
+    For additional examples, see the module-level documentation linked above.
+## releasenotes/notes/2.0/optimize-mux-for_stateprep-ead91cf2a64ad23b.yaml :: features_circuits:
+  - |
+    :class:`~.library.UCGate` now includes a ``mux_simp`` boolean attribute that enables the search
+    for simplifications of Carvalho et al., implemented in :meth:`~.library.UCGate._simplify`.
+    This optimization, enabled by default, identifies and removes unnecessary controls from the
+    multiplexer, reducing the number of CX gates and circuit depth, especially in separable
+    state preparation with :class:`~.library.Initialize`.
+## releasenotes/notes/2.0/parallel-check-public-7faed5f3e20e1d03.yaml :: features_misc:
+  - |
+    :mod:`qiskit.utils` now contains utilities to provide better control and inspection of Qiskit's
+    :mod:`multiprocessing` parallelization settings.  In particular, one can now use
+    :func:`.should_run_in_parallel` to query whether :func:`.parallel_map` (and pass managers) will
+    launch subprocesses for suitable inputs, and use the context manager
+    :func:`.should_run_in_parallel.override` to temporarily override most system and user
+    configuration around this decision.
+
+    An additional function, :func:`.default_num_processes` reads the default maximum number of
+    subprocesses that Qiskit will use for process-based parallelism.
+  - |
+    A new environment variable, ``QISKIT_IGNORE_USER_SETTINGS``, now controls whether to read the
+    user settings file on ``import qiskit``.  If set to the string ``true``, the settings file
+    will not be read.  This is useful for isolating certain instances of Qiskit from the system
+    environment, such as for testing.
+## releasenotes/notes/2.0/pass-call-as-passmanager-7f874917b9b303f0.yaml :: features_transpiler:
+  - |
+    :meth:`.PassManager.run` now accepts a ``property_set`` argument, which can be set to a
+    :class:`~collections.abc.Mapping`-like object to provide the initial values of the pipeline's
+    :class:`.PropertySet`.  This can be used to recommence a partially applied compilation, or to
+    reuse certain analysis from a prior compilation in a new place.
+## releasenotes/notes/2.0/pass-call-as-passmanager-7f874917b9b303f0.yaml :: upgrade_transpiler:
+  - |
+    The keyword argument ``property_set`` is now reserved in :meth:`.BasePassManager.run`, and
+    cannot be used as a ``kwarg`` that will be forwarded to the subclass's conversion from the
+    front-end representation to the internal representation.
+## releasenotes/notes/2.0/pass-call-as-passmanager-7f874917b9b303f0.yaml :: fixes:
+  - |
+    Calling an :class:`.AnalysisPass` or a :class:`.TransformationPass` like a function (as in
+    ``pass_ = MyPass(); pass_(qc)``) will now respect any requirements that the pass might have.
+    For example, scheduling passes such as :class:`.ALAPScheduleAnalysis` require that
+    :class:`.TimeUnitConversion` runs before them.  Running the pass via a :class:`.PassManager`
+    always respected this requirement, but until this note, it was not respected by calling the
+    pass directly.
+  - |
+    When a :exc:`.TranspilerError` subclass is raised by a pass inside a call to
+    :meth:`.PassManger.run`, the exception will now be propagated through losslessly, rather than
+    becoming a chained exception with an erased type.
+## releasenotes/notes/2.0/pauli-evo-sparse-obs-9ed7aee2e7c64fcd.yaml :: features_circuits:
+  - |
+    The :class:`.PauliEvolutionGate` now natively supports :class:`.SparseObservable`\ s as input.
+    This efficiently allows to handle evolution under projectors, which are implemented as
+    controls of a phase rotation and require less gates than explicitly expanding the projector
+    in terms of Paulis. For example::
+
+      from qiskit.circuit.library import PauliEvolutionGate
+      from qiskit.quantum_info import SparseObservable
+
+      obs = SparseObservable("001")
+      evo_proj = PauliEvolutionGate(obs, time=1)
+      print(evo_proj.definition.draw())
+## releasenotes/notes/2.0/private-add_control-2367872c0f7136c4.yaml :: upgrade_circuits:
+  - |
+    The internal function ``qiskit.circuit.add_control.add_control`` was removed, as it is not part of the
+    public API. It had fragile preconditions to uphold and was a common source of bugs. Uses of ``add_control(SomeGate(...), ...)``
+    should change to ``SomeGate(...).control(...)`` using :meth:`.Gate.control` instead, which is far safer.
+## releasenotes/notes/2.0/qpy-missing-symengine-ee8265348c992ef3.yaml :: upgrade_qpy:
+  - |
+    The :func:`.qpy.load` function can now raise a
+    :class:`.MissingOptionalLibrary` exception if a QPY v10, v11, or v12
+    payload is passed in that is using symengine symbolic expressions
+    and symengine is not installed. Or if sympy is not installed for any
+    other QPY payload < v13. In the Qiskit 1.x releases symengine and sympy
+    were always guaranteed to be installed, but starting in 2.x this is no
+    longer a hard requirement and may only be needed if you're deserializing a QPY
+    file that was generated using symengine. Parsing these QPY payloads
+    requires symengine (0.11.0 or 0.13.0) as it's usage is baked into the
+    format specification for QPY v10, v11, and v12 so if the payload requires
+    it there is no option but to install a compatible version of symengine.
+    Similarly, sympy was was used for :class:`.ParameterExpression` encoding
+    for all QPY versions from 1 through 12.
+  - |
+    The minimum QPY compatibility version, :attr:`.QPY_COMPATIBILITY_VERSION`,
+    has been raised to 13 from 10 in the 1.x release. This version controls
+    the minimum version of QPY that can be emitted by the :func:`.qpy.dump`
+    function. This means :func:`.qpy.dump` can only emit QPY v13 and v14
+    in this release. QPY v13 is still compatible with Qiskit 1.3.x and 1.4.x
+    which means payloads can be generated in Qiskit 2.x that can be loaded
+    with the Qiskit 1.x release series still.
+
+    This change was necessary as QPY versions 10 through 12 requires either
+    the sympy and symengine libraries to generate a serialization for
+    :class:`.ParameterExpression` objects, but in Qiskit 2.x neither library
+    is required for the :class:`.ParameterExpression` object.
+## releasenotes/notes/2.0/qpy-missing-symengine-ee8265348c992ef3.yaml :: upgrade_circuits:
+  - |
+    The :meth:`.ParameterExpression.sympify` method can now raise a
+    :class:`.MissingOptionalLibrary` exception if ``sympy`` is not installed.
+    In the Qiskit 1.x releases sympy was always guaranteed to be installed,
+    but starting in 2.x this is no longer a hard requirement and may only be
+    needed if you are using this method. As this functionality explicitly
+    requires ``sympy`` you will need to ensure you have ``sympy`` installed
+    to use the method.
+## releasenotes/notes/2.0/qpy-missing-symengine-ee8265348c992ef3.yaml :: upgrade_visualization:
+  - |
+    The :func:`.array_to_latex` and :meth:`.Operator.draw` methods can now
+    raise a :class:`.MissingOptionalLibrary` exception if the ``sympy``
+    library is not installed. In the Qiskit 1.x releases symengine and sympy
+    were always guaranteed to be installed, but starting in 2.x this is no
+    longer a hard requirement. The latex visualization for a matrix relies
+    on the sympy library, so if you're using this functionality you should
+    ensure that you have sympy installed.
+## releasenotes/notes/2.0/removal_13022-13f237b337e3d5fb.yaml :: upgrade_circuits:
+  - |
+    The deprecated argument ``.dag`` for :class:`.DAGNode` and its subclasses :class:`.DAGOpNode`,
+    :class:`.DAGOutNode`, and :class:`.DAGInNode`.  ``dag`` was optional parameter when constructing
+    these objects that was unused and ignored since the 1.3.0 release. The parameter was deprecated
+    in 1.4 and has now been is removed.
+## releasenotes/notes/2.0/remove-assemble-2d5d9cea4ca504f5.yaml :: upgrade_misc:
+  - |
+    The ``assemble`` function and related capabilities (contained in the ``assembler`` module)
+    have been removed from the codebase following their deprecation in Qiskit 1.2. 
+    ``assemble`` was used to generate ``Qobj`` in the context of the
+    deprecated  ``BackendV1`` workflow. The conversion is no longer necessary as the
+    transpilation and primitives pipeline handles quantum circuits directly, rendering the 
+    ``Qobj`` obsolete.
+
+    The removal includes the following public API components:
+
+      * ``qiskit.compiler.assemble`` function
+      * ``qiskit.assembler.assemble_circuits`` function
+      * ``qiskit.assembler.assemble_schedules`` function
+      * ``qiskit.assembler.disassemble`` function
+      * ``qiskit.assembler.RunConfig`` class
+      * ``qiskit.circuit.Instruction.assemble`` method
+## releasenotes/notes/2.0/remove-backend-configuration-basic-simulator-cac1c2783a5a4e25.yaml :: upgrade_providers:
+  - |
+    The ``configuration`` method of :class:`.BasicSimulator` has been removed following its deprecation
+    in Qiskit 1.3. This method returned a ``BackendConfiguration`` instance, and this class was
+    part of the deprecated ``BackendV1`` workflow. The individual configuration elements 
+    can be retrieved directly from the backend or from the contained :class:`.Target` instance ``(backend.target)``.
+
+  - |
+    The ``run_experiment`` method of :class:`.BasicSimulator` has also been removed. This method took an instance
+    of the ``QasmQobjExperiment`` class as an input argument, and the class has been deprecated since Qiskit 1.2.
+## releasenotes/notes/2.0/remove-backend-props-transpiler-64aa771784084313.yaml :: upgrade_transpiler:
+  - |
+    The following deprecated uses of the ``BackendProperties`` object in the transpilation
+    pipeline have been removed in Qiskit 2.0:
+
+    * ``backend_properties`` input argument in :func:`.transpile`
+    * ``backend_properties`` input argument in :class:`.PassManagerConfig`
+    * ``backend_properties`` input argument in :func:`.generate_preset_pass_manager`
+    * ``backend_properties`` input argument in :func:`.generate_routing_passmanager`
+    * ``backend_properties`` input argument in :func:`.generate_translation_passmanager`
+    * ``backend_properties`` input argument  :meth:`.Target.from_configuration`
+
+    The following passes have also been updated to only accept a ``target`` instead of:
+  
+    * ``backend_prop`` input argument in :class:`.DenseLayout`
+    * ``properties`` input argument in :class:`.VF2Layout`
+    * ``properties`` and ``coupling_map`` input arguments in :class:`.VF2PostLayout`
+    * ``backend_props`` input argument in :class:`.UnitarySynthesis`
+
+    The ``BackendProperties`` class has been deprecated since Qiskit 1.2, as it was part
+    of the BackendV1 workflow. Specific instruction properties such as gate errors or 
+    durations can be added to a :class:`.Target` upon construction through the 
+    :meth:`.Target.add_instruction` method, and communicated to the relevant transpiler
+    passes through the `target` input argument.
+## releasenotes/notes/2.0/remove-backend-v1-et-al-cccd8f6b71a97ffc.yaml :: upgrade_providers:
+  - |
+    The ``BackendV1`` model has been removed following its deprecation in 
+    Qiskit 1.2.0. This includes the ``BackendV1`` class as well as related
+    modules and utils, as they have been superseded by the :class:`.BackendV2` 
+    model. The list of removed items includes:
+
+    * ``BackendV1`` class: the core of the removed model
+
+    * All elements in `qiskit/providers/models`, as they were used to represent 
+      components of the ``BackendV1`` model:
+
+        * ``BackendConfiguration``
+        * ``BackendProperties``
+        * ``BackendStatus``
+        * ``QasmBackendConfiguration``
+        * ``PulseBackendConfiguration``
+        * ``UchannelLO``
+        * ``GateConfig`` 
+        * ``PulseDefaults`` 
+        * ``PulseQobjDef``
+        * ``Command``
+        * ``GateProperties``  
+        * ``Nduv``    
+        * ``JobStatus``: This class has been superseded by the more widely used :class:`.JobStatus`
+        * ``PulseDefaults``
+
+    * ``BackendV2Converter`` class: used to convert from ``BackendV1`` to :class:`.BackendV2` 
+
+    * ``convert_to_target`` function: used to build a :class:`.Target` instance from 
+      legacy ``BackendV1`` components (such as ``BackendConfiguration`` or ``BackendProperties``)
+
+    * ``BackendPropertyError`` and ``BackendConfigurationError``: exceptions linked to removed classes
+
+## releasenotes/notes/2.0/remove-backend-v1-et-al-cccd8f6b71a97ffc.yaml :: upgrade_primitives:
+  - |
+   As a consequence of the removal of the ``BackendV1`` model, the :class:`.BackendSamplerV2` and 
+   :class:`.BackendEstimatorV2` classes no longer accept inputs of type ``BackendV1`` in their 
+   ``backend`` input argument.
+
+## releasenotes/notes/2.0/remove-backend-v1-et-al-cccd8f6b71a97ffc.yaml :: upgrade_transpiler:
+ - | 
+   As a consequence of the removal of the ``BackendV1`` model, the accepted input types of the following 
+   transpiler objects have been updated:
+   
+    * The :func:`.generate_preset_pass_manager` and :func:`.transpile` functions no longer accept inputs of
+      type ``BackendV1`` in their ``backend`` input argument.
+    
+    * The :meth:`.Target.from_configuration` method no longer accepts a ``backend_properties`` argument
+
+    * The :meth:`.Target.target_to_backend_properties` method has been removed
+
+## releasenotes/notes/2.0/remove-backend-v1-et-al-cccd8f6b71a97ffc.yaml :: upgrade_visualization:
+  - |
+   As a consequence of the removal of the ``BackendV1`` model, the :func:`.plot_gate_map`,  :func:`.plot_error_map`
+   and :func:`.plot_circuit_layout` functions no longer accept inputs of type ``BackendV1`` in their 
+   ``backend`` input argument.
+
+## releasenotes/notes/2.0/remove-backend-v1-et-al-cccd8f6b71a97ffc.yaml :: upgrade_misc:
+  - |
+    The ``Qobj`` structure and related classes, deprecated in Qiskit 1.2.0,
+    have been removed. They were introduced as part of the ``BackendV1``
+    workflow and are no longer necessary for interacting with :class:`.BackendV2` backends.
+    This removal includes:
+
+    *    ``QobjExperimentHeader``
+    *    ``QobjHeader``
+    *    ``QasmQobj``
+    *    ``QasmQobjInstruction``
+    *    ``QasmQobjExperimentConfig``
+    *    ``QasmQobjExperiment``
+    *    ``QasmQobjConfig``
+    *    ``QasmExperimentCalibrations``
+    *    ``GateCalibration``
+    *    ``PulseQobj``
+    *    ``PulseQobjInstruction``
+    *    ``PulseQobjExperimentConfig``
+    *    ``PulseQobjExperiment``
+    *    ``PulseQobjConfig``
+    *    ``QobjMeasurementOption``
+    *    ``PulseLibraryItem``
+
+  - |
+    The :class:`.MeasLevel` and :class`.MeasReturnType` classes, previously defined in 
+    ``qobj/utils.py``, have been migrated to ``result/models.py`` following the removal
+    of the ``qobj`` module. These classes were not part of the public API. 
+    The import path has been updated 
+    from: ``from qiskit.qobj.utils import MeasLevel, MeasReturnType`` to: 
+    ``from qiskit.result import MeasLevel, MeasReturnType``.
+
+  - |
+    The use of positional arguments in the constructor of :class:`.Result` has been disabled.
+    Please set all arguments using kwarg syntax, i.e: ``Result(backend_name="name", ....)``.
+    In addition to this, the ``qobj_id`` argument will no longer be used in the construction
+    of the :class:`.Result` internals. It is still possible to set ``qobj_id`` as a
+    generic kwarg, which will land in the metadata field with the other generic kwargs.
+## releasenotes/notes/2.0/remove-circuit-cruft-30740668cf2f04e0.yaml :: upgrade_circuits:
+  - |
+    The :class:`.QuantumCircuit` methods:
+
+    * ``cast``
+    * ``cbit_argument_conversion``
+    * ``cls_instances``
+    * ``cls_prefix``
+    * ``qbit_argument_conversion``
+
+    have been removed, following their deprecation in Qiskit 1.2.  These methods were internal
+    helper functions, and never intended to be public API.  No replacement is provided.
+## releasenotes/notes/2.0/remove-deadweight-5d68e3fa42fc19bd.yaml :: features_transpiler:
+  - |
+    The scheduling passes :class:`.PadDelay` and :class:`.PadDynamicalDecoupling` has new arguments on
+    their constructors ``target`` and ``durations`` these are used to specify the :class:`.Target` or
+    :class:`.InstructionDurations` respectively. This is required to provide the durations for the
+    instructions in the circuit when this pass is run.
+  - |
+    Added a new method to the :class:`.Target` class has a new method, :meth:`~.Target.seconds_to_dt`.
+    This is used to translate a duration in seconds to a number of discretized
+    time steps of the system time resolution specified in the :attr:`.Target.dt` attribute.
+    This is typically useful for converting the :attr:`.InstructionProperties.duration` value
+    to units of ``dt``.
+## releasenotes/notes/2.0/remove-deadweight-5d68e3fa42fc19bd.yaml :: upgrade_circuits:
+  - |
+    The deprecated attributes for :class:`~qiskit.circuit.Instruction` and :class:`.Gate`: ``duration`` and ``unit`` have been removed. This includes
+    setting the ``unit`` or ``duration`` arguments for any :class:`qiskit.circuit.Instruction`
+    or subclass. These attributes were deprecated in Qiskit 1.3.0 and 
+    were used to attach a custom execution
+    duration and unit for that duration to an individual instruction. However,
+    the source of truth of the duration of a gate is the :class:`.BackendV2`
+    :class:`.Target` which contains the duration for each instruction supported
+    on the backend. The duration of an instruction is not something that's
+    typically user adjustable and is an immutable property of the backend. If
+    you were previously using this capability to experiment with different
+    durations for gates you can mutate the
+    :attr:`.InstructionProperties.duration` field in a given :class:`.Target` to
+    set a custom duration for an instruction on a backend (the unit is always in
+    seconds in the :class:`.Target`).
+  - |
+    The deprecated attribute for :class:`qiskit.circuit.Instruction` and :class:`.Gate`: ``condition`` has been
+    removed. These attributes were deprecated in the 1.3.0 release.
+    This functionality has been superseded by the :class:`.IfElseOp` class
+    which can be used to describe a classical condition in a circuit.
+  - |
+    The deprecated methods for :class:`~qiskit.circuit.Instruction` and :class:`.Gate`: ``c_if`` and ``condition_bits``
+    have been removed. These methods were deprecated in the 1.3.0 release.
+    This functionality has been superseded by the :class:`.IfElseOp` class
+    which can be used to describe a classical condition in a circuit.
+    For example, a circuit previously using ``Instruction.c_if()`` like::
+
+        from qiskit.circuit import QuantumCircuit
+
+        qc = QuantumCircuit(2, 2)
+        qc.h(0)
+        qc.x(0).c_if(0, 1)
+        qc.z(1.c_if(1, 0)
+        qc.measure(0, 0)
+        qc.measure(1, 1)
+
+    can be rewritten as::
+
+        qc = QuantumCircuit(2, 2)
+        qc.h(0)
+        with expected.if_test((expected.clbits[0], True)):
+            qc.x(0)
+        with expected.if_test((expected.clbits[1], False)):
+            qc.z(1)
+        qc.measure(0, 0)
+        qc.measure(1, 1)
+
+  - |
+    The deprecated method ``InstructionSet.c_if`` has been removed. This method
+    was deprecated in the 1.3.0 release. This functionality has been superseded
+    by the :class:`.IfElseOp` class which can be used to describe a classical
+    condition in a circuit.
+
+## releasenotes/notes/2.0/remove-deadweight-5d68e3fa42fc19bd.yaml :: upgrade_transpiler:
+  - |
+    The :class:`.ResetAfterMeasureSimplification` transpiler pass now will use an :class:`.IfElseOp`
+    to condition the execution of the :class:`.XGate` instead of setting a ``condition`` attribute
+    on the gate. This is because the ``condition`` attribute has been removed from the Qiskit data model.
+  - |
+    The deprecated ``ConvertConditionsToIfOps`` transpiler pass has been removed. The underlying
+    ``condition`` attribute of :class:`~qiskit.circuit.Instruction` class has been removed so this transpiler pass
+    no longer had anything to convert from. Instead you should directly use :class:`.IfElseOp` to
+    classically condition the execution of an operation.
+  - |
+    The :class:`.PadDelay` and :class:`.PadDynamicalDecoupling` transpiler passes now require a new
+    argument when constructed. Either ``target`` or ``durations`` need to be specified with a
+    :class:`.Target` or :class:`.InstructionDurations` respectively. Without these the passes will
+    not be able to determine the duration of instructions in the circuit and will error. Previously
+    these passes would determine these values from the now removed ``duration`` attribute of
+    :class:`~qiskit.circuit.Instruction` objects.
+  - |
+    The previously deprecated argument ``propagate_condition`` on the :class:`.DAGCircuit` methods
+    :meth:`~.DAGCircuit.substitute_node_with_dag` and :meth:`~.DAGCircuit.substitute_node` has been
+    removed. These arguments were deprecated in Qiskit 1.4.0 and were removed because the larger
+    removal of ``Instruction.condition`` it no longer served a purpose.
+  - |
+    The previously deprecated ``AlignMeasures`` transpiler pass has been removed. This pass was deprecated in Qiskit 1.1.0. Instead the
+    :class:`.ConstrainedReschedule` pass should be used. :class:`.ConstrainedReschedule` performs the
+    same function and also supports aligning to additional timing constraints.
+  - |
+    When calling :func:`.generate_preset_pass_manager` or :func:`.transpile` and specifying the ``instruction_durations`` argument
+    with a list instead of an :class:`.InstructionDurations` object and the list specifies durations in units of ``dt`` a ``dt`` parameter
+    is required if scheduling the circuit.
+## releasenotes/notes/2.0/remove-deadweight-5d68e3fa42fc19bd.yaml :: upgrade_providers:
+  - |
+    The :class:`.BasicSimulator` backend no longer can simulate classical
+    control flow. It only supported using ``.c_if()``/``.condition`` for
+    modeling control flow, as this has now been removed from Qiskit's
+    data model it no longer can support control flow.
+## releasenotes/notes/2.0/remove-deadweight-5d68e3fa42fc19bd.yaml :: upgrade_visualization:
+  - |
+    The timeline drawer now requires the target argument is specified when called. As instructions no
+    longer contain duration attributes this extra argument is required to
+    specify the durations for all the supported instructions. Without the
+    argument the timeline drawer does not have access to this information.
+
+## releasenotes/notes/2.0/remove-deadweight-5d68e3fa42fc19bd.yaml :: deprecations_transpiler:
+  - |
+    The ``propagate_condition`` argument of :meth:`.DAGCircuit.substitute_node`
+    and :meth:`.DAGCircuit.substitute_node_with_dag` has been deprecated. With the removal
+    of ``Instruction.condition`` from the Qiskit data model this option no longer serves a
+    purpose. If it is set it no longer has any effect. It is not removed from the signature
+    to maintain compatibility during the migration from Qiskit 1.x -> 2.0. This option will
+    be removed in Qiskit 3.0.
+## releasenotes/notes/2.0/remove-deprecated-sort-key-8921c52db826c8ba.yaml :: upgrade_transpiler:
+  - |
+    Removed the deprecated ``DAGNode.sort_key`` attribute. This attribute was deprecated
+    in the Qiskit 1.4.0 release. As the lexicographical topological sorting is done internally
+    and rust and the sort key attribute was unused this was removed to remove the overhead
+    from DAG node creation. If you were relying on the sort key you can reproduce it from
+    a given node using something like::
+
+        def get_sort_key(node: DAGNode):
+            if isinstance(node, (DAGInNode, DAGOutNode)):
+                return str(node.wire)
+            return ",".join(
+                f"{dag.find_bit(q).index:04d}" for q in itertools.chain(node.qargs, node.cargs)
+            )
+## releasenotes/notes/2.0/remove-deprecated-transpile-args-d6e212a659eec7cb.yaml :: upgrade_transpiler:
+  - |
+    The following :func:`.transpile` and :func:`.generate_preset_pass_manager` input arguments,
+    deprecated since Qiskit 1.3 , have been removed from the API:
+
+      * `instruction_durations`
+
+      * `timing_constraints`
+    
+    In addition to this, the specification of custom basis gates through the ``basis`` gate argument of
+    :func:`.transpile` and :func:`.generate_preset_pass_manager`, also deprecated in Qiskit 1.3, is
+    no longer allowed, and a ``ValueError`` will be raised in these cases.
+
+    The information formerly provided through these can still be specified via the ``backend`` or 
+    ``target`` arguments. You can build a `Target` instance with defined instruction durations doing::
+
+      Target.from_configuration(..., instruction_durations=...)
+
+    
+    For specific timing constraints::
+
+      Target.from_configuration(..., timing_constraints=...)
+
+    And for custom basis gates, you can manually add them to the target or use ``.from_configuration``
+    with a custom name mapping, for example::
+
+        from qiskit.circuit.library import XGate
+        from qiskit.transpiler.target import Target
+        
+        basis_gates = ["my_x", "cx"]
+        custom_name_mapping = {"my_x": XGate()}
+        target = Target.from_configuration(
+            basis_gates=basis_gates, num_qubits=2, custom_name_mapping=custom_name_mapping
+        )
+
+  - |
+    The :func:`.transpile` and :func:`.generate_preset_pass_manager` interfaces now
+    raise a ``UserWarning`` when providing a ``coupling_map`` and/or ``basis_gates`` 
+    along with a ``backend``. In these cases there are multiple sources of truth, 
+    the user intentions are not always clear, and there can be conflicts that  
+    :func:`.generate_preset_pass_manager` may not know how to resolve. In these cases,
+    we highly encourage the creation of a custom target that combines the chosen
+    constraints.
+
+    One of these situations is the specification of a gate with 3 or more qubits in
+    `backend` or `basis_gates` together with a custom coupling map. The coupling map
+    does not provide the necessary connectivity details to be able to determine the 
+    action of the gate. In these cases, :func:`.transpile` and 
+    :func:`.generate_preset_pass_manager` now raise a ``ValueError``.
+## releasenotes/notes/2.0/remove-fake-v1-backends-b66bc47886702904.yaml :: upgrade_providers:
+  - |
+    All fake backend classes based on the deprecated ``BackendV1`` have been removed from the :mod:`.providers.fake_provider` module.
+    These classes have been deprecated since Qiskit 1.2 and were part of the deprecated ``BackendV1`` workflow. Their use in tests
+    has been replaced with the :class:`.GenericBackendV2` class, which allows to create custom instances of :class:`.BackendV2` that
+    implement a simulated :meth:`.BackendV2.run`. The removal affects:
+
+    * Base classes:
+
+      * ``FakeBackend``
+      * ``FakePulseBackend``
+      * ``FakeQasmBackend``
+
+    * Fake backends for special testing purposes:
+      * ``Fake1Q``
+      * ``FakeOpenPulse2Q``
+      * ``FakeOpenPulse3Q``
+
+    * Legacy fake backends:
+
+      * ``Fake5QV1``
+      * ``Fake20QV1``
+      * ``Fake7QPulseV1``
+      * ``Fake27QPulseV1``
+      * ``Fake127QPulseV1``
+## releasenotes/notes/2.0/remove-pulse-calibrations-4486dc101b76ec51.yaml :: upgrade_circuits:
+  - |
+    As part of Pulse removal in Qiskit 2.0, the ``calibrations`` property has been removed
+    from the :class:`.QuantumCircuit`, :class:`.DAGCircuit` and :class:`.DAGDependency` classes.
+    In addition, the method ``has_calibration_for`` has been removed from the :class:`.QuantumCircuit` and
+    :class:`.DAGCircuit` classes and ``add_calibration`` has been removed from :class:`.QuantumCircuit`.
+## releasenotes/notes/2.0/remove-pulse-calibrations-4486dc101b76ec51.yaml :: upgrade_transpiler:
+  - |
+    As part of Pulse removal in Qiskit 2.0, all pulse and calibration related functionality
+    in the transpiler has been removed. This includes the following:
+
+    The following passes and function have been removed:
+
+      * ``qiskit.transpiler.passes.PulseGates`` pass
+      * ``qiskit.transpiler.passes.ValidatePulseGates``  pass
+      * ``qiskit.transpiler.passes.RXCalibrationBuilder`` pass
+      * ``qiskit.transpiler.passes.RZXCalibrationBuilder`` pass
+      * ``qiskit.transpiler.passes.RZXCalibrationBuilderNoEcho`` pass
+      * ``qiskit.transpiler.passes.EchoRZXWeylDecomposition`` pass
+      * ``qiskit.transpiler.passes.NoramlizeRXAngle`` pass
+      * ``qiskit.transpiler.passes.rzx_templates()`` function
+
+    The ``inst_map`` argument has been removed from the following elements:
+
+      * The :func:`.generate_preset_pass_manager` and :func:`.transpile` functions
+      * The :meth:`.Target.from_configuration` method
+      * The constructor of the :class:`.PassManagerConfig` class
+
+    Calibration support has been removed:
+
+      * ``calibration`` has been removed from the :class:`.InstructionProperties` 's constructor and is no longer a property of that class.
+      * The ``has_calibration``, ``get_calibration``, ``instruction_schedule_map`` and ``update_from_instruction_schedule_map`` methods have been removed from the :class:`.Target` class.
+
+
+## releasenotes/notes/2.0/remove-pulse-calibrations-4486dc101b76ec51.yaml :: upgrade_misc:
+  - |
+    As part of Pulse removal in Qiskit 2.0, the ``sequence`` and ``schedule_circuit`` functions from :mod:`.qiskit.scheduler`
+    together with the ``ScheduleConfig`` class have been removed.
+## releasenotes/notes/2.0/remove-pulse-eb43f66499092489.yaml :: upgrade:
+  - |
+    Qiskit Pulse has been completely removed in this release, following its deprecation in Qiskit 1.3.
+    This include all pulse module files, pulse visualization functionality, support for ``ScheduleBlock``
+    and pulse-gate serialization/deserialization capability in QPY, calibrations management in
+    :class:`.QuantumCircuit`, :class:`.Target` and :class:`.DAGCircuit` and pulse-based fake backends.
+    For more details about the removed components related to pulse, see the corresponding sections below.
+
+    Note that Pulse migration to Qiskit Dynamics, as was the initial plan following the deprecation of Pulse,
+    has been put on hold due to Qiskit Dynamics development priorities. Users wanting to use Qiskit Pulse
+    as a frontend to supporting backends or in other uses-cases can still use it via Qiskit versions prior
+    to 2.0, which include Pulse functionality.
+
+## releasenotes/notes/2.0/remove-pulse-eb43f66499092489.yaml :: upgrade_providers:
+  - |
+    As part of Pulse removal in Qiskit 2.0, the following methods have been removed:
+
+      * ``qiskit.providers.BackendV2.instruction_schedule_map``
+      * ``qiskit.providers.BackendV2.drive_channel``
+      * ``qiskit.providers.BackendV2.measure_channel``
+      * ``qiskit.providers.BackendV2.acquire_channel``
+      * ``qiskit.providers.BackendV2.control_channel``
+## releasenotes/notes/2.0/remove-pulse-eb43f66499092489.yaml :: upgrade_visualization:
+  - |
+    As part of the Pulse removal in Qiskit 2.0, support for pulse drawing via
+    ``qiskit.visualization.pulse_drawer`` has been removed.
+
+## releasenotes/notes/2.0/remove-pulse-generic-backendv2-738ad9f7ab64b8fd.yaml :: upgrade_providers:
+  - |
+    As part of Pulse removal in Qiskit 2.0, pulse support has been removed from
+    :class:`.GenericBackendV2`. This includes the ability to initialize the backend
+    with custom calibrations (``calibrate_instructions`` argument) and pulse channels information.
+## releasenotes/notes/2.0/remove-pulse-qpy-07a96673c8f10e38.yaml :: upgrade_qpy:
+  - |
+    With the removal of Pulse in Qiskit 2.0, support for serializing ``ScheduleBlock`` programs
+    via the :func:`qiskit.qpy.dump` function has been removed. Users can still load payloads
+    containing pulse gates using the :func:`qiskit.qpy.load` function, however those will be
+    treated as opaque custom instructions. Loading ``ScheduleBlock`` payloads is not supported
+    anymore and will result with a :class:`.QpyError` exception.
+## releasenotes/notes/2.0/remove-result-mitigators-e9b97fb2f9349b1c.yaml :: upgrade_misc:
+  - |
+    The ``qiskit.result.mitigation`` module has been removed following its deprecation in Qiskit 1.3.
+    The removal includes the ``LocalReadoutMitigator`` and ``CorrelatedReadoutMitigator`` classes 
+    as well as the associated utils. 
+
+    There is no alternative path in Qiskit, as their functionality had been superseded by the mthree package, 
+    found in https://github.com/Qiskit/qiskit-addon-mthree.
+## releasenotes/notes/2.0/remove-schedule-sequence-a6249577da8d1c86.yaml :: upgrade:
+  - |
+    The functions ``sequence`` and  ``schedule`` from the :mod:`.compiler` 
+    module have been removed following their deprecation in Qiskit 1.3.
+    They relied on being able to translate circuits to pulse using backend
+    definitions, a capability that is no longer present. For this reason
+    they have been removed with no proposed alternative.
+    Note that this removals relate to the Pulse package which is 
+    also being removed in Qiskit 2.0.
+## releasenotes/notes/2.0/remove-stochastic-swap-88e2d6be4c0d5713.yaml :: upgrade_transpiler:
+  - |
+    The deprecated ``StochasticSwap`` transpiler pass, and its associated
+    built-in routing stage plugin `"stochastic"`, have been removed. These
+    were marked as deprecated in the Qiskit 1.3.0 release. The pass has
+    been superseded by the :class:`.SabreSwap` which should be used instead
+    as it offers better performance and output quality. For example if the
+    pass was previously invoked via the transpile function such as with::
+
+      from qiskit import transpile
+      from qiskit.circuit import QuantumCircuit
+      from qiskit.transpiler import CouplingMap
+      from qiskit.providers.fake_provider import GenericBackendV2
+
+
+      qc = QuantumCircuit(4)
+      qc.h(0)
+      qc.cx(0, range(1, 4))
+      qc.measure_all()
+
+      cmap = CouplingMap.from_heavy_hex(3)
+      backend = GenericBackendV2(num_qubits=cmap.size(), coupling_map=cmap)
+
+      tqc = transpile(
+          qc,
+          routing_method="stochastic",
+          layout_method="dense",
+          seed_transpiler=12342,
+          target=backend.target
+      )
+
+    this should be replaced with::
+
+
+      tqc = transpile(
+          qc,
+          routing_method="sabre",
+          layout_method="dense",
+          seed_transpiler=12342,
+          target=backend.target
+      )
+## releasenotes/notes/2.0/remove-v1-primitive-impl-65ef9518013a1778.yaml :: upgrade_primitives:
+  - |
+    Primitive V1 implementations and V1-exclusive non-versioned type aliases, deprecated in
+    Qiskit 1.2, have been removed. These interfaces have been superseded by their V2 counterparts. 
+    The removal includes the following classes implementing V1 interfaces:
+
+    * :class:`.Estimator`, in favor of the V2 equivalent, :class:`.StatevectorEstimator`
+    * :class:`.Sampler`, in favor of the V2 equivalent, :class:`.StatevectorSampler`
+    * :class:`.BackendEstimator`, in favor of the V2 equivalent, :class:`.BackendEstimatorV2`
+    * :class:`.BackendSampler`, in favor of the V2 equivalent, :class:`.BackendSamplerV2`
+
+    As well as the following non-versioned type aliases:
+    
+    * :class:`.BaseEstimator`, alias for :class:`.BaseEstimatorV1`
+    * :class:`.BaseSampler`, alias for :class:`.BaseSamplerV1`
+
+    This removal does NOT affect the explicitly-versioned :class:`BaseEstimatorV1` 
+    and :class:`BaseSamplerV1` abstract
+    interface definitions or related result and job classes, which have been kept to maintain
+    backward compatibitily.
+
+    In addition, the following utility functions have been removed. These functions were only
+    used in Primitive V1 implementations:
+
+    * :func:`.init_circuit`, to initialize a circuit from a :class:`.Statevector`,
+      use :meth:`.QuantumCircuit.initialize` instead,
+    * :func:`.init_observable`, use the constructor of :class:`.SparsePauliOp` instead,
+    * :func:`.final_measurement_mapping`, use :meth:`.QuantumCircuit.layout` and
+      :meth:`.SparsePauliOp.apply_layout` to adjust an operator for a layout.
+      Otherwise, use ``mthree.utils.final_measurement_mapping``.
+      See `Mthree Utility functions <https://qiskit-extensions.github.io/mthree/apidocs/utils.html>`__
+      for details.
+
+## releasenotes/notes/2.0/remove_classical_function-7d9057bc5c77d268.yaml :: upgrade_circuits:
+  - |
+    The :mod:`.classical_function` was removed. This module was dependent on the
+    `tweedledum` library which is no longer compatible with newer versions of Python.
+    As an alternative, the :class:`.PhaseOracleGate` and :class:`.BitFlipOracleGate` classes
+    can be used to generate circuits from boolean expressions.
+## releasenotes/notes/2.0/remove_cxcancellation_11937-1d225c4331b7b4e2.yaml :: upgrade_transpiler:
+  - |
+    The pass ``qiskit.transpiler.passes.CXCancellation`` was removed. It was deprecated in favor of
+    class:`.InverseCancellation`, which is more generic.
+    ``CXCancellation`` is fully semantically equivalent to ``InverseCancellation([CXGate()])``.
+## releasenotes/notes/2.0/remove_provider_abc-87b611c223311a40.yaml :: upgrade_providers:
+  - |
+    Removed the abstract base classes ``Provider`` and ``ProviderV1`` which have been deprecated since Qiskit 1.1.0.
+    The abstraction provided by these interface definitions were not providing a huge value, solely just the attributes
+    ``name``, ``backends``, and a ``get_backend()`` method. A _provider_, as a concept, will continue existing as a collection
+    of backends. If you're implementing a provider currently you can adjust your
+    code by simply removing ``ProviderV1`` as the parent class of your
+    implementation. As part of this you probably would want to add an
+    implementation of ``get_backend`` for backwards compatibility. For example::
+
+      def get_backend(self, name=None, **kwargs):
+        backend = self.backends(name, **kwargs)
+        if len(backends) > 1:
+          raise QiskitBackendNotFoundError("More than one backend matches the criteria")
+        if not backends:
+          raise QiskitBackendNotFoundError("No backend matches the criteria")
+        return backends[0]
+## releasenotes/notes/2.0/rust-linear-depth-lnn-69532c9c6b86ffe8.yaml :: features_transpiler:
+  - |
+    The :meth:`.synth_cnot_depth_line_kms` pass was ported into rust, with preliminary
+    benchmarks pointing at a factor of 20x speedup.
+## releasenotes/notes/2.0/rust_cx_cz_lnn-dd21d99a84f5f92f.yaml :: features_transpiler:
+  - |
+    The :meth:`.synth_cx_cz_depth_line_my` pass was ported into rust, with preliminary
+    benchmarks pointing at a factor of 70x speedup.
+
+## releasenotes/notes/2.0/sabre-contraction-cbb7bffaeb826d67.yaml :: fixes:
+  - |
+    :class:`.SabreSwap` will no longer contract idle qubit wires out of control-flow blocks during routing.
+    This was generally a valid optimization, but not an expected side effect of a routing pass.
+    You can now use the :class:`.ContractIdleWiresInControlFlow` pass to perform this contraction.
+## releasenotes/notes/2.0/sabre-disjoint-routing-85c6f6481c9ffca4.yaml :: fixes:
+  - |
+    When :class:`.SabreLayout` is used to do both layout and routing simultaneously (as is the case
+    for the default options to :func:`.transpile` and :func:`.generate_preset_pass_manager`) on a
+    :class:`.Target` or :class:`.CouplingMap` with disjoint connectivity, and the input circuit fits
+    into a single component of the coupling map, the routing permutation will now be tracked
+    correctly.
+
+    Previously, any qubits in the coupling map that were not connected, even indirectly, to a qubit
+    used by the routed circuit would not be included in the final routing permutation.  This could
+    cause surprising behaviour a long way from the point of failure, even if compilation appeared to
+    succeed, such as calls to :meth:`.TranspileLayout.final_index_layout` raising :exc:`KeyError`.
+
+    This bug did not affect backends that were fully connected, as most are.
+## releasenotes/notes/2.0/sk-ignore-unsupported-ops-8d7d5f6fca255ffb.yaml :: upgrade_transpiler:
+  - |
+    The :class:`.SolovayKitaev` transpiler pass no longer raises an exception on circuits
+    that contain single-qubit operations without a ``to_matrix`` method (such as measures,
+    barriers, control-flow operations) or parameterized single-qubit operations,
+    but will leave them unchanged.
+## releasenotes/notes/2.0/sparse-obs-to-sparse-list-5b7c17c5d7cffd72.yaml :: features_quantum_info:
+  - |
+    Added :meth:`.SparseObservable.to_sparse_list` to obtain a sparse list representation
+    of a :class:`.SparseObservable`. For example::
+
+      from qiskit.quantum_info import SparseObservable
+
+      obs = SparseObservable.from_list([("+II", 1), ("-II", 1)])
+      print(obs.to_sparse_list())  # [("+", [2], 1), ("-", [2], 1)]
+
+  - | 
+    Added :meth:`.SparseObservable.as_paulis` to express a sparse observable in terms of Paulis
+    only by expanding all projectors. For example::
+
+      from qiskit.quantum_info import SparseObservable
+
+      obs = SparseObservable("+-")
+      obs_paulis = obs.as_paulis()  # 1/4 ( II + XI - IX - XX )
+
+  - |
+    Support construction of a :class:`.SparsePauliOp` from a :class:`.SparseObservable`
+    via the new method :class:`.SparsePauliOp.from_sparse_observable`. It is important
+    to remember that :class:`.SparseObservable`\ s can efficiently represent projectors,
+    which require an exponential number of terms in the :class:`.SparsePauliOp`.
+## releasenotes/notes/2.0/sparse-pauli-op-heavy-weight-fix-aa822428643d642a.yaml :: fixes:
+  - |
+    Fixed a bug where a initializing :class:`.SparsePauliOp` with a large
+    number of Pauli-``Y`` terms (typically :math:`\geq 100`) and no explicit
+    ``coeffs`` would result in a coefficient close to 1 but with a floating point
+    error. The coefficient is now correctly 1 per default.
+    Fixed `#13522 <https://github.com/Qiskit/qiskit/issues/13522>`__.
+## releasenotes/notes/2.0/sparseobservable-compose-8e054fe55861cf56.yaml :: features_quantum_info:
+  - |
+    :class:`.SparseObservable` now supports operator composition using the
+    :meth:`~.SparseObservable.compose` method, similar to other :mod:`.quantum_info` classes.
+    This is analagous to matrix multiplication, though the method is entirely matrix free.
+  - |
+    :class:`.SparseObservable.BitTerm` as a new attribute, :attr:`~.SparseObservable.BitTerm.label`,
+    which contains the single-character Python string used to represent the term in string labels.
+## releasenotes/notes/2.0/spo-to-matrix-determinism-554389d6fc98627c.yaml :: fixes:
+  - |
+    Fixed a per-process based non-determinism in `SparsePauliOp.to_matrix`.  The exact order of the
+    floating-point operations in the summation would previously vary per process, but will now be
+    identical between different invocations of the same script.  See `#13413 <https://github.com/Qiskit/qiskit/issues/13413>`__.
+## releasenotes/notes/2.0/stabilizerstate-expval-sparsepauliop-3e32a871d8e908ce.yaml :: features_quantum_info:
+  - |
+    The method :meth:`.StabilizerState.expectation_value` can now accept an operator of type
+    :class:`.SparsePauliOp`.
+## releasenotes/notes/2.0/stretch-variables-076070c3f57cfa09.yaml :: features_circuits:
+  - |
+    A new expression node :class:`~.expr.Stretch` has been added to the classical expression
+    system to represent ``stretch`` variables. To create a new ``stretch` variable, you can
+    use :meth:`.QuantumCircuit.add_stretch`. The resulting expression is a constant
+    expression of type :class:`~.types.Duration`, which can currently be used as the ``duration``
+    argument of a :meth:`~.QuantumCircuit.delay`.
+
+    The :class:`~.expr.Stretch` expression is most similar to the existing :class:`~.expr.Var`
+    expression used to represent classical variables in a circuit, except it is constant and
+    is always of type :class:`~.types.Duration`. It can be used in other expressions (e.g.
+    you can multiply it by a numeric constant) and :class:`.QuantumCircuit` provides full
+    scoping support for it (e.g. it can be captured by or declared within a control flow
+    scope).
+## releasenotes/notes/2.0/translation-direction-40059e267f77e178.yaml :: upgrade_transpiler:
+  - |
+    Plugins for the :ref:`translation stage of the preset compiler <transpiler-preset-stage-translation>`
+    are now required to respect gate directionality in the :class:`.Target` in their output.
+    Previously, :func:`.transpile` and :func:`.generate_preset_pass_manager` would generate a
+    :class:`.PassManager` that contained fix-up passes if needed.  You must now include these in
+    your own custom stage, if your stage does not guarantee that it respects directionality.
+
+    You can use the :class:`.GateDirection` pass to perform the same fix-ups that Qiskit used to do.
+    For example::
+
+      from qiskit.transpiler import PassManager
+      from qiskit.transpiler.passes import GateDirection
+      from qiskit.transpiler.preset_passmanagers.plugin import PassManagerStagePlugin
+
+      class YourTranslationPlugin(PassManagerStagePlugin):
+          def pass_manager(self, pass_manager_config, optimization_level):
+              pm = PassManager([
+                  # ... whatever your current setup is ...
+              ])
+              # Add the two-qubit directionality-fixing pass.
+              pm.append(GateDirection(
+                  pass_manager_config.coupling_map,
+                  pass_manager_config.target,
+              ))
+              return pm
+  - |
+    The :ref:`preset pass managers <transpiler-preset>` no longer populate the implicit ``pre_optimization``
+    stage of their output :class:`.StagedPassManager`.  You can now safely assign your own
+    :class:`.PassManager` to this field.  You could previously only append to the existing
+    :class:`.PassManager`.
+## releasenotes/notes/2.0/translation-direction-40059e267f77e178.yaml :: deprecations_transpiler:
+  - |
+    The function :func:`.generate_pre_op_passmanager` is deprecated.  It is no longer used in the
+    Qiskit preset pass managers, and its purpose is defunct; it originally generated a fix-up stage
+    for translation plugins that did not respect ISA directionality.  Translation stages are now
+    required to respect directionality, so the functionality is not needed, and most likely,
+    no replacement is required.
+## releasenotes/notes/2.0/unary-arithmetic-7db455017e1faa45.yaml :: features_circuits:
+  - |
+    Added :class:`.Gate` versions of the single-register arithmetic gates,
+    which allow the compiler to perform high-level optimizations compared to
+    their :class:`.QuantumCircuit` variants. These are:
+
+      * :class:`.ExactReciprocalGate` (replacing :class:`.ExactReciprocal`)
+      * :class:`.IntegerComparatorGate` (replacing :class:`.IntegerComparator`)
+      * :class:`.LinearPauliRotationsGate` (replacing :class:`.LinearPauliRotations`)
+      * :class:`.PiecewiseLinearPauliRotationsGate` (replacing :class:`.PiecewiseLinearPauliRotations`)
+      * :class:`.PiecewiseChebyshevGate` (replacing :class:`.PiecewiseChebyshev`)
+      * :class:`.PiecewisePolynomialPauliRotationsGate` (replacing :class:`.PiecewisePolynomialPauliRotations`)
+      * :class:`.PolynomialPauliRotationsGate` (replacing :class:`.PolynomialPauliRotations`)
+      * :class:`.LinearAmplitudeFunctionGate` (replacing :class:`.LinearAmplitudeFunction`)
+      * :class:`.QuadraticFormGate` (replacing :class:`.QuadraticForm`)
+      * :class:`.WeightedSumGate` (replacing :class:`.WeightedAdder`)
+
+## releasenotes/notes/2.0/unary-arithmetic-7db455017e1faa45.yaml :: features_synthesis:
+  - |
+    Added synthesis functions :func:`.synth_integer_comparator_2s` and 
+    :func:`.synth_integer_comparator_greedy` to compile gates implementing an integer 
+    comparison, such as represented by :class:`.IntegerComparatorGate`. The 
+    corresponding high-level synthesis plugins are :class:`.IntComparatorSynthesis2s` 
+    and :class:`.IntComparatorSynthesisNoAux`. To let the compiler select the optimal
+    decomposition based on the availably auxiliary qubits, use :class:`.IntComparatorSynthesisDefault`.
+  - |
+    Added :func:`.synth_weighted_sum_carry` to synthesize :class:`.WeightedSumGate` objects.
+    This is currently the only available synthesis method, with the corresponding
+    high-level synthesis plugin :class:`.WeightedSumSynthesisDefault`.
+## releasenotes/notes/2.0/unitary-gate-rs-e51f0928d053accd.yaml :: upgrade_circuits:
+  - |
+    The internal representation of :class:`.UnitaryGate` has changed when they're
+    added to a :class:`.QuantumCircuit`. The object stored in the circuit will
+    not necessarily share a common reference to the object added to the circuit
+    anymore. This was never guaranteed to be the case and mutating the
+    :class:`.UnitaryGate` object directly or by reference was unsound and always
+    likely to corrupt the circuit, especially if you changed the matrix.
+    If you need to mutate an element in the circuit (which is **not** recommended
+    as it’s inefficient and error prone) you should ensure that you do something
+    like::
+
+      from qiskit.circuit import QuantumCircuit
+      from qiskit.quantum_info import random_unitary
+      from qiskit.circuit.library import UnitaryGate
+      import numpy as np
+
+      qc = QuantumCircuit(2)
+      qc.unitary(np.eye(2, dtype=complex))
+
+      new_op = UnitaryGate(random_unitary(2))
+      qc.data[0] = qc.data[0].replace(operation=new_op)
+
+    This also applies to :class:`.DAGCircuit` too, but you can use
+    :meth:`.DAGCircuit.substitute_node` instead.
+  - |
+    The :attr:`.CircuitInstruction.params` attribute for a :class:`.CircuitInstruction`
+    that contains an :class:`.UnitaryGate` for its :attr:`~.CircuitInstruction.operation`
+    will no longer contain the underlying unitary matrix for the gate.
+    This is because the internal representation of the gate no longer
+    treats the matrix object as a parameter. If you need to access the
+    matrix of the gate you can do this either via the
+    :attr:`.CircuitInstruction.matrix` or the :attr:`.UnitaryGate.params`
+    field of the :attr:`.CircuitInstruction.operation`.
+## releasenotes/notes/2.0/update-split-2q-unitaries-with-swap-557a1252e3208257.yaml :: features_transpiler:
+  - |
+    The :class:`.Split2QUnitaries` transpiler pass has been upgraded to
+    handle the case where the unitary in consideration can be written
+    as a SWAP gate and two 1-qubit gates. In this case, it splits the
+    unitary and also applies virtual swapping similar to what is done in
+    :class:`.ElidePermutations`. This functionality can be controlled with a new argument,
+    ``split_swap``, on the constructor of :class`.Split2QUnitaries` which can be used to disable
+    splitting swap equivalent gates.
+## releasenotes/notes/2.0/vf2-order-3ef2b4ca5ebd0588.yaml :: upgrade_transpiler:
+  - |
+    The default value for the :func:`.generate_routing_passmanager` argument
+    ``seed_transpiler`` has changed from ``None`` to ``-1``. This was done
+    because this flag was only used to configure the :class:`.VF2PostLayout`
+    transpiler pass in the output, and for that pass in particular the
+    randomization typically only hurts performance and is not desirable.
+    If you were relying on the previous default value you can restore this
+    behavior by explicitly setting the argument ``seed_transpiler=None``. If
+    you were explicitly setting a seed value for this parameter there is no
+    change in behavior.
+## releasenotes/notes/2.1/Added-random-circuit-from-graph-95c22eeabdea89d0.yaml :: features_circuits:
+  - |
+    Added a function :func:`~qiskit.circuit.random.utils.random_circuit_from_graph` that generates a random circuit that 
+    induces the same interaction graph as the interaction graph specified by `interaction_graph`.
+
+    The probability of randomly drawing an edge from the interaction graph as a two-qubit gate can be set by the 
+    user in the weight attribute of an edge in the input interaction graph. If the user does not set the probability, 
+    each edge is drawn uniformly, i.e. each two-qubit gate represented by an edge in the interaction graph has the 
+    same probability of getting added to the random circuit. If only a subset of edge probabilities are set, 
+    `ValueError` will be raised.
+
+    This is an example where 'cp_map' is a list of edges with some arbitrary weights.
+
+    .. plot::
+      :include-source:
+        
+        from qiskit.circuit.random.utils import random_circuit_from_graph
+        import rustworkx as rx
+        pydi_graph = rx.PyDiGraph()
+        n_q = 5
+        cp_map = [(0, 1, 0.18), (1, 2, 0.15), (2, 3, 0.15), (3, 4, 0.22)]
+        pydi_graph.add_nodes_from(range(n_q))
+        pydi_graph.add_edges_from(cp_map)
+        # cp_map can be passed in directly as interaction_graph
+        qc = random_circuit_from_graph(interaction_graph = pydi_graph,
+          min_2q_gate_per_edge = 1, 
+          max_operands = 2, 
+          measure = True, 
+          conditional = True, 
+          reset = True, 
+          seed = 0, 
+          insert_1q_oper = True, 
+          prob_conditional = 0.21,
+          prob_reset = 0.1)
+        qc.draw(output='mpl')
+
+## releasenotes/notes/2.1/add-clifford-t-transpiler-pipeline-e640b5ba64eab13a.yaml :: features_transpiler:
+  - |
+    The function :func:`.generate_preset_pass_manager` now generates a special
+    pass manager when the basis set consists of Clifford+T gates only.
+    Formally, a Clifford+T basis set must contain either a :class:`.TGate` or
+    :class:`.TdgGate` (or both), and only Clifford gates in addition.
+    The full list of supported Clifford gates can be obtained using
+    :func:`.get_clifford_gate_names`.
+
+    For example::
+  
+      from qiskit.circuit import QuantumCircuit
+      from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+      from qiskit.quantum_info import get_clifford_gate_names
+
+      basis_gates = get_clifford_gate_names() + ["t", "tdg"]
+      pm = generate_preset_pass_manager(basis_gates=basis_gates)
+
+      qc = QuantumCircuit(1)
+      qc.rx(0.8, 0)
+      qct = pm.run(qc)
+      print(qct.count_ops())
+
+    Previously, the generated pass manager was not able to handle the example above,
+    as it was not able to decompose single-qubit rotation gates of type
+    :class:`.UGate` into Clifford+T gates. Instead, the new pass manager uses the
+    the Solovay-Kitaev decomposition to approximate single-qubit rotation gates
+    using ``H``, ``T`` and ``Tdg`` gates, and calls the :class:`~.BasisTranslator`
+    transpiler pass to further translate the gates into the target basis set.
+    The new pass manager also has other changes as to enable a more efficient
+    translation into Clifford+T gates.
+
+    It is important to note that the specified Clifford+T basis gate set should be
+    universal, or else transpilation might not succeed. While the gate set 
+    ``["h", "t", "tdg"]``or even ``["h", "t"]`` is sufficient for universality,
+    it is recommended to add more Clifford gates to the set if possible, as
+    otherwise the translation might be less efficient. For example, not including
+    S-gate might trigger decomposing S-gates into pairs of T-gates (that is,
+    decomposing Clifford gates into non-Clifford gates, which might not be the
+    desired behavior).
+
+    Here is an additional slightly larger example::
+
+      from qiskit.circuit import QuantumCircuit
+      from qiskit.circuit.library import QFTGate
+      from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+
+      qc = QuantumCircuit(4)
+      qc.append(QFTGate(4), [0, 1, 2, 3])
+
+      basis_gates = ["cx", "s", "sdg", "h", "t", "tdg"]
+      pm = generate_preset_pass_manager(basis_gates=basis_gates, optimization_level=2)
+
+      qc = QuantumCircuit(4)
+      qc.append(QFTGate(4), [0, 1, 2, 3])
+
+      qct = pm.run(qc)
+      print(qct.count_ops())
+## releasenotes/notes/2.1/add-new-half-adder-6532be58252b2a86.yaml :: features_synthesis:
+  - |
+    Added new synthesis algorithm for :class:`.HalfAdderGate` that requires no ancillary qubits
+    and has better CX count compared to :func:`.adder_qft_d00`:
+
+    * :func:`.adder_ripple_r25`
+
+## releasenotes/notes/2.1/add-new-half-adder-6532be58252b2a86.yaml :: features_transpiler:
+  - |
+    Added new high-level-synthesis plugin for synthesizing a :class:`.HalfAdderGate`:
+
+    * :class:`.HalfAdderSynthesisR25`, based on :func:`.adder_ripple_rv_25`.
+
+    The :class:`.HalfAdderSynthesisDefault` has also been updated to follow the following sequence
+    of half adder synthesizers: ``"HalfAdder.ripple_r25"`` when the number of qubits is 
+    :math:`\leq 3`, ``"HalfAdder.ripple_c04"`` when 1 ancillary qubit is available, 
+    ``"HalfAdder.ripple_r25"`` in all remaining cases.
+
+## releasenotes/notes/2.1/add-new-half-adder-6532be58252b2a86.yaml :: upgrade_circuits:
+  - |
+    The circuit definition of :class:`.HalfAdderGate` has been upgraded to use
+    :func:`.adder_ripple_r25`. To obtain the old behaviour, use the definition of
+    :func:`.adder_qft_d00` instead.
+## releasenotes/notes/2.1/add-new-mcx-plugins-2177db9195e2b680.yaml :: features_transpiler:
+  - |
+    Added multiple high-level-synthesis plugins for synthesizing an :class:`.MCXGate`:
+
+    * :class:`.MCXSynthesis1CleanKG24`, based on :func:`.synth_mcx_1_clean_kg24`.
+    * :class:`.MCXSynthesis1DirtyKG24`, based on :func:`.synth_mcx_1_dirty_kg24`.
+    * :class:`.MCXSynthesis2CleanKG24`, based on :func:`.synth_mcx_2_clean_kg24`.
+    * :class:`.MCXSynthesis2DirtyKG24`, based on :func:`.synth_mcx_2_dirty_kg24`.
+
+    The :class:`.MCXSynthesisDefault` has also been updated to follow the following sequence of
+    MCX synthesizers: "mcx.2_clean_kg24", "mcx.1_clean_kg24", "mcx.n_clean_m15", "mcx.n_dirty_i15",
+    "mcx.2_dirty_kg24", "mcx.1_dirty_kg24" "mcx.1_clean_b95", "mcx.noaux_v24".
+## releasenotes/notes/2.1/add-vf2postlayout-optimization-level-3-89ff6f484f7b7578.yaml :: features_transpiler:
+  - |
+    :class:`.VF2PostLayout` has been added at the end of the default optimization stage when using optimization level 3.
+## releasenotes/notes/2.1/add_has_control_flow-8b4f4e8170a52235.yaml :: features_circuits:
+  - |
+    Added :meth:`.QuantumCircuit.has_control_flow` to check if a circuit
+    contains any control flow operations.
+## releasenotes/notes/2.1/annotation-frameworkd-d9f86b90720359b5.yaml :: features_circuits:
+  - |
+    A new module :mod:`qiskit.circuit.annotation` and principle object :class:`.Annotation` have
+    been added.
+
+    Annotations are a way of tagging instructions (currently only :class:`.BoxOp`, in the initial
+    implementation) with local, user-custom data.  This data is intended to be consumed by custom
+    transpiler passes.  Annotations provide a way to attach data to specific instructions, rather
+    than using the global-context object :class:`.PropertySet` during compilation.
+
+    All :class:`.Annotation` objects have a :attr:`~.Annotation.namespace`. This string key is used
+    for lookups, so consumers can tell if they handle a particular annotation or not.  There are
+    currently no methods for querying any abstract semantics of an :class:`.Annotation` subclass,
+    but these are expected to expand in the future.
+
+    See :mod:`qiskit.circuit.annotation` for a full discussion of the capabilities and use cases.
+  - |
+    :class:`.BoxOp` instances (created by :meth:`.QuantumCircuit.box`) can now be annotated with
+    custom :class:`.Annotation` instances.  The equality of two boxes depends on the annotations
+    being equal.
+
+    Typically, this is achieved by passing a list of annotations as the sole positional argument
+    when using :meth:`.QuantumCircuit.box` in context-manager form::
+
+      from qiskit.circuit import annotation, QuantumCircuit
+
+      class MyAnnotation(annotation.Annotation):
+          namespace = "my.annotation"
+
+          def __eq__(self, other):
+              return isinstance(other, MyAnnotation)
+
+      qc = QuantumCircuit()
+      with qc.box([MyAnnotation()]):
+          pass
+
+## releasenotes/notes/2.1/annotation-frameworkd-d9f86b90720359b5.yaml :: features_qpy:
+  - |
+    QPY version 15 is released, including support for the new :class:`.Annotation` objects, with
+    support from external serializers and deserializers.  The format allows such serializers to be
+    stateful, and safe places in the binary format are allocated for the custom state objects and
+    custom annotation representations.
+  - |
+    :func:`.qpy.dump` and :func:`.qpy.load` now have an optional ``annotation_factories`` argument,
+    which is used to provide constructor functions of :class:`.annotation.QPYSerializer` objects to
+    handle :class:`.Annotation` subclasses.  These must be supplied by the user, similar to
+    ``metadata_serializer``, as in general, Qiskit cannot know about all possible externally-defined
+    :class:`.Annotation` objects.
+
+## releasenotes/notes/2.1/annotation-frameworkd-d9f86b90720359b5.yaml :: features_qasm:
+  - |
+    :func:`.qasm3.dump` and :func:`.qasm3.dumps` have a new ``annotation_handlers`` argument, which
+    is used to provide instances of :class:`.annotation.OpenQASM3Serializer` to the OpenQASM 3
+    export process, which can serialize custom :class:`.Annotation` objects to OpenQASM 3.
+  - |
+    When ``qiskit_qasm3_import>=0.6.0`` is installed, :func:`.qasm3.load` and :func:`.qasm3.loads`
+    have a new ``annotation_handlers`` argument, which is used to provide instances of
+    :class:`.annotation.OpenQASM3Serializer` to the OpenQASM 3 import process, which can deserialize
+    custom :class:`.Annotation` objects from OpenQASM 3.  This support is currently limited to
+    ``box`` statements, as this is the only place Qiskit can represent annotations in its data model.
+## releasenotes/notes/2.1/better_mcx_synthesis-7e6e265147bc1d33.yaml :: features_synthesis:
+  - |
+    Added new decompositions for :class:`.MCXGate` utilizing clean ancillae, improving circuit
+    depth and efficiency:
+    
+    * :func:`.synth_mcx_1_clean_kg24`, using 1 additional clean ancilla qubit
+    * :func:`.synth_mcx_1_dirty_kg24`, using 1 additional dirty ancilla qubit
+    * :func:`.synth_mcx_2_clean_kg24`, using 2 additional clean ancillary qubits
+    * :func:`.synth_mcx_2_dirty_kg24`, using 2 additional dirty ancillary qubits
+
+    Example usage:
+
+    .. code-block:: python
+        
+        from qiskit.synthesis.multi_controlled import synth_mcx_1_clean_kg24
+        
+        n_ctrls = 10
+        qc = synth_mcx_1_clean_kg24(n_ctrls)
+        qc.draw()
+
+## releasenotes/notes/2.1/c-api-circuit-3ecb43d396425bed.yaml :: features_circuits:
+  - |
+    The C API for Qiskit has been extended with support for building and
+    interacting with quantum circuits.
+## releasenotes/notes/2.1/c-api-target-df63634954652fac.yaml :: features_transpiler:
+  - |
+    Support for creation and interaction with the :class:`~.Target` have
+    been added to the Qiskit C API.
+
+    Here's an example of how it is used:
+
+    .. code-block:: C
+
+      #include <qiskit.h>
+      #include <math.h>
+
+      // Create a Target with space for 2 qubit operations
+      QkTarget *target = qk_target_new(2);
+
+      // Create a Target Entry for a CRX Gate with fixed parameters
+      double crx_params[1] = {3.14};
+      QkTargetEntry *cx_entry = qk_target_entry_new_fixed(QkGate_CRX, crx_params);
+
+      // Add mapping between (0, 1) and properties duration of 1.93e-9 and error 3.17e-10.
+      uint32_t qargs[2] = {0, 1};
+      qk_target_entry_add(entry, qargs, 2, 1.93e-9, 3.17e-10);
+      // Add mapping between (1, 0) and properties duration of 1.27e-9 and no error.
+      uint32_t rev_qargs[2] = {1, 0};
+      qk_target_entry_add(entry, rev_qargs, 2, 1.27e-9, NAN);
+
+      // Add CRX entry to the target.
+      QkExitCode result_crx = qk_target_add_instruction(target, entry);
+
+      // Add global Y gate entry to the target
+      QkExitCode result_crx = qk_target_add_instruction(target, qk_target_entry_new(QkGate_Y));
+## releasenotes/notes/2.1/clifford-t-optimization-cf60aad9b106820e.yaml :: features_transpiler:
+  - |
+    Added a new :class:`.OptimizeCliffordT` transpiler optimization pass that
+    merges pairs of consecutive ``T``-gates into ``S``-gates and pairs of
+    consecutive ``Tdg``-gates into ``Sdg``-gates. This optimization is particularly
+    effective for reducing T-count following Solovay-Kitaev decomposition, which
+    produces multiple consecutive ``T`` or ``Tdg`` gates. For example::
+
+      from qiskit.circuit import QuantumCircuit
+      from qiskit.transpiler.passes import SolovayKitaev, OptimizeCliffordT
+
+      qc = QuantumCircuit(1)
+      qc.rx(0.8, 0)
+
+      # Run Solovay-Kitaev pass on qc
+      transpiled = SolovayKitaev()(qc)
+      print(transpiled.count_ops().get("t", 0) + transpiled.count_ops().get("tdg", 0))
+
+      # Run Clifford+T optimization
+      optimized = OptimizeCliffordT()(transpiled)
+      print(optimized.count_ops().get("t", 0) + optimized.count_ops().get("tdg", 0))
+## releasenotes/notes/2.1/context-aware-dd-883f5aefede591ff.yaml :: features_transpiler:
+  - |
+    Added the :class:`.ContextAwareDynamicalDecoupling` pass, which implements
+    a context-aware dynamical decoupling based on Walsh-Hadamard sequences.
+    The inserted delay sequences will be mutually orthogonal to sequences on
+    neighboring qubits, and take into account control/target spectators of CX
+    and ECR gates. See `arXiv:2403.06852 <https://arxiv.org/abs/2403.06852>`_
+    for more information.
+
+    Example::
+
+        from qiskit.circuit.library import QFT
+        from qiskit.transpiler import PassManager
+        from qiskit.transpiler.passes import ALAPScheduleAnalysis, ContextAwareDynamicalDecoupling
+        from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+        from qiskit_ibm_runtime.fake_provider import FakeSherbrooke
+
+        num_qubits = 10
+        circuit = QFT(num_qubits)
+        circuit.measure_all()
+
+        target = FakeSherbrooke().target
+
+        pm = generate_preset_pass_manager(optimization_level=2, target=target)
+        dd = PassManager([
+            ALAPScheduleAnalysis(target=target),
+            ContextAwareDynamicalDecoupling(target=target),
+        ])
+
+        transpiled = pm.run(circuit)
+        with_dd = dd.run(transpiled)
+
+        print(with_dd.draw(idle_wires=False))
+
+## releasenotes/notes/2.1/dag-stretch-counters-c26f39e3ea9b85a5.yaml :: features_transpiler:
+  - |
+    Adds :class:`~.DAGCircuit` attributes
+    :attr:`~.DAGCircuit.num_stretches`,
+    :attr:`~.DAGCircuit.num_captured_stretches`,
+    and :attr:`~.DAGCircuit.num_declared_stretches`.
+## releasenotes/notes/2.1/dag_drawer_custom_style-ec99bd874858f6a6.yaml :: features_visualization:
+  - |
+    Introduced custom styles for the dag_drawer() function. This allows you
+    to pass a dictionary to the `style` parameter with custom attributes that
+    changes the style of the DAG the function returns. For example::
+
+      from qiskit import QuantumRegister, ClassicalRegister, QuantumCircuit
+      from qiskit.converters import circuit_to_dag
+      from qiskit.visualization import dag_drawer
+       
+      q = QuantumRegister(3, 'q')
+      c = ClassicalRegister(3, 'c')
+      circ = QuantumCircuit(q, c)
+      circ.h(q[0])
+      circ.cx(q[0], q[1])
+      circ.measure(q[0], c[0])
+      circ.rz(0.5, q[1]).c_if(c, 2)
+
+      dag = circuit_to_dag(circ)
+
+      style = {
+          "inputnodecolor": "pink",
+          "outputnodecolor": "lightblue",
+          "opnodecolor": "red",
+      }
+
+      dag_drawer(dag, style=style)
+## releasenotes/notes/2.1/dag_drawer_custom_style-ec99bd874858f6a6.yaml :: fixes:
+  - |
+    Fixes a bug where `style=plain` did not show circuit labels for the nodes
+    of the DAG.
+
+## releasenotes/notes/2.1/deprecate-3.9-b0c1d363a38cafbd.yaml :: deprecations:
+  - |
+    Support for running Qiskit with Python 3.9 has been deprecated and will
+    be removed in the Qiskit 2.3.0 release. The 2.3.0 is the first release after
+    Python 3.9 goes end of life and is no longer supported. [1] This means that
+    starting in the 2.3.0 release you will need to upgrade the Python version
+    you're using to Python 3.9 or above.
+
+    [1] https://devguide.python.org/versions/
+## releasenotes/notes/2.1/deprecate-library-circuits-4f8b234500f90d50.yaml :: deprecations_circuits:
+  - |
+    The circuit library underwent a refactoring in the Qiskit 1.3 release,
+    in which alternatives for objects of type :class:`.QuantumCircuit` were provided
+    that are either a :class:`.Instruction` or a Python function for construction. This refactoring
+    allows the compiler to reason about high-level instructions, and reduces the
+    overhead for circuits that do not require high-level optimizations.
+
+    All :class:`.QuantumCircuit` subclasses are now deprecated in favor of their
+    alternatives introduced in Qiskit 1.3. As part of this, the :class:`.BlueprintCircuit`
+    is also deprecated. All have an extended deprecation period and will only be removed for
+    Qiskit 3.0.
+
+    The :class:`.BlueprintCircuit` does not have a direct replacement, instead use
+    a :class:`.QuantumCircuit` directly or a function that generates circuits.
+    See :mod:`qiskit.circuit.library` and the migration guide for more details, but some
+    common circuits have the following replacements:
+
+      * :class:`.QFT` ``-->`` :class:`.QFTGate`
+      * :class:`.TwoLocal` ``-->`` :func:`~qiskit.circuit.library.n_local.n_local`
+        (this is not a typo, this function covers the :class:`.NLocal` and :class:`.TwoLocal` functionality)
+      * :class:`.EfficientSU2` ``-->`` :func:`~qiskit.circuit.library.efficient_su2.efficient_su2`
+      * :class:`.RealAmplitudes` ``-->`` :func:`~qiskit.circuit.library.real_amplitudes.real_amplitudes`
+      * :class:`.ZZFeatureMap` ``-->`` :func:`.zz_feature_map`
+      * :class:`.QuantumVolume` ``-->`` :func:`.quantum_volume`
+      * :class:`.EvolvedOperatorAnsatz` ``-->`` :func:`.evolved_operator_ansatz`
+      * :class:`.MCXGrayCode` ``-->``  :func:`.synth_mcx_gray_code`
+      * :class:`.MCXRecursive` ``-->``  :func:`.synth_mcx_n_dirty_i15`
+      * :class:`.MCXVChain` ``-->`` :func:`.synth_mcx_n_clean_m15`
+## releasenotes/notes/2.1/draw-control-flow-end-ceb58ed2c46ff758.yaml :: fixes:
+  - |
+    Fixed a visualization bug in the text circuit drawer where post-transpilation control-flow
+    operations could have their closing "bracket" rendered vertically out of order.  See
+    `#14271 <https://github.com/Qiskit/qiskit/issues/14271>`__ for more detail.
+## releasenotes/notes/2.1/excitation-preserving-xx-plus-yy-7c72028cd09f9d04.yaml :: upgrade_circuits:
+  - |
+    :func:`~.circuit.library.excitation_preserving` and :class:`~.circuit.library.ExcitationPreserving` now use a
+    single :class:`~.circuit.library.XXPlusYYGate` where before it used an :class:`~.circuit.library.RXXGate`
+    followed by an :class:`~.circuit.library.RYYGate`.
+## releasenotes/notes/2.1/extend-deprecation-tuple-inst-f24ab7a5632191e3.yaml :: deprecations_circuits:
+  - |
+    The deprecated tuple-like interface for :class:`~.circuit.CircuitInstruction` was not
+    removed in this release as originally planned. It will be removed in Qiskit 3.0.0
+    instead. Instead, use the
+    :class:`~.circuit.CircuitInstruction.operation`,
+    :class:`~.circuit.CircuitInstruction.qubits`, and
+    :class:`~.circuit.CircuitInstruction.clbits` named attributes.
+## releasenotes/notes/2.1/fix-UnitarySynthesis-synth_gates-4e084db18ece8bfe.yaml :: fixes:
+  - |
+    Fixed a bug in the :class:`.UnitarySynthesis` transpiler pass, where the pass ignored the
+    ``synth_gates`` parameter and only synthesized the ``unitary`` gates. The pass now correctly
+    synthesizes all gates specified in the ``synth_gates`` parameter.
+    Fixed `#14343 <https://github.com/Qiskit/qiskit/issues/14343>`__.
+## releasenotes/notes/2.1/fix-c-api-for-windows-and-cpp-0b8d79cd3fcf975a.yaml :: features:
+  - |
+    Added C++ support for the C API. The generated header now allows calling
+    objects and functions from C++ directly. For example, a 100-qubit observable
+    with the term `XYZ` on the first 3 qubits can be constructed as
+
+    .. code-block:: c++
+
+      #include <iostream>
+      #include <complex>
+      #include <vector>
+      #include <qiskit.h>
+
+      int main() {
+          uint32_t num_qubits = 100;
+
+          // Use smart pointer with custom deleter to manage QkObs memory
+          QkObs *obs = qk_obs_zero(num_qubits);
+
+          // Construct the observable term
+          std::complex<double> coeff = 2.0;
+          std::vector<QkBitTerm> bit_terms = {QkBitTerm_X, QkBitTerm_Y, QkBitTerm_Z};
+          std::vector<uint32_t> indices = {0, 1, 2};
+
+          QkObsTerm term {
+              .coeff      = coeff,
+              .len        = bit_terms.size(),
+              .bit_terms  = bit_terms.data(),
+              .indices    = indices.data(),
+              .num_qubits = num_qubits
+          };
+
+          qk_obs_add_term(obs.get(), &term);
+
+          // Print observable properties
+          std::cout << "num_qubits: " << qk_obs_num_qubits(obs) << "\n";
+          std::cout << "num_terms: "  << qk_obs_num_terms(obs)  << "\n";
+
+          qk_obs_free(obs);
+          return 0;
+      }
+
+    Note that ``std::complex<double>`` is compatible with ``QkComplex64``.
+## releasenotes/notes/2.1/fix-c-api-for-windows-and-cpp-0b8d79cd3fcf975a.yaml :: fixes:
+  - |
+    Fixed edge-cases in the ``Makefile`` configuration for Windows, where
+    the pre-defined environment variable ``OS`` did not match the output of
+    the ``uname -s`` command.
+
+## releasenotes/notes/2.1/fix-calling-OR-gate-as-AND-f1b364d04734098d.yaml :: fixes:
+  - |
+    Fixed the name of the :class:`.OrGate`, that was set to `"and"` instead of 
+    `"or"`, and could have possibly led to several problems.
+## releasenotes/notes/2.1/fix-consolidate-blocks-e2421dd2408403eb.yaml :: fixes:
+  - |
+    Fixed an issue in the :class:`.ConsolidateBlocks` transpiler pass where it
+    would fail to consolidate some blocks if the KAK gate selected (either
+    directly or via the target) is supercontrolled and not :class:`.CXGate`.
+    Fixed `#14413 <https://github.com/Qiskit/qiskit/issues/14413>`__
+## releasenotes/notes/2.1/fix-dag-var-out-pickle-a7d57e97a330e528.yaml :: fixes:
+  - |
+    Fixed a bug in :class:`~.dagcircuit.DAGCircuit` that would cause
+    output :class:`~.expr.Var` nodes to become input nodes during
+    ``deepcopy`` and pickling.
+## releasenotes/notes/2.1/fix-dt-oversight-be7e9b00f9c7b7a8.yaml :: fixes:
+  - |
+    Fixed an oversight in the :class:`.Target` class where setting a new value for the ``dt`` attribute
+    and subsequently calling ``target.durations()`` would not show the updated ``dt`` value in the returned
+    :class:`.InstructionDurations` object. This is now fixed through an invalidation of the internal target
+    instruction durations cache in the ``dt`` setter.
+## releasenotes/notes/2.1/fix-duration-props-0543fe1d5e6e2820.yaml :: fixes:
+  - |
+    Added missing ``repr`` support for :class:`~.Duration`.
+  - |
+    Added missing support for Python pickling of :class:`~.Duration`.
+    This was preventing parallel transpilation of circuits with 
+    :meth:`~.QuantumCircuit.delay` instructions that use duration
+    expressions.
+## releasenotes/notes/2.1/fix-global-phase-in-basis-translator-d08d665198589828.yaml :: fixes:
+  - |
+    Fixed a problem in :class:`.BasisTranslator` transpiler pass, where the global
+    phase of the DAG was not updated correctly. 
+    Fixed `#14074 <https://github.com/Qiskit/qiskit/issues/14074>`__.
+## releasenotes/notes/2.1/fix-hls-fast-return-6daff39a5eba40ce.yaml :: fixes:
+  - |
+    Fixed a problem in :class:`.HighLevelSynthesis` transpiler pass that caused
+    it to erroneously terminate early on certain circuits with control flow
+    operations.
+    Fixed `#14338 <https://github.com/Qiskit/qiskit-terra/issues/14338>`__
+## releasenotes/notes/2.1/fix-iqp-203557797d0d448e.yaml :: fixes:
+  - |
+    Fixed the construction of Instantaneous Quantum Polynomial time (IQP) circuits
+    in :class:`~qiskit.circuit.library.IQP` and by :func:`~qiskit.circuit.library.iqp`.
+    The previous implementation incorrectly used powers of the :math:`\sqrt{T}` gate
+    instead of powers of the :math:`T` gate.
+## releasenotes/notes/2.1/fix-preserve-order-0b8c1bf383f42297.yaml :: fixes:
+  - |
+    Fixed a bug in the :class:`.PauliEvolutionSynthesisDefault` and :class:`.PauliEvolutionSynthesisRustiq` plugins that 
+    modified the `.synthesis` attribute of the original circuit when setting ``preserve_order=False``. The behavior of the
+    plugins has been restored and the original circuit is now preserved throughout the transpilation pipeline.
+## releasenotes/notes/2.1/fix-qpy-duplicated-param-names-8404ff8845dabbd5.yaml :: fixes:
+  - |
+    Fixed a bug in meth :class:`.qpy.load` where it could fail to deserialize
+    circuits whose parameters had been re-assigned to parameters with the same names.
+    Fixed `#13720 <https://github.com/Qiskit/qiskit/issues/13720>`__, 
+    `#13720 <https://github.com/Qiskit/qiskit/issues/14088>`__, and
+    `#13720 <https://github.com/Qiskit/qiskit/issues/14089>`__.
+## releasenotes/notes/2.1/fix-qpy-mcmtgate-ab735812998f4107.yaml :: fixes:
+  - |
+    Fixed a bug in QPY (:mod:`qiskit.qpy`) where circuits containing gates of class
+    :class:`.MCMTGate` would fail to serialize.
+    See `#13965 <https://github.com/Qiskit/qiskit/issues/13965>`__.
+## releasenotes/notes/2.1/fix-sabre-inner-vars-409448505fd56ca7.yaml :: fixes:
+  - |
+    :class:`.SabreLayout` and :class:`.SabreSwap` will no longer panic when applying the routing
+    result to a circuit that uses :class:`.expr.Var` or :class:`.Stretch` objects in a nested
+    control-flow scope.
+## releasenotes/notes/2.1/fix-sabre-metadata-88e2a63c02810e61.yaml :: fixes:
+  - |
+    :class:`.SabreLayout` will now correctly propagate a circuit's :attr:`~.DAGCircuit.name` and
+    :attr:`~.DAGCircuit.metadata` fields when performing as a joint layout and routing pass.
+## releasenotes/notes/2.1/fix-sk-basis-set-2d90a4fa7aaa78b2.yaml :: fixes:
+  - |
+    Fixed a problem in the :class:`.SolovayKitaevSynthesis` unitary synthesis plugin,
+    where repeatedly running the plugin with different basis gates incorrectly reused the 
+    basis gates from the first run only. The problem was due to ignoring the basis gates 
+    when caching basic approximations, and is now fixed.
+## releasenotes/notes/2.1/fix-sk-decomposition-23da3ee4b6a10d62.yaml :: fixes:
+  - |
+    Fixed a problem in the :class:`.SolovayKitaev` transpiler pass where the pass could
+    crash due to encountering a 180 degree rotation in the internal recursion,
+    which was not handled correctly.
+  - |
+    Fixed a problem in the :class:`.SolovayKitaev` transpiler pass where the generated
+    approximation could have a phase that differs by :math:`\pi` from the correct value.
+    This resulted due to the internal :math:`SO(3)` representation, which requires additional
+    handling to obtain the correct sign of the qubit gate matrix.
+    Fixed `#9552 <https://github.com/Qiskit/qiskit-terra/issues/9552>`__
+## releasenotes/notes/2.1/generic-backend-box-a8cc92670f6dcf63.yaml :: fixes:
+  - |
+    :class:`.GenericBackendV2` now correctly allows :class:`.BoxOp` when ``control_flow=True``.
+## releasenotes/notes/2.1/get_qpy_version-75791c063af4e851.yaml :: features_qpy:
+  - |
+    Added a new function :func:`.get_qpy_version` to the :func:`.qpy` module. This function will inspect a QPY file
+    and retrieve the QPY format version used in the payload.
+    The version is returned as an integer, which can be used for logging or debugging purposes.
+    see `#14201 <https://github.com/Qiskit/qiskit/issues/14201>`__.
+## releasenotes/notes/2.1/improve-annotated-plugin-39afc1ede65fb9fb.yaml :: features:
+  - |
+    Improved synthesis of multi-controlled :class:`.CZGate` gates.
+  - |
+    Improved the default plugin for synthesizing :class:`~.AnnotatedOperation` objects.
+    The improvement is especially useful when creating and transpiling controlled circuits
+    with controlled gates within them. For example::
+
+      from qiskit.circuit import QuantumCircuit
+      from qiskit.circuit.library import CXGate
+      from qiskit.compiler import transpile
+
+      inner = QuantumCircuit(5)
+      inner.append(CXGate().control(3, annotated=True), [0, 1, 2, 3, 4])
+      controlled_inner_gate = inner.to_gate().control(2, annotated=True)
+      qc = QuantumCircuit(15)
+      qc.append(controlled_inner_gate, [0, 1, 2, 3, 4, 5, 6])
+      qct = transpile(qc, basis_gates=["cx", "u"])
+
+    This code creates a quantum circuit ``qc`` that contains a 2-controlled quantum
+    circuit with a 3-controlled CX-gate within it. With the improvement, the number
+    of CX-gates in the transpiled circuit is reduced from ``378`` to ``30``.
+    Note that by specifying ``annotated=True`` when defining control logic, the controlled
+    gates are created as annotated operations. This avoids eager synthesis, allows the
+    transpiler to detect that ``controlled_inner_gate`` is equivalent to a
+    6-controlled X-gate, and to choose the best synthesis method available for
+    multi-controlled X-gates, in particular utilizing available ancilla qubits.
+  - |
+    The function :func:`.adder_qft_d00` used for synthesize :class:`.ModularAdderGate`
+    and :class:`.HalfAdderGate` gates now accepts an addional parameter ``annotated``. If
+    ``True``, the inverse-QFT-gate within the adders is implemented as an annotated
+    operations, allowing the transpiler to apply additional optimizations.
+## releasenotes/notes/2.1/improve-controlled-UnitaryGate-5f3aa3d44034cfa7.yaml :: features_synthesis:
+  - |
+    The Quantum Shannon Decomposition (:func:`.qs_decomposition`) includes an optimization that reduces
+    the :class:`.CXGate` count in the case that the input unitary happens to be a controlled unitary.
+## releasenotes/notes/2.1/improve-controlled-UnitaryGate-5f3aa3d44034cfa7.yaml :: upgrade_circuits:
+  - |
+    The `control` method of :class:`.UnitaryGate` now uses :func:`.qs_decomposition` instead of :class:`.Isometry` for decomposition.
+    This change reduces the number of :class:`.CXGate` by approximately 2x.
+## releasenotes/notes/2.1/improve-standard-gate-definitions-1be3d27996cf15b6.yaml :: upgrade_circuits:
+  - |
+    The definitions of certain standard gates have been updated
+    according to the following principles:
+
+    * When available, a definition using Clifford gates is preferred over
+      one that includes non-Clifford gates.
+    * When available, a definition using Clifford+T gates is preferred over
+      one that includes ``UGate``.
+    * The use of ``PhaseGate`` is preferred over ``U1Gate``.
+    * The use of ``UGate`` is preferred over ``U2Gate`` and ``U3Gate``.
+
+    Crucially, the following invariant still holds: by recursively expanding
+    gate definitions, any gate can be ultimately expressed using only the
+    ``["cx", "u"]`` basis.
+## releasenotes/notes/2.1/improved_multi_controlled_u1_synthesis-ab8e15f3cc12d638.yaml :: features_circuits:
+  - |
+    Improve the synthesis of a multi-controlled :class:`.U1Gate`,
+    so that it will not grow exponentially with the number of controls.
+## releasenotes/notes/2.1/minor-mcx-improvements-a1ed81f83275ce35.yaml :: features_synthesis:
+  - |
+    The synthesis function :func:`.synth_mcx_1_clean_b95` now produces a circuit
+    with fewer CX-gates.
+## releasenotes/notes/2.1/minor-mcx-improvements-a1ed81f83275ce35.yaml :: upgrade_synthesis:
+  - |
+    The synthesis function :func:`.synth_mcx_1_clean_b95` now produces a circuit
+    with fewer layers of wrappings.
+## releasenotes/notes/2.1/minor-mcx-improvements-a1ed81f83275ce35.yaml :: fixes:
+  - |
+    When synthesizing an :class:`.MCXGate` gate with 3 controls, the synthesis
+    functon :func:`.synth_mcx_n_dirty_i15` used to require one auxiliary qubit,
+    producing a circuit with 5 qubits (3 control, 1 target, and 1 auxiliary). 
+    However, the actual synthesis algorithm does not make use of this auxiliary
+    qubit. This behavior is now fixed: the synthesized circuit is over 4 qubits
+    (3 control and 1 target), allowing to apply the synthesis function in a
+    slighty larger number of cases.
+## releasenotes/notes/2.1/no-dateutil-ca2ca5f5a75fbb22.yaml :: upgrade:
+  - |
+    The ``python-dateutil`` library is no longer a dependency of Qiskit. Since
+    Qiskit 2.0.0 nothing in the library was actively using the library anymore
+    and Qiskit didn't actually depend on the library anymore. This release
+    removes it from the dependency list so it is not automatically installed
+    as a prerequisite anymore. If you were relying on Qiskit to install
+    dateutil for you as a dependency you will now need to ensure you're manually
+    installing it (which is best practice for direct dependencies).
+## releasenotes/notes/2.1/no-layout-presets-87e0bcde698f002e.yaml :: upgrade_transpiler:
+  - |
+    :ref:`The built-in layout plugins <transpiler-preset-stage-layout>` for the present pass
+    managers will no longer contain their principal component (e.g. a :class:`.SabreLayout` instance
+    for :ref:`the "sabre" stage <transpiler-preset-stage-layout-sabre>`) if no coupling constraints
+    are provided.  Previously, the plugins would construct invalid instances of their layout passes,
+    under an assumption that separate logic would prevent the passes from executing and raising
+    exceptions.
+
+    This should have no meaningful effect on the use of the preset pass managers or the plugins,
+    since it was already never valid to call the passes in an invalid state .
+## releasenotes/notes/2.1/no-sympy-19687d5ca814042c.yaml :: upgrade:
+  - |
+    ``sympy`` is no longer a requirement for installing Qiskit. After the migration to
+    a Rust based symbolic engine for the :class:`.ParameterExpression` class the uses
+    of SymPy are isolated to some visualization utilities, the :class:`.TemplateOptimization`
+    transpiler pass, :meth:`.ParameterExpression.sympify` (which is explicitly for SymPy interoperability)
+    and :meth:`.SparsePauliOp.simplify` if using parameterized coefficients. This functionality is
+    not the most commonly used so SymPy is now treated as an optional dependency and those functions
+    will raise a :class:`.MissingOptionalLibrary` exception if they're used and SymPy is not
+    installed.
+## releasenotes/notes/2.1/observables-array-7d7544b3bb3fbaa3.yaml :: features:
+  - |
+    Incorporated the :class:`.SparseObservable` class with the :class:`.ObservablesArray` class.
+    * There is no change in behavior of existing methods of :class:`.ObservablesArray`, except for the method :meth:`~.ObservablesArray.coerce_observable`, whose return type is changed to `SparseObservable`.
+    * The new method :meth:`~.ObservablesArray.apply_layout` performs an `apply_layout` operation on each observable in the array.
+    * The new method :meth:`~.ObservablesArray.equivalent` returns `True` if two arrays store equivalent observables.
+    * The new methods :meth:`~.ObservablesArray.get_sparse_observable` and :meth:`~.ObservablesArray.sparse_observables_array` return information about the contents of the array.
+    * Estimator pubs can now be defined using :class:`SparseObservable` objects, in addition to the existing options of `str`, `Pauli`, `SparsePauliOp`, and `Mapping[Union[str, Pauli], float]`. However projective observables are not yet supported when executing circuits. Projective observables are `0, 1, +, -, r, l`. Currently only Pauli's are supported: `I, X, Y, Z`.
+## releasenotes/notes/2.1/parallel-box-render-6989fe0b46440508.yaml :: features_visualization:
+  - |
+    Box instructions whose vertical spans do not overlap are now rendered in the same vertical slice, when possible.
+## releasenotes/notes/2.1/parameter-expression-rs-6fddbb2556b7e1f7.yaml :: upgrade_circuits:
+  - |
+    Qiskit now uses its own, Rust-based symbolic expression library to implement
+    the internals of :class:`.ParameterExpression` and :class:`.Parameter`. As this is
+    a new implementation of the core symbolic math engine used for
+    :class:`.ParameterExpression` there might be minor differences in
+    the exact behavior of some functionality. It should always produce
+    equivalent results for the documented API. Please open an issue if there
+    are any problems with correctness found.
+## releasenotes/notes/2.1/parameter-expression-rs-6fddbb2556b7e1f7.yaml :: upgrade:
+  - |
+    The dependency on ``symengine`` which was used for building :class:`.ParameterExpression`
+    objects has been removed. It has been replaced by a internal symbolic engine and is no
+    longer required for core functionality in Qiskit. The only exception is that symengine
+    was embedded into QPY formats 10, 11, and 12 so it is still required if you are
+    deserializing those formats. The dependency on symengine for :func:`.qpy.load` was made
+    explicitly optional in 2.0.0, but if you were previously relying on symengine getting
+    installed by default for this functionality you will now need to manually install it
+    to load the payload.
+## releasenotes/notes/2.1/pauli-lindblad-map-a51b2b577c24aa95.yaml :: features:
+  - |
+    Introduces the :class:`.QubitSparsePauli`, :class:`.QubitSparsePauliList`, and
+    :class:`.PauliLindbladMap` classes. These classes represent, respectively, a single phase-less
+    Pauli operator, a list of phase-less Pauli operators, and a Pauli Lindblad map, all stored
+    in qubit-sparse format. 
+## releasenotes/notes/2.1/qiskit-unitary-synthesis-plugin-8ae54f82a65a09a3.yaml :: features_transpiler:
+  - |
+    Added a new unitary synthesis plugin :class:`.CliffordUnitarySynthesis` that
+    attempts to syntesize a given unitary gate by checking if it can be represented
+    by a Clifford, in which case it returns a circuit implementing this unitary and
+    consisting only of Clifford gates.
+    
+    The plugin is invoked by the :class:`.UnitarySynthesis` transpiler pass
+    when the parameter ``method`` is set to ``"clifford"``.
+
+    In addition, the parameter ``plugin_config`` of :class:`.UnitarySynthesis`
+    can be used to pass the following plugin-specific parameters:
+
+    * min_qubits: the minumum number of qubits to consider (the default value is 1).
+    * max_qubits: the maximum number of qubits to consider (the default value is 3).
+
+    For example::
+
+      import math
+
+      from qiskit.circuit import QuantumCircuit
+      from qiskit.circuit.library import UnitaryGate
+      from qiskit.quantum_info import Operator
+      from qiskit.transpiler.passes import UnitarySynthesis
+
+      # clifford unitary over 2 qubits
+      c2 = QuantumCircuit(2)
+      c2.h(0)
+      c2.rz(math.pi / 4, 1)
+      c2.rz(math.pi / 4, 1)
+      c2.sdg(1)
+      uc2 = UnitaryGate(Operator(c2).data)
+
+      # non-clifford unitary over 2 qubits
+      n2 = QuantumCircuit(2)
+      n2.h(0)
+      n2.rz(math.pi / 4, 1)
+      n2.sdg(1)
+      un2 = UnitaryGate(Operator(n2).data)
+
+      # quantum circuit with two unitary gates
+      qc = QuantumCircuit(3)
+      qc.append(uc2, [2, 1])
+      qc.append(un2, [0, 2])
+
+      transpiled = UnitarySynthesis(method="clifford")(qc)
+
+    Executing the code above resynthesized the first unitary gate into 
+    Clifford gates, while the second gate remains unchanged.
+
+    If we modify the example above as follows::
+
+      config = {"min_qubits": 3}
+      transpiled = UnitarySynthesis(method="clifford", plugin_config=config)(qc)
+
+    then both unitary gates remain unchanged.
+## releasenotes/notes/2.1/serialize-primitive-job-aa97d0bf8221ea99.yaml :: features_primitives:
+  - |
+    To make :class:`.PrimitiveJob` serializable, :class:`.DataBin` has been 
+    updated to be pickleable. As a result, :class:`.PrimitiveResult` is now also pickleable.
+## releasenotes/notes/2.1/sk-rust-cfd5b85115e7e858.yaml :: features_synthesis:
+  - |
+    The :class:`.SolovayKitaevDecomposition` class has additional arguments in the initializer,
+    which allows it to be directly constructed from a set of ``basis_gates`` and a ``depth``
+    for the basic approximations.
+  - |
+    Added :meth:`.SolovayKitaevDecomposition.save_basic_approximations` to save the set of
+    basic approximations the class uses into a binary format.  This change, in combination with
+    the new initializer arguments, allows to skip the explicit use of
+    :func:`.generate_basic_approximations` and only rely on :class:`.SolovayKitaevDecomposition`.
+## releasenotes/notes/2.1/sk-rust-cfd5b85115e7e858.yaml :: upgrade_synthesis:
+  - |
+    The serialization format in for basic approximations in the Solovay Kitaev algorithms has
+    been changed from ``.npy`` to another binary format, based on Rust's ``serde`` and ``bincode``.
+    All routines loading basic approximations (such as :func:`.generate_basic_approximations`,
+    :meth:`.SolovayKitaevDecomposition.load_basic_approximations` or the initializer of
+    :class:`.SolovayKitaev`) still support loading the legacy format.  Any new file, however, will
+    be stored in the new format.  If you relied on the old format, downgrade Qiskit to <2.2
+    and store the required files.
+  - |
+    The default values for :class:`.SolovayKitaev` (and related classes) have increased to
+    ``depth=12`` and ``reps=5``. This is due to the underlying implementation now being in Rust,
+    which allows us to increase the default precision, while still being significantly faster
+    than the previous Python version.
+## releasenotes/notes/2.1/stretch-duration-alignments-cd8395bcc8f6cdd0.yaml :: fixes:
+  - |
+    Circuits containing delays with stretches (see :meth:`.QuantumCircuit.add_stretch`) can now
+    successfully compile using the preset pass-managers (:func:`.transpile` and
+    :func:`.generate_preset_pass_manager`) when targetting a backend that has alignment constraints,
+    for example IBM Quantum Eagle devices like ``ibm_sherbrooke``.
+## releasenotes/notes/2.1/stretchy-boxes-f031618cf17b4c09.yaml :: features_circuits:
+  - |
+    The :attr:`.BoxOp.duration` field can now be an :class:`.expr.Expr` node with type
+    :class:`~.classical.types.Duration`, just like :attr:`.Delay.duration`.  This includes stretches.
+## releasenotes/notes/2.1/update-cs-csdg-in-equivalence-library-c1e70d3246f4aa6d.yaml :: features_synthesis:
+  - |
+    The standard equivalence library has additional equivalences for :class:`.CSGate` and :class:`.CSdgGate`.
+    When transpiling to the `["cx", "u"]` basis set, the :class:`.BasisTranslator` transpiler pass now uses
+    2  :class:`.CXGate` gates instead of 3 for :class:`.CSdgGate`, and in addition reduces the number of single-qubit
+    gates in both cases.
+## releasenotes/notes/2.1/vf2-fallback-98550f601432a37b.yaml :: fixes:
+  - |
+    The fallback error heuristic in :class:`.VF2Layout` and :class:`.VF2PostLayout`, used when there
+    were no reported error rates, could previously assign errors greater than one, and have
+    unpredictable effects on the resulting layout scores.
+## releasenotes/notes/2.1/xx-plus-yy-equivalence-0b1b9ef7bd888258.yaml :: features_circuits:
+  - |
+    Adds an equivalence between an :class:`~.circuit.library.XXPlusYYGate` and its decomposition into an :class:`~.circuit.library.RXXGate`
+    followed by an :class:`~.circuit.library.RYYGate` to the equivalence library.
+## releasenotes/notes/2.2/VanRentergem_modular_adder-957957b56b8e57fb.yaml :: features_synthesis:
+  - |
+    Added new synthesis algorithm for :class:`.ModularAdderGate` that requires no ancillary qubits
+    and has better CX count compared to :func:`.adder_qft_d00`:
+
+    * :func:`.adder_modular_v17`
+
+## releasenotes/notes/2.2/VanRentergem_modular_adder-957957b56b8e57fb.yaml :: features_transpiler:
+  - |
+    Added new high-level-synthesis plugin for synthesizing a :class:`.ModularAdderGate`:
+
+    * :class:`.ModularAdderSynthesisV17`, based on :func:`.adder_modular_v17`.
+
+    The :class:`.ModularAdderSynthesisDefault` has also been updated to follow the following sequence
+    of modular adder synthesizers: ``"ModularAdder.qft_d00"`` when the number of qubits is 
+    :math:`\leq 4`, ``"ModularAdder.modular_v17"`` in all other cases.
+
+## releasenotes/notes/2.2/VanRentergem_modular_adder-957957b56b8e57fb.yaml :: upgrade_circuits:
+  - |
+    The circuit definition of :class:`.ModularAdderGate` has been upgraded to use
+    :func:`.adder_modular_v17`. To obtain the old behaviour, use the definition of
+    :func:`.adder_qft_d00` instead.
+## releasenotes/notes/2.2/add-c-standalone-passes-207be980c30c3fe9.yaml :: features_c:
+  - |
+    Added new standalone transpiler pass functions to the C API. These functions take in a ``QkCircuit``
+    to run the pass on and are equivalent to calling an instantiated pass.
+
+      ==========================================  =============================================================================
+      Transpiler pass                             C API Counterpart
+      ==========================================  =============================================================================
+      :class:`.BasisTranslator`                   :cpp:func:`qk_transpiler_pass_standalone_basis_translator`
+      :class:`.CommutativeCancellation`           :cpp:func:`qk_transpiler_pass_standalone_commutative_cancellation`
+      :class:`.ConsolidateBlocks`                 :cpp:func:`qk_transpiler_pass_standalone_consolidate_blocks`
+      :class:`.ElidePermutations`                 :cpp:func:`qk_transpiler_pass_standalone_elide_permutations`
+      :class:`.CheckGateDirection`                :cpp:func:`qk_transpiler_pass_standalone_check_gate_direction`
+      :class:`.GateDirection`                     :cpp:func:`qk_transpiler_pass_standalone_gate_direction`
+      :class:`.InverseCancellation`               :cpp:func:`qk_transpiler_pass_standalone_inverse_cancellation`
+      :class:`.Optimize1qGatesDecomposition`      :cpp:func:`qk_transpiler_standalone_optimize_1q_sequences`
+      :class:`.RemoveDiagonalGatesBeforeMeasure`  :cpp:func:`qk_transpiler_pass_standalone_remove_diagonal_gates_before_measure`
+      :class:`.RemoveIdentityEquivalent`          :cpp:func:`qk_transpiler_pass_standalone_remove_identity_equivalent`
+      :class:`.SabreLayout`                       :cpp:func:`qk_transpiler_pass_standalone_sabre_layout`
+      :class:`.Split2QUnitaries`                  :cpp:func:`qk_transpiler_pass_standalone_split_2q_unitaries`
+      :class:`.UnitarySynthesis`                  :cpp:func:`qk_transpiler_pass_standalone_unitary_synthesis`
+      :class:`.VF2Layout`                         :cpp:func:`qk_transpiler_pass_standalone_vf2_layout`
+      ==========================================  =============================================================================
+## releasenotes/notes/2.2/add-defcals-openqasm3-7b3542297a0ff487.yaml :: features_qasm:
+  - |
+    Added partial support for ``defcal`` symbols in the OpenQASM3 exporter. This enables downstream packages to export custom instructions 
+    that operate on both quantum and classical bits using :meth:`qiskit.qasm3.dumps`. 
+    Users can now define custom instructions (e.g., a ``CustomMeasure`` that acts on a qubit and returns a classical bit) and specify their behavior using 
+    :class:`.DefcalInstruction`. These defcals are passed to the exporter via the ``implicit_defcals`` argument in :meth:`qiskit.qasm3.dumps`.
+
+    For example::
+
+      from qiskit.circuit import Instruction, QuantumCircuit
+      from qiskit.qasm3 import dumps
+      from qiskit.qasm3.exporter import DefcalInstruction, types
+
+      custom_measure = Instruction("measure_2", 1, 1, [])
+      qc = QuantumCircuit(1, 1)
+      qc.h(0)
+      qc.append(custom_measure, [0], [0])
+      qc.measure(0, 0)
+
+      defcals = {
+          "measure_2": DefcalInstruction("measure_2", 0, 1, types.Bool()),
+      }
+
+      out_qasm = dumps(qc, implicit_defcals=defcals)
+      print(out_qasm)
+
+    Would output the following valid OpenQASM3 string::
+
+      OPENQASM 3.0;
+      bit[1] c;
+      qubit[1] q;
+      h q[0];
+      c[0] = measure_2 q[0];
+      c[0] = measure q[0];
+
+    This approach assumes that the grammar definition for the defcal is provided externally (e.g., in a header file), 
+    although such a file is not strictly required for the exporter to function.
+
+
+## releasenotes/notes/2.2/add-litinski-transformation-ec42e98cc378613f.yaml :: features_transpiler:
+  - |
+    Added a new transpiler pass :class:`.LitinskiTransformation`
+    that implements the transform described in `arXiv:1808.02892 <https://arxiv.org/abs/1808.02892>`__.
+
+    The input to the pass is a circuit with Clifford and single-qubit RZ-rotation gates, and the output
+    is a circuit with multi-qubit Pauli rotations (implemented as :class:`.PauliEvolutionGate` gates)
+    followed by Clifford gates. The pass raises a :class:`~qiskit.transpiler.exceptions.TranspilerError`
+    exception if the circuit contains non-supported gates.
+
+    The pass supports all of the Clifford gates in the list returned by :func:`.get_clifford_gate_names`,
+    namely
+    ``["id", "x", "y", "z", "h", "s", "sdg", "sx", "sxdg", "cx", "cz", "cy", "swap", "iswap", "ecr", "dcx"]``.
+    The list of supported RZ-rotations is ``["t", "tdg", "rz"]`` (we automatically convert T and Tdg gates
+    to RZ-rotations).
+
+    In addition, the :class:`.LitinskiTransformation` constructor accepts an argument ``fix_clifford``.
+    When ``False`` (non-default), the returned circuit contains only :class:`.PauliEvolutionGate` gates,
+    with the final Clifford gates omitted. Note that in this case the operators of the original and
+    synthesized circuits will generally not be equivalent.
+
+    For example::
+
+      from qiskit.circuit import QuantumCircuit
+      from qiskit.transpiler.passes import LitinskiTransformation
+      from qiskit.quantum_info import Operator
+
+      # The following quantum circuit consists of 5 Clifford gates
+      # and two single-qubits RZ-rotation gates (note that Tdg is
+      # an RZ-rotation).
+      qc = QuantumCircuit(2)
+      qc.cx(0, 1)
+      qc.rz(0.1, 0)
+      qc.cz(0, 1)
+      qc.tdg(1)
+      qc.h(1)
+      qc.s(1)
+      qc.cz(1, 0)
+
+      # The transformed circuit consists of two PauliEvolution gates
+      # and the same Clifford gates as in the original circuit.
+      qct = LitinskiTransformation()(qc)
+
+      # The circuits before and after the transformation are equivalent
+      assert Operator(qc) == Operator(qct)
+## releasenotes/notes/2.2/add-measure_arrows-option-to-drawers-4d30c3fabdc772c3.yaml :: features_visualization:
+  - |
+    A new option, ``measure_arrows``, has been added to the ``mpl`` and ``text`` 
+    backends for the circuit drawer :func:`qiskit.visualization.circuit_drawer` and
+    :meth:`qiskit.circuit.QuantumCircuit.draw`. When this option is set to ``True``,
+    the drawer will draw an arrow from the ``measure`` box to the classical bits
+    below. This was the previous behavior in the drawers. If it is set to ``False``,
+    no arrows will be drawn and instead the classical register and bit being used
+    by the ``measure`` will be indicated inside the ``measure`` box. This allows
+    ``measure`` boxes to be stacked within a vertical layer.
+
+    If no option is set, the default is ``True``. The user can change the default
+    in the user config file, by default in the ``~/.qiskit`` directory, in the
+    file ``settings.conf``. Under the ``[Default]`` heading, a user can enter
+    ``circuit_measure_arrows = False`` to change the default.
+## releasenotes/notes/2.2/add-new-mcx-noaux-method-6f38c3cd3708df3c.yaml :: features_synthesis:
+  - |
+    Added a new synthesis algorithm, :func:`.synth_mcx_noaux_hp24`, for :class:`.MCXGate`
+    that does not require any auxiliary qubits. This method produces a linear, rather
+    than a quadratic number of CX gates, compared to the existing :func:`.synth_mcx_noaux_v24`
+    algorithm. In particular, the new method is better when the number of control qubits
+    is greater than five. The algorithm is based on the paper "Compiling Conditional Quantum
+    Gates without Using Helper Qubits" by Huang and Palsberg
+    (https://dl.acm.org/doi/10.1145/3656436).
+## releasenotes/notes/2.2/add-new-mcx-noaux-method-6f38c3cd3708df3c.yaml :: features_transpiler:
+  - |
+    Added a new high-level synthesis plugin :class:`.MCXSynthesisNoAuxHP24` for
+    :class:`.MCXGate` objects. Furthermore, the default synthesis plugin
+    :class:`.MCXSynthesisDefault` for :class:`.MCXGate` objects was updated to
+    always choose the best synthesis method depending on the available number of
+    auxiliary qubits.
+## releasenotes/notes/2.2/add-num_qubits-qasm3-loads-b7a6e30147e18f52.yaml :: features_qasm:
+  - |
+    The functions :func:`.qasm3.loads` and :func:`.qasm3.load` now have an extra argument
+    called ``num_qubits``. If provided, the functions will return circuits that will
+    have qubits equal to ``num_qubits``. If not provided, the returned circuit will
+    have qubits equal to the maximum index seen in the serialized circuit. Refer to
+    `#14435 <https://github.com/Qiskit/qiskit/issues/14435>`__ for more details
+## releasenotes/notes/2.2/add-pauli-lindblad-map-drop-qubits-0f8b5338e6d88ecd.yaml :: features_quantum_info:
+  - |
+    Added the :meth:`.PauliLindbladMap.drop_qubits` and :meth:`.PauliLindbladMap.keep_qubits`
+    methods to trace subsystems out of Pauli Lindblad maps.
+## releasenotes/notes/2.2/add-sparse-pauli-conversion-methods-0eee4738fd1ad5f0.yaml :: features_quantum_info:
+  - |
+    Added methods :meth:`.QubitSparsePauli.to_pauli` and
+    :meth:`.QubitSparsePauliList.to_pauli_list`, which convert the sparse objects
+    into the corresponding dense versions, :class:`~.quantum_info.Pauli` and :class:`.PauliList`, respectively.
+## releasenotes/notes/2.2/add-wrap-instructions-32335ea783203be9.yaml :: features_transpiler:
+  - |
+    Added support for a :class:`.Target` to specify angle bounds on instructions. Prior to this
+    release a :class:`.Target` could specify that an operation that took a parameter either would
+    allow any valid value or a specific value. For example, if ``RZGate(Parameter("theta"))`` were
+    added to the target that would indicate an :class:`.RZGate` with any value for theta were
+    allowed. While if ``RZGate(math.pi)`` were added to the target that would indicate
+    :class:`.RZGate` that only :math:`\pi` is the only allowed value on the target. This new feature
+    enables restricting the allowed angles to be any ``float`` value between a
+    an inclusive bound. For example, you can add ``RZGate(math.pi)`` to a :class:`.Target` and restrict
+    the angle value between the values 0 and :math:`2\pi`.
+
+    There are several methods available for working with the angle bounds on the target. The first is
+    :meth:`.Target.add_instruction` which has a new ``angle_bounds`` keyword argument that is used to
+    add an angle bound to an instruction in the :class:`.Target`. To work with angle bounds you will also
+    want to register a callback function to the global ``WRAP_ANGLE_REGISTRY`` registry that will tell the
+    transpiler and :class:`.WrapAngles` pass how to adjust gates for angle bounds. The callback function
+    will take a list of  arbitrary ``float`` values representing the gate angles from the circuit, as well
+    as the qubit indices in the circuit the gate was operating on and it will return a :class:`.DAGCircuit`
+    that represents an equivalent circuit for the gate with that angle but respecting the angle bounds and
+    other :class:`.Target` constraints. For example::
+
+        import math
+
+        from qiskit.dagcircuit import DAGCircuit
+        from qiskit.transpiler import target
+        from qiskit.transpiler.passes.utils.wrap_angles import WRAP_ANGLE_REGISTRY
+
+        target = Target(num_qubits=1)
+        target.add_instruction(RZGate(Parameter("theta")), angle_bounds=[(-math.pi, math.pi)])
+
+        def callback(angles: List[float], qubits: List[int]) -> DAGCircuit:
+            """Callback function to wrap RZ gate angles
+
+            Args:
+                angles: The list of floating point parameter values for the instance of RZGate in
+                    the circuit
+                qubits: The physical qubit indices that this gate is operating on
+
+            Returns:
+                The DAGCircuit of the equivalent circuit"""
+
+            angle = angles[0]
+            dag = DAGCircuit()
+            dag.add_qubits([Qubit()])
+            if angle > 0:
+                divisor = math.pi
+            else:
+                divisor = -math.pi
+            gate_counts = int(angles[0] // divisor)
+            rem = angles[0] % divisor
+            for _ in range(gate_counts):
+                dag.apply_operation_back(RZGate(math.pi), [dag.qubits[0]], check=True)
+            dag.apply_operation_back(rem, [dag.qubits[0]], check=True)
+
+        WRAP_ANGLE_REGISTRY.add_wrapper("rz", callback)
+
+    :meth:`.Target.has_angle_bounds` can be used to check whether there are
+    any angle bounds set in the target, and :meth:`.Target.gate_has_angle_bounds`.
+
+    If you want to apply the angle bounds from a target to any gates in a circuit the
+    :class:`.WrapAngles` transpiler pass should be used to do this.
+  - |
+    Added a new kwarg ``check_angle_bounds`` to the :meth:`.Target.instruction_supported` method.
+    When set to ``True`` (the default) the method will check if the specified ``parameters``
+    also conforms to any angle bounds that may exist for the instruction being queried.
+  - |
+    Added a new transpiler pass :class:`.WrapAngles` which is used to apply
+    angle constraints on gates in the :class:`.Target`. If a :class:`.Target` has defined
+    angle bounds this pass will analyze all the parameters for the gates in the circuit and
+    check that against the bounds specified in the target. For example, if a target contains a custom
+    gate that has angle bounds the pass will decompose that gate into a gate which conforms
+    to the bounds:
+
+    .. plot::
+       :include-source:
+
+       from qiskit.circuit import Gate, Parameter, QuantumCircuit, Qubit
+       from qiskit.dagcircuit import DAGCircuit
+       from qiskit.transpiler import Target, WrapAngleRegistry
+       from qiskit.transpiler.passes import WrapAngles
+
+       class MyCustomGate(Gate):
+
+           def __init__(self, angle):
+               super().__init__("my_custom", 1, [angle])
+
+       param = Parameter("a")
+       circuit = QuantumCircuit(1)
+       circuit.append(MyCustomGate(6.0), [0])
+       target = Target(num_qubits=1)
+       target.add_instruction(MyCustomGate(param), angle_bounds=[(0, 0.5)])
+
+       def callback(angles, _qubits):
+           angle = angles[0]
+           if angle > 0:
+               number_of_gates = angle / 0.5
+           else:
+               number_of_gates = (6.28 - angle) / 0.5
+           dag = DAGCircuit()
+           dag.add_qubits([Qubit()])
+           for _ in range(int(number_of_gates)):
+               dag.apply_operation_back(MyCustomGate(0.5), [dag.qubits[0]])
+           return dag
+
+       registry = WrapAngleRegistry()
+       registry.add_wrapper("my_custom", callback)
+       wrap_pass = WrapAngles(target, registry)
+       res = wrap_pass(circuit)
+       res.draw('mpl')
+## releasenotes/notes/2.2/apply-empty-layout-711f2d1359f329e1.yaml :: fixes:
+  - |
+    :class:`.ApplyLayout` will now correctly handle the case of applying a zero-qubit :class:`.Layout`.
+    Previously, it would claim that no layout had been set, even if the ``"layout"`` field of the
+    :class:`.PropertySet` was equal to ``Layout()``.
+## releasenotes/notes/2.2/bump-msrv-185-42b9306217cb816a.yaml :: upgrade:
+  - |
+    The minimum support Rust version for building Qiskit from source (including
+    building the C API in standalone mode) has been increased from Rust 1.79 to
+    Rust 1.85. This change was necessary to enable using a newer version of the
+    Rust linear algebra library `faer <https://crates.io/crates/faer>`__ that is
+    used inside Qiskit. There were issues identified when running Qiskit on
+    Windows with the previous version of faer. These were fixed in the newer
+    release, however a newer version of the Rust compiler is required to build
+    the newer version of faer.
+## releasenotes/notes/2.2/c-api-ops-count-bug-f633d349de315e89.yaml :: fixes:
+  - |
+    Fixed memory leakage issues during the creation of
+    a :cpp:struct:`QkOpCounts` instance and during any calls to
+    :cpp:func:`qk_opcounts_clear` whenever an empty instance is passed.
+## releasenotes/notes/2.2/c-api-version-support-55b018bf9552db1f.yaml :: features_c:
+  - |
+    Added support for querying the Qiskit version via the C API using the following definitions:
+
+    * ``QISKIT_VERSION``: The version as human readable ``char*`` (e.g. ``"2.2.0"``).
+    * ``QISKIT_VERSION_HEX``: The version as HEX.
+    * ``QISKIT_VERSION_MAJOR``: The major version number.
+    * ``QISKIT_VERSION_MINOR``: The minor version number.
+    * ``QISKIT_VERSION_PATCH``: The patch version number.
+    * ``QISKIT_RELEASE_LEVEL``: The release level, e.g. ``0xF`` for final or ``0xC`` for release candidates.
+    * ``QISKIT_RELEASE_SERIAL``: The release serial, e.g. ``1`` for the first release candidate.
+    * ``QISKIT_GET_VERSION_HEX``: A macro returning the version a HEX, given major, minor, patch,
+      level, and serial.
+
+    For example, to check if the current version is at least 2.2.0, you can use:
+
+    .. code-block:: c
+
+        if (QISKIT_VERSION_HEX >= QISKIT_GET_VERSION_HEX(2, 2, 0, 0xF, 0)) {
+            // Code for version 2.2.0 (final) or later
+        }
+## releasenotes/notes/2.2/c-api-version-support-55b018bf9552db1f.yaml :: deprecations_c:
+  - |
+    Deprecated the macro ``QISKIT_VERSION_NUMERIC`` in favor of the direct replacement
+    ``QISKIT_GET_VERSION_HEX``. This macro can be used to generate a hexanumeric version format
+    from decimal version numbers.
+## releasenotes/notes/2.2/cbindgen-usize-to-size_t-544294518fdfcbb0.yaml :: upgrade_c:
+  - |
+    Most usage of `uintptr_t`` has been changed to ``size_t``. Specifically the following usages have been changed:
+
+      * :cpp:member:`QkOpCount::count`
+      * :cpp:member:`QkOpCounts::len`
+      * :cpp:member:`QkObsTerm::len`
+      * The return type of :cpp:func:`qk_circuit_num_instructions`.
+      * The ``index`` argument in :cpp:func:`qk_circuit_get_instruction`.
+      * The ``boundaries`` argument in :cpp:func:`qk_obs_new`.
+      * The return types of :cpp:func:`qk_obs_num_terms`, :cpp:func:`qk_obs_len`, and :cpp:func:`qk_obs_boundaries`.
+      * The return type of :cpp:func:`qk_target_entry_num_properties`, and :cpp:func:`qk_target_num_instructions`.
+
+    This change was necessary because the tool used to generate the C header files from Qiskit's rust code,
+    `cbindgen <https://github.com/mozilla/cbindgen?tab=readme-ov-file>`__ was using ``uintptr_t`` by default in places
+    where ``size_t`` more accurately aligned with the type usage in Rust. This change was made to make it more clear
+    how the values in the C API are intended to be used.
+## releasenotes/notes/2.2/dag-deepcopy-db6e6823b0f5fb56.yaml :: features_transpiler:
+  - |
+    :class:`.DAGCircuit` now has a manual implementation of :meth:`~object.__deepcopy__`.  This is
+    orders of magnitude faster than the previous implicit implementation from the pickle protocol,
+    especially for large circuits. This also directly benefits compilation performance when running
+    :func:`.transpile` or running the preset pass managers returned by
+    :func:`.generate_preset_pass_manager` at ``optimization_level=3`` as optimization level 3
+    internally deep copies the :class:`.DAGCircuit` for each iteration of the optimization loop
+    in the ``optimization`` stage.
+## releasenotes/notes/2.2/dag-make-physical-83c9ee2728528224.yaml :: features_circuits:
+  - |
+    A new method, :meth:`.QuantumCircuit.ensure_physical`, is provided to ensure that a circuit is
+    defined over physical qubits, with the qubit indices referring to physical qubits.  See the
+    :ref:`new discussion on abstract- and physical-circuit representations in the documentation
+    <circuit-abstract-physical>` for more detail on the metadata concepts.  The concepts of
+    "abstract" and "physical" circuits are not at all new to Qiskit, just the explicit
+    documentation.
+## releasenotes/notes/2.2/dag-make-physical-83c9ee2728528224.yaml :: features_transpiler:
+  - |
+    A new method, :meth:`.DAGCircuit.make_physical`, is provided, which efficiently replaces the
+    qubits in the :class:`.DAGCircuit` with the canonical physical-qubit register, potentially
+    including expansion.  A similar method, :meth:`.QuantumCircuit.ensure_physical` is also
+    available.
+## releasenotes/notes/2.2/dag-structural-equality-2618b4a2cb6486f1.yaml :: features_transpiler:
+  - |
+    A new method, :meth:`.DAGCircuit.structurally_equal`, can be used to if two :class:`.DAGCircuit`
+    instances have been created and modified in the exact same order.  This is a much stronger test
+    than the standard semantic equivalence check of the ``==`` overload, and can be used by
+    transpiler-pass authors to verify that their modification orders are deterministic.
+## releasenotes/notes/2.2/default-transpile-properties-610c0f16ec967f34.yaml :: features_transpiler:
+  - |
+    Custom subclasses of :class:`.BasePassManager` can now modify their
+    ``property_set`` attribute during their ``_passmanager_frontend()``
+    method, to seed initial properties.  This provides symmetry, as it was previously only possible
+    to read the final properties during ``_passmanager_backend()``.
+## releasenotes/notes/2.2/default-transpile-properties-610c0f16ec967f34.yaml :: upgrade_transpiler:
+  - |
+    The circuit :class:`.PassManager` now always sets the properties ``original_circuit_indices``
+    and ``num_input_qubits`` before execution starts on individual passes.  These are properties of
+    the input circuit, which it was previously up to individual passes to set, often as a side
+    effect of their primary purpose.
+## releasenotes/notes/2.2/deprecate-circuit-libraries-d39877bc0e962f05.yaml :: deprecations_circuits:
+  - |
+    The following classes in the circuit library are deprecated as of Qiskit 2.2
+    and will be removed in Qiskit 3.0. They have been replaced with modern gate equivalents.
+
+      * :class:`.ExactReciprocal` ``-->`` :class:`.ExactReciprocalGate`
+      * :class:`.LinearAmplitudeFunction` ``-->`` :class:`.LinearAmplitudeFunctionGate`
+      * :class:`.PhaseOracle` ``-->`` :class:`.PhaseOracleGate`
+      * :class:`.PiecewisePolynomialPauliRotations` ``-->`` :class:`.PiecewisePolynomialPauliRotationsGate`
+      * :class:`.QuantumVolume` ``-->`` :func:`.quantum_volume`
+## releasenotes/notes/2.2/duration-ps-b6caf2f96e533f2a.yaml :: features_circuits:
+  - |
+    The :class:`~.circuit.Duration` class has gained a new ``ps`` variant, which can be
+    used to represent a duration in picoseconds.
+## releasenotes/notes/2.2/evogate-error-on-bad-list-b0b2c64f541f9dbd.yaml :: fixes:
+  - |
+    Previously one could define an invalid :class:`.PauliEvolutionGate`
+    from a list of operators, where the operators were not all defined on
+    the same number of qubits. This is now fixed, and we now raise an error
+    when the gate is defined::
+
+      from qiskit.quantum_info import Pauli, SparsePauliOp
+      from qiskit.circuit.library import PauliEvolutionGate
+
+      pauli = Pauli("XYZ")  # 3 qubits
+      op = SparsePauliOp(["XYIZ"], [1])  # 4 qubits
+      evo = PauliEvolutionGate([pauli, op], time=1)
+## releasenotes/notes/2.2/fix-1q-non-determinism-vf2-75490119547bf656.yaml :: fixes:
+  - |
+    Fixed an issue in the :class:`.VF2Layout` transpiler pass where even with
+    a fixed seed set the output from the pass was potentially non-deterministic;
+    specifically if the input circuit had any active qubits that only contained
+    single qubit operations.
+    Fixed `#14729 <https://github.com/Qiskit/qiskit/issues/14729>`__
+## releasenotes/notes/2.2/fix-callback-multi-circuits-f8444aef40c7bd89.yaml :: fixes:
+  - |
+    Fixed a bug in :meth:`.PassManager.run` where the ``callback`` function was not
+    invoked when running with multiple circuits. The callback is now correctly
+    triggered for each pass on each circuit, including in parallel execution.
+## releasenotes/notes/2.2/fix-cic-e53e6a3eb78b72bf.yaml :: fixes:
+  - |
+    Fixed several problems in the :class:`.CommutativeInverseCancellation`
+    transpiler pass. The pass now works correctly on circuits containing
+    :class:`.Clifford` operations, control-flow operations, and non-invertible
+    operations such as :class:`.Initialize`.
+
+    In addition, the pass now always performs a syntactic (non-matrix-based) check
+    first, when identifying inverse gate pairs. If the gates are not syntactically
+    equal, the argument ``matrix_based`` is set to ``True``, and the operation
+    does not act on more than ``max_qubits`` qubits, then a matrix-based check
+    is also performed. This slightly improves the reduction potential of the pass.
+
+    Fixed `#14407 <https://github.com/Qiskit/qiskit-terra/issues/14407>`__, 
+    `#14635 <https://github.com/Qiskit/qiskit-terra/issues/14635>`__,
+    and `#14645 <https://github.com/Qiskit/qiskit-terra/issues/14645>`__.
+## releasenotes/notes/2.2/fix-commcanc-phase-f68fbb428363f081.yaml :: fixes:
+  - |
+    Fixed several issues in the :class:`.CommutativeCancellation` transpiler pass (and thereby in
+    :func:`.transpile`), where the global phase of the circuit was not updated correctly.
+    In particular, merging an X-gate and an RX-gate introduced a phase mismatch,
+    while removing a Pauli rotation gate with angle of the form
+    :math:`(2 + 4k)\pi`, :math:`k \in \mathbb Z` incorrectly produced a phase shift of :math:`-1`.
+## releasenotes/notes/2.2/fix-commutation-checking-with-not-all-one-states-45fdd8a779ae4277.yaml :: fixes:
+  - |
+    Fixed a problem in :class:`~.CommutationChecker`, where standard controlled gates
+    were not handled correctly if they were controlled on something other than
+    the all-ones state.
+    Fixed `#14974 <https://github.com/Qiskit/qiskit/issues/14974>`__
+## releasenotes/notes/2.2/fix-commutation-nondeterminism-51b545db6f2f1e18.yaml :: fixes:
+  - |
+    Fixed a non-determinism in :class:`.CommutativeCancellation`.  This did not affect the order
+    returned by :meth:`.DAGCircuit.topological_nodes` or :meth:`~.DAGCircuit.topological_op_nodes`,
+    which typically should be used when node-order determinism is important, due to their built-in
+    canonical sorting function.  However, if inspecting the nodes by arbitrary order
+    (:meth:`.DAGCircuit.op_nodes`) or the edge structure (:meth:`.DAGCircuit.edges`), the iteration
+    order would be non-deterministic after a call to :class:`.CommutativeCancellation`.
+## releasenotes/notes/2.2/fix-controlled-mcx-gates-6972270a555fe418.yaml :: upgrade_circuits:
+  - |
+    The methods :meth:`.XGate.control`, :meth:`.CXGate.control`, :meth:`.CCXGate.control`,
+    :meth:`.C3XGate.control`, :meth:`.C4XGate.control`, and  :meth:`.MCXGate.control` no
+    longer return an :class:`.AnnotatedOperation` when the argument ``annotated`` is set to
+    ``True``, and instead return the same explicit :class:`.MCXGate` that one would get when 
+    ``annotated`` is ``False``. This is consistent with how the argument ``annotated`` is
+    used across the standard circuit library, where we generally avoid introducing an
+    :class:`.AnnotatedOperation` when a native gate class is already available. In practice,
+    this leads to more efficient decompositions of control-annotated gates in the MCX family.
+## releasenotes/notes/2.2/fix-controlled-mcx-gates-6972270a555fe418.yaml :: fixes:
+  - |
+    Fixed a bug in :meth:`.MCXGate.control`, where adding more controls to an
+    open-controlled :class:`.MCXGate` did not take the ``ctrl_state`` of the
+    controlled MCX gate into account, thus leading to an incorrect ``ctrl_state``
+    of the extended MCX gate. Note that the explicit MCX classes 
+    :class:`.CXGate`, :class:`.CCXGate`, :class:`.C3XGate`, and :class:`.C4XGate`
+    were already handled correctly.
+## releasenotes/notes/2.2/fix-deprecation-warning-e512acab95844e36.yaml :: fixes:
+  - |
+    Fixed the deprecation warning for Python 3.9 so that it correctly is identified
+    as being caused by user code when importing Qiskit. Previously, it would not
+    be identified as being caused by user code and this meant that Python's default
+    warning filters would not display the warning to the user.
+## releasenotes/notes/2.2/fix-dimacs-load-c48f4d08062ade74.yaml :: fixes:
+  - |
+    Fixed a bug in :class:`.PhaseOracle`, :class:`.PhaseOracleGate` and :class:`.BitFlipOracleGate`
+    where trying to load from dimacs file raised a ``TypeError``.
+## releasenotes/notes/2.2/fix-elide-permutation-gates-e4d2a718e1d50afa.yaml :: fixes:
+  - |
+    Fixed a bug in the :class:`.ElidePermutations` transpiler pass, where
+    the qubit mapping was not updated correctly in the presence of
+    :class:`.PermutationGate`\s, leading to incorrect circuits and
+    updates to the pass manager's property set.
+## releasenotes/notes/2.2/fix-final-layout-8b027fb01e831ef9.yaml :: fixes:
+  - |
+    Built-in transpiler passes that set the ``final_layout`` property will now correctly handle
+    updating this field if it was already set.  This can be observed as the method
+    :attr:`.TranspileLayout.routing_permutation` now returning a correct permutation after running
+    more than one pass that sets ``final_layout``.
+
+    This did not affect any normal calls to :func:`.transpile` or :func:`.generate_preset_pass_manager`
+    using Qiskit's built-in plugins; no pipeline constructed in this form would attempt to set
+    ``final_layout`` more than once.
+## releasenotes/notes/2.2/fix-hls-clbits-6ddf1f8d1542eed2.yaml :: fixes:
+  - |
+    Fixed a bug in the :class:`.HighLevelSynthesis` pass where, if the circuit contained high level objects
+    with classical registers, these would get mapped to the relative index in the object instead of the
+    corresponding index in the outer circuit. The classical registers are now correctly mapped to the outer 
+    circuit index.
+## releasenotes/notes/2.2/fix-instruction-supported-qargs-3e7b03210fa23a65.yaml :: fixes:
+  - |
+    Fixed a bug in :meth:`.Target.instruction_supported` where the check of instruction's qubit order
+    was skipped when the method was called with ``operation_name`` and ``parameters`` arguments
+    that matched an existing instruction.
+## releasenotes/notes/2.2/fix-max-trials-vf2-1af00e09dd25a9a7.yaml :: fixes:
+  - |
+    Fixed the behavior of the ``max_trials`` argument for :class:`.VF2Layout`
+    when set to ``None`` or a negative number. The pass was documented as
+    limiting the search to being based on the size of the circuit or target
+    if the option was set to ``None`` and as accepting negative values to
+    specify an unbounded search. However in the 2.1.0 this behavior was
+    incorrectly changed so that ``None`` ran an unbounded search and trying
+    to use a negative number would raise an error. These oversights have
+    been corrected so that the pass behaves as documented and is consistent
+    with previous releases.
+## releasenotes/notes/2.2/fix-mcx-kg-plugins-e5bfd7e8114d8e52.yaml :: fixes:
+  - |
+    Fixed a problem in high-level synthesis plugins :class:`.MCXSynthesis1DirtyKG24`
+    and :class:`.MCXSynthesis2DirtyKG24` for :class:`.MCXGate`, where the plugins
+    did not consider available clean auxiliary qubits as available dirty auxiliary
+    qubits. In particular, the plugin :class:`.MCXSynthesis2DirtyKG24` did not apply
+    when one clean and one dirty auxiliary qubits were available.
+## releasenotes/notes/2.2/fix-paulievo-matrix-5fdcad75c8f568ec.yaml :: fixes:
+  - |
+    The :meth:`.PauliEvolutionGate.to_matrix` method now returns the exact matrix
+    exponential :math:`\exp(-it H)`, where :math:`H` is the ``operator`` and :math:`t`
+    the ``time`` passed to the gate. This fixes an unexpected behavior, since the
+    :class:`.PauliEvolutionGate` is documented to represent the *exact* time evolution,
+    but previously the matrix was dependent on how the compiler approximates the
+    time evolution. The ``to_matrix`` method is now consistent with the documentation.
+## releasenotes/notes/2.2/fix-performance-of-large-expression-351afeb1a7ebf4d6.yaml :: fixes:
+  - |
+    Fixed a performance regression when incrementally building :class:`.ParameterExpression`
+    from combining a large number of sub-expressions.
+    Fixed `#14653 <https://github.com/Qiskit/qiskit/issues/14653>`__
+## releasenotes/notes/2.2/fix-ps-delay-convert-qasm-d9616204f73281ca.yaml :: fixes:
+  - |
+    Fixed a correctness bug when exporting circuits with delay instructions
+    using 'ps' units to QASM3.
+## releasenotes/notes/2.2/fix-qft-draw-47d95d1bb620005a.yaml :: fixes:
+  - |
+    Fixed an edge case in the display of the :class:`.QFT` circuit.
+    Previously, when :meth:`.QFT.inverse` was called and then the attributes of the QFT circuit
+    were modified, the QFT was displayed as ``"IQFT_dg"``. This was incorrect, and now
+    it correctly shows ``"IQFT"``.
+    Fixed `#14758 <https://github.com/Qiskit/qiskit/issues/14758>`__.
+## releasenotes/notes/2.2/fix-rustiq-on-sparse-observable-5aac72f014ac2b6d.yaml :: fixes:
+  - |
+    Fixed a bug in the :class:`.PauliEvolutionSynthesisRustiq` plugin that produced
+    incorrect circuits in the case that the operator of a :class:`.PauliEvolutionGate` 
+    contains objects of type :class:`.SparseObservable`.
+
+    For example::
+
+      from qiskit.circuit.library import PauliEvolutionGate
+      from qiskit.quantum_info import SparseObservable, Operator
+      from qiskit.transpiler.passes.synthesis.hls_plugins import PauliEvolutionSynthesisRustiq
+
+      obs = SparseObservable.from_sparse_list([("1+XY", (0, 1, 2, 3), 1.5)], num_qubits=4)
+      evo = PauliEvolutionGate(obs, 1)
+      qct = PauliEvolutionSynthesisRustiq().run(evo)
+      assert Operator(qct) == Operator(evo)
+## releasenotes/notes/2.2/fix-timing-constraints-03f3ed4e2c7704cd.yaml :: fixes:
+  - |
+    Fixed an issue with the :func:`.generate_preset_pass_manager` function
+    where it would incorrectly ignore the timing constraints data contained
+    in a :class:`.Target` object provided when the ``backend`` argument was
+    not set.
+    Fixed `#14329 <https://github.com/Qiskit/qiskit/issues/14329>`__
+## releasenotes/notes/2.2/improve-hls-plugins-for-clifford-t-96677c199ee88989.yaml :: features_transpiler:
+  - |
+    Added a new class :class:`.OptimizationMetric` which specifies the optimization
+    criterion in the :class:`.HighLevelSynthesis` pass. Currently the two supported
+    metrics are:
+
+    * ``COUNT_2Q``: optimizes the number of two-qubit gates.
+    * ``COUNT_T``: optimizes the number of T-gates, when transpiling into a Clifford+T
+      basis set.
+
+    The transpiler automatically selects the target metric based on the basis gate set,
+    e.g. it will use ``COUNT_T`` if a Clifford+T basis set is detected. However, this
+    class can not be currently set manually when running :func:`.transpile` or running
+    a preset pass manager generated by :func:`.generate_preset_pass_manager`.
+  - |
+    Added a new argument ``optimization_metric`` to the constructor for
+    :class:`.HighLevelSynthesis` transpiler pass which takes an :class:`.OptimizationMetric`
+    object. When set to ``COUNT_T``, the pass chooses decompositions that are more suitable
+    for the Clifford+T gate set.
+  - |
+    The default high-level synthesis plugins for :class:`.ModularAdderGate` and
+    :class:`.MultiplierGate` produce better T-counts when transpiling into Clifford+T
+    basis set.
+  - |
+    The default high-level synthesis plugin for :class:`.MCXGate` produces
+    better T-counts when transpiling into Clifford+T basis set, provided at least
+    1 ancilla qubit is available.
+## releasenotes/notes/2.2/improve-paulievo-power-control-ff73d1ab0d213493.yaml :: features_circuits:
+  - |
+    Improved :meth:`.PauliEvolutionGate.control`, :meth:`.PauliEvolutionGate.power` and 
+    :meth:`.PauliEvolutionGate.inverse` to return more efficient representations in terms of 
+    a :class:`.PauliEvolutionGate`. For computing the controlled and exponentiated versions of the 
+    evolution gate this change leads to significantly shallower circuits and lower
+    gate counts compared to the previously used generic mechanisms. The inverse decomposition
+    does not change but is now generated more efficiently and allows for better compiler 
+    optimizations.
+## releasenotes/notes/2.2/improve-qsd-zxz-block-decomposition-73a1a9e155ccc809.yaml :: features_synthesis:
+  - |
+    Improved the :func:`.qs_decomposition` function which was originally based on
+    Shende et. al. (https://arxiv.org/abs/quant-ph/0406176).
+    The new synthesis method is based on Krol and Al-Ars (https://arxiv.org/abs/2403.13692),
+    and reduce the total number of :class:`.CXGate`\ s of a general n-qubit unitary by
+    :math:`\frac{4^{n − 2} − 1}{3}` :class:`.CXGate`\ s.
+    With the improved decomposition, a general 3-qubit unitary can be decomposed using 19
+    :class:`.CXGate`\ s (rather than 20).
+## releasenotes/notes/2.2/improve-qsd-zxz-block-decomposition-73a1a9e155ccc809.yaml :: upgrade_synthesis:
+  - |
+    The default values of the arguments ``opt_a1`` and ``opt_a2`` of :func:`.qs_decomposition`
+    are now ``opt_a1 = None`` and ``opt_a2 = None``. The new defaults will choose the
+    optimal value based on whether the input unitary for the ``mat`` argument is controlled
+    or not to result in the minimal :class:`.CXGate` count by default. If you require the previous
+    behavior you can explicitly call ``opt_a1 = True`` and ``opt_a2 = True`` to maintain the same
+    behavior as previous releases.
+## releasenotes/notes/2.2/inverse_cancellation_no_python_path-6b0f254a649d2af2.yaml :: features_transpiler:
+  - |
+    Added a default set of inverse gates for the :class:`.InverseCancellation`
+    transpiler pass. Previously, an explicit list of gates or gate pairs to
+    cancel was a required argument for the constructor of the pass object.
+    Now this list is optional and if no list is provided the self inverse gates are:
+
+      * :class:`.CXGate`
+      * :class:`.ECRGate`
+      * :class:`.CYGate`
+      * :class:`.CZGate`
+      * :class:`.XGate`
+      * :class:`.YGate`
+      * :class:`.ZGate`
+      * :class:`.HGate`
+      * :class:`.SwapGate`
+      * :class:`.CHGate`
+      * :class:`.CCXGate`
+      * :class:`.CCZGate`
+      * :class:`.RCCXGate`
+      * :class:`.CSwapGate`
+      * :class:`.C3XGate`
+
+    and the inverse pairs:
+
+      * :class:`.TGate` and :class:`.TdgGate`
+      * :class:`.SGate` and :class:`.SdgGate`
+      * :class:`.SXGate` and :class:`.SXdgGate`
+      * :class:`.CSGate` and :class:`.CSdgGate`
+
+    will be cancelled by the pass.
+
+  - |
+    Added a new argument to the :class:`.InverseCancellation` constructor,
+    ``run_default``, which when set to ``True`` will run the new default
+    inverse cancellation gate list in addition to the any custom gates provided.
+    This is intended for use cases where you want to run a custom set of inverse
+    cancellations in addition to the default gates.
+## releasenotes/notes/2.2/mcmtx_synthesis-da7f9c822d73e4e1.yaml :: features_synthesis:
+  - |
+    Added :func:`.synth_mcmt_xgate` to synthesize the multi-control multi-target gate when 
+    the base gate is :class:`.XGate`. It has a decomposition in linear number of CX gates and `0`
+    ancilla qubits along with the high-level synthesis plugin :class:`.MCMTSynthesisXGate`.
+## releasenotes/notes/2.2/min-qpy-version-363a36dda39553b6.yaml :: features_qpy:
+  - |
+    Added a setting named ``min_qpy_version`` in the user configuration file. When set, it defines the minimum allowed QPY version
+    for :func:`.qpy.load`. If the format version of a QPY file is lower than the ``minimum_qpy_version``
+    than the ``minimum_qpy_version`` setting it will raise an exception.
+## releasenotes/notes/2.2/obs-array-small-fixes-2947927d2eccc633.yaml :: fixes:
+  - |
+    Fixed a bug in :meth:`.ObservablesArray.coerce_observable` where an exception that an observable was not Hermitian was over-triggered. 
+    Observables equal to ``zero`` are not allowed and now invoke a graceful failure.
+## releasenotes/notes/2.2/parameter-bind-all-22337586429509f9.yaml :: features_circuits:
+  - |
+    A new fast-path method :meth:`.ParameterExpression.bind_all` is added to support the use-case of
+    binding many different :class:`.ParameterExpression` instances to numeric values using the same
+    mappings dictionary.  The existing :meth:`~.ParameterExpression.bind` method has a large amount
+    of overhead and unnecessary allocations, since it always returns a :class:`.ParameterExpression`
+    for typing consistency.
+## releasenotes/notes/2.2/parameterized_target_c-9c9a4ad2915c2348.yaml :: features_c:
+  - |
+    The ``QkTarget`` type can now represent targets that support
+    parameterized ``QkGate`` types that accept any parameter value. Previously,
+    these gates could only be added to the target with a fixed angle value
+    supported by using :cpp:func:`qk_target_entry_new_fixed` to create the ``QkTargetEntry``.
+    Now, the :cpp:func:`qk_target_entry_new` function can be used with parameterized gates. 
+    When it is used with parameterized gates, this function indicates that the gate in the target supports any value for
+    all of the gate's parameters. For example:
+
+    .. code-block:: c
+
+        #include <qiskit.h>
+
+        QkTarget *target = qk_target_new(5);
+        QkTargetEntry *rz_entry = qk_target_entry_new(QkGate_RZ);
+        for (uint32_t i = 0; i < 5; i++) {
+            uint32_t qargs[1] = {i};
+            qk_target_entry_add_property(rz_entry, qargs, 1, 1.2e-6, 1.3e-9);
+        }
+        qk_target_add_instruction(target, rz_entry);
+
+        // Clean up after using target
+        qk_target_free(target);
+
+    This creates a 5 qubit target that will accept an RZ gate on any qubit with any parameter
+    value being supported by that gate.
+## releasenotes/notes/2.2/phased-qubit-sparse-pauli-eb4274866b543538.yaml :: features_quantum_info:
+  - |
+    Added the :class:`.PhasedQubitSparsePauli` and :class:`.PhasedQubitSparsePauliList`
+    classes. These classes represent a single Pauli operator and a list of Pauli
+    operators respectively stored in qubit-sparse format. These classes are very similar to
+    :class:`.QubitSparsePauli` and :class:`.QubitSparsePauliList`, except they additionally contain
+    phase information.
+## releasenotes/notes/2.2/qk-obs-apply-layot-6d784fa34c18dc1e.yaml :: features_c:
+  - |
+    Added :cpp:func:`qk_obs_apply_layout` to apply new qubit layouts to a ``QkObs`` observable.
+    This function takes the observable, the new qubit indices, and an output number of qubits.
+    Importantly, this function allows applying transpile layouts, usually given as
+    ``QkTranspileLayout`` by a transpiler pass, to an observable. For example:
+
+    .. code-block:: c
+
+      // get the number of output qubits -- transpile_layout is a QkTranspileLayout*
+      uint32_t num_output_qubits = qk_transpile_layout_num_output_qubits(transpile_layout);
+
+      // get the layout including the ancillas (hence the ``false`` in the function call)
+      uint32_t *layout = malloc(sizeof(uint32_t) * num_output_qubits);
+      qk_transpile_layout_final_layout(transpile_layout, false, layout);
+
+      // apply the layout -- obs is a QkObs*
+      int exit = qk_obs_apply_layout(obs, layout, num_output_qubits);
+
+      // free the layout array
+      free(layout);
+## releasenotes/notes/2.2/qpy-circuit-start-table-ac5d23c239bc4c68.yaml :: features_qpy:
+  - |
+    Introduced QPY format version 16. This new version introduces a new circuit start table
+    to the file header which contains the byte offsets of the start of each circuit in a QPY
+    file. This allows for a potentially more efficient loading of circuits from QPY files,
+    and a potentially multi-threaded Rust implementation in the future. Additionally, the
+    new format version adds support for the new ``DURATION`` variant of picoseconds.
+
+## releasenotes/notes/2.2/qpy-circuit-start-table-ac5d23c239bc4c68.yaml :: upgrade_qpy:
+  - |
+    The default version of QPY emitted by :func:`.qpy.dump` is now QPY format version 16. If
+    you require a different format version you can use the ``version`` argument to specify an
+    earlier format version.
+## releasenotes/notes/2.2/qv-rng-4bc9572d2df93671.yaml :: fixes:
+  - |
+    :func:`qiskit.circuit.library.quantum_volume` was updated to handle a
+    :class:`numpy.random.Generator` as input for its ``seed`` argument.
+    Previously, such a generator argument would result in a ``TypeError``.
+## releasenotes/notes/2.2/remap-delay-expr-d3fdea803a987ca1.yaml :: fixes:
+  - |
+    :meth:`.QuantumCircuit.compose` will now correctly remap anyway variables and stretches used in
+    :class:`~.circuit.Delay` instructions when the ``var_remap`` argument is specified.
+## releasenotes/notes/2.2/sabre-dense-layout-d9db50ba46811e09.yaml :: fixes:
+  - |
+    :class:`.SabreLayout` uses a "dense subset" layout as one of its trials, following the same
+    algorithm as :class:`.DenseLayout`.  Previously, however, the version used by Sabre was assigning
+    all virtual qubits, including dummy ancillas, to a physical qubit, compromising the effectiveness
+    of the algorithm, but not its correctness.  Sabre will now only use the virtual qubits defined by
+    the user for this initial trial, which may result in small improvements in layout selection
+    when averaged over large classes of circuit.
+## releasenotes/notes/2.2/simplify-sparsepauliop-bugfix-969bf126671b9a84.yaml :: fixes:
+  - |
+    Fixed a bug in :meth:`.SparsePauliOp.simplify` where the method removed
+    Pauli terms based on their coefficients' magnitudes before combining
+    duplicates. This caused incorrect behavior in two key edge cases:
+
+    1. When multiple identical Pauli terms had small coefficients that were individually
+       below the simplification threshold but whose sum exceeded the threshold,
+       those terms were incorrectly removed.
+    2. When multiple identical Pauli terms had coefficients above the threshold but
+       summed to near-zero, they were incorrectly kept.
+
+    See `#14194 <https://github.com/Qiskit/qiskit/issues/14194>`__ for more detail.
+## releasenotes/notes/2.2/sparsepauliop-assign_parameters-dtype-c0fef1f957beb1b2.yaml :: upgrade_quantum_info:
+  - |
+    :meth:`.SparsePauliOp.assign_parameters` will now set the dtype of the output
+    :attr:`~.SparsePauliOp.coeffs` array to :class:`complex` if all parameters are fully bound to
+    numeric values.
+## releasenotes/notes/2.2/to-dense-array-e862d9181415c55c.yaml :: features_quantum_info:
+  - |
+    Added the method :meth:`.QubitSparsePauliList.to_dense_array`. This
+    returns the list as an array of integers with the values of :class:`~.QubitSparsePauli.Pauli`.
+## releasenotes/notes/2.2/transpile-c-3d8005b1d67705c9.yaml :: features_c:
+  - |
+    Added a new function :cpp:func:`qk_transpile` to the Qiskit C API. This function is used for transpiling
+    quantum circuits in a standalone C context without using Python. This is the last major component
+    needed in the C API for typical hardware execution workflows using Qiskit.
+
+    This function mirrors the preset pass managers that are used for the Python transpiler except for
+    some passes and functionality is skipped if it is not relevant for circuits constructed using the C
+    API. This makes the function only suitable for standalone C contexts.
+## releasenotes/notes/2.2/transpile-layout-initial-index-befe1a1bf3580357.yaml :: fixes:
+  - |
+    :meth:`.TranspileLayout.initial_index_layout` will now correctly handle the ``filter_ancillas=True``
+    argument if the virtual qubits in the :attr:`~.TranspileLayout.initial_layout` were not specified
+    by the constructor in index order.
+## releasenotes/notes/2.2/transpile_layout_c-baf633680b88a7bf.yaml :: features_c:
+  - |
+    Added a new type ``QkTranspileLayout`` to the C API. This type is used
+    for reasoning about the permutations caused by the transpiler.
+## releasenotes/notes/2.2/transpilelayout-from_property_set-97eb505156c13230.yaml :: features_transpiler:
+  - |
+    :class:`.TranspileLayout` has two new methods: :meth:`~.TranspileLayout.from_property_set` and
+    :meth:`~.TranspileLayout.write_into_property_set`, which formalize the current ad-hoc structure
+    of transpilation properties, and how they are converted into a :class:`.TranspileLayout`.  This
+    makes it possible for passes *during* a transpiler pipeline to access what the
+    :class:`.TranspileLayout` will be, modify it in the fully structured form, and then write it
+    back out in canonical form.
+
+    It is expected that in the future version 3.0 of Qiskit, the :class:`.TranspileLayout`
+    (or something akin to it) will be a direct attribute of the :class:`.DAGCircuit` transpiler
+    intermediate representation, and required by passes to be kept in sync with the rest of the
+    :class:`.DAGCircuit`.
+## releasenotes/notes/2.2/vf2-idle-qubits-65d8875b2fb67fe1.yaml :: fixes:
+  - |
+    :class:`.VF2Layout` and :class:`.VF2PostLayout` will now correctly include (arbitrary) layout
+    assignments for completely idle qubits.  Previously this might have been observed by calls to
+    :meth:`.TranspileLayout.initial_index_layout` failing after a compilation.
+## releasenotes/notes/2.2/vf2post-no-opt-if-layout-opt-set-b9998e4ba8c5280f.yaml :: features_transpiler:
+  - |
+    Re-enabled running :class:`.VF2PostLayout` transpiler pass in the ``optimization``
+    stage for ``optimization_level=3`` with the :func:`.transpile` function and the
+    generated pass manager objects returned by the :func:`.generate_preset_pass_manager`
+    function. The pass runs with ``strict_direction=True`` after all the physical optimizations
+    performed in the stage to attempt and improve the layout one final time with the exact
+    output circuit. This was previously enabled in Qiskit v2.1.0 but was reverted in 2.1.2 due to issues
+    with the initial implementation. These issues have been fixed and the layout will be properly
+    applied if a better one is found.
+## releasenotes/notes/2.2/vf2post-no-opt-if-layout-opt-set-b9998e4ba8c5280f.yaml :: fixes:
+  - |
+    Fixed an issue in the :class:`.VF2PostLayout` transpiler pass. In certain situations
+    when the pass is being run with the argument ``strict_direction=True`` there
+    was a potential runtime scaling issue when the interaction graph of the circuit contained
+    any qubits that only had 1 qubit operations. These mapping problems result in a combinatorial
+    complexity for scoring that would lead to the pass almost always hitting the scoring timeout
+    and typically not improving the layout. In ``strict_direction=False`` mode there is an
+    optimized search implementation for these problems, but the additional constraints for
+    ``strict_direction=True`` don't make this approach viable. Instead in these cases
+    :class:`.VF2PostLayout` will now skip the search since the layout problem isn't viable for
+    the pass.

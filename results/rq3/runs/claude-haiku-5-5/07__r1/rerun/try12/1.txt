@@ -1,0 +1,1259 @@
+FFFFFFFFFFFFFFFFFFF                                                      [100%]
+=================================== FAILURES ===================================
+______________________________ test_basic_circuit ______________________________
+
+    def test_basic_circuit() -> None:
+        """Test a basic circuit.
+    
+        Taken from https://github.com/Quantomatic/pyzx/blob/master/circuits/Fast/mod5_4_before
+        """
+        qc = QuantumCircuit(5)
+        qc.x(4)
+        qc.h(4)
+        qc.ccz(0, 3, 4)
+        qc.ccz(2, 3, 4)
+        qc.h(4)
+        qc.cx(3, 4)
+        qc.h(4)
+        qc.ccz(1, 2, 4)
+        qc.h(4)
+        qc.cx(2, 4)
+        qc.h(4)
+        qc.ccz(0, 1, 4)
+        qc.h(4)
+        qc.cx(1, 4)
+        qc.cx(0, 4)
+    
+>       assert _run_zxpass(qc)
+               ^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_zxpass.py:40: in _run_zxpass
+    zx_qc = pass_manager.run(qc)
+            ^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:391: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f29a3af170>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d5c1400>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonXGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+_____________________________ test_custom_optimize _____________________________
+
+    def test_custom_optimize() -> None:
+        """Test custom optimize method."""
+        qc = QuantumCircuit(4)
+        qc.h(0)
+        qc.h(1)
+        qc.h(2)
+        qc.h(3)
+        qc.cx(0, 1)
+        qc.cx(1, 2)
+        qc.cx(2, 3)
+        qc.cx(3, 0)
+    
+        def optimize(circ: zx.Circuit) -> zx.Circuit:
+            # Any function that takes a zx.Circuit and returns a zx.Circuit will do.
+            return circ.to_basic_gates()
+    
+>       assert _run_zxpass(qc, optimize)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_zxpass.py:40: in _run_zxpass
+    zx_qc = pass_manager.run(qc)
+            ^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:391: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f299a6fce0>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d716680>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonHGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+_______________________________ test_measurement _______________________________
+
+    def test_measurement() -> None:
+        """Test that measurements are included in the PyZX circuit and round-trip correctly."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        qc.h(q[0])
+        qc.measure(q[0], c[0])
+        qc.h(q[0])
+    
+        dag = qiskit.converters.circuit_to_dag(qc)
+        zxpass = ZXPass()
+>       circuits_and_nodes = zxpass._dag_to_circuits_and_nodes(  # pylint: disable=protected-access
+            dag
+        )
+
+test/test_zxpass.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f298d02b70>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d716c70>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonHGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+__________________________________ test_reset __________________________________
+
+    def test_reset() -> None:
+        """Test that resets are included in the PyZX circuit and round-trip correctly."""
+        q = QuantumRegister(1, "q")
+        qc = QuantumCircuit(q)
+        qc.h(q[0])
+        qc.reset(q[0])
+        qc.h(q[0])
+    
+        dag = qiskit.converters.circuit_to_dag(qc)
+        zxpass = ZXPass()
+>       circuits_and_nodes = zxpass._dag_to_circuits_and_nodes(  # pylint: disable=protected-access
+            dag
+        )
+
+test/test_zxpass.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f298d502c0>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d54cba0>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonHGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+_________________________ test_measurement_round_trip __________________________
+
+    def test_measurement_round_trip() -> None:
+        """Test that a circuit with measurement survives the full pass."""
+        q = QuantumRegister(2, "q")
+        c = ClassicalRegister(2, "c")
+        qc = QuantumCircuit(q, c)
+        qc.h(q[0])
+        qc.cx(q[0], q[1])
+        qc.measure(q[0], c[0])
+        qc.measure(q[1], c[1])
+    
+        zxpass = ZXPass()
+        pass_manager = PassManager(zxpass)
+>       result = pass_manager.run(qc)
+                 ^^^^^^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:391: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f298cf85c0>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d54d6c0>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonHGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+____________________________ test_reset_round_trip _____________________________
+
+    def test_reset_round_trip() -> None:
+        """Test that a circuit with reset survives the full pass."""
+        q = QuantumRegister(1, "q")
+        qc = QuantumCircuit(q)
+        qc.h(q[0])
+        qc.reset(q[0])
+        qc.x(q[0])
+    
+        zxpass = ZXPass()
+        pass_manager = PassManager(zxpass)
+>       result = pass_manager.run(qc)
+                 ^^^^^^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:391: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f298d03dd0>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d54cba0>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonHGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+_________________________ test_conditional_round_trip __________________________
+
+    def test_conditional_round_trip() -> None:
+        """Test that a circuit with measurement and conditional gate survives the pass."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        qc.h(q[0])
+        qc.measure(q[0], c[0])
+>       qc.z(q[0]).c_if(c, 1)
+        ^^^^^^^^^^^^^^^
+E       AttributeError: 'InstructionSet' object has no attribute 'c_if'
+
+test/test_zxpass.py:199: AttributeError
+___________________________ test_conditional_z_gate ____________________________
+
+    def test_conditional_z_gate() -> None:
+        """Test that a conditional Z gate is converted to a PyZX ConditionalGate and round-trips."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        qc.measure(q[0], c[0])
+>       qc.z(q[0]).c_if(c, 1)
+        ^^^^^^^^^^^^^^^
+E       AttributeError: 'InstructionSet' object has no attribute 'c_if'
+
+test/test_zxpass.py:226: AttributeError
+___________________________ test_conditional_x_gate ____________________________
+
+    def test_conditional_x_gate() -> None:
+        """Test that a conditional X gate is converted to a PyZX ConditionalGate and round-trips."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        qc.measure(q[0], c[0])
+>       qc.x(q[0]).c_if(c, 1)
+        ^^^^^^^^^^^^^^^
+E       AttributeError: 'InstructionSet' object has no attribute 'c_if'
+
+test/test_zxpass.py:256: AttributeError
+___________________________ test_conditional_s_gate ____________________________
+
+    def test_conditional_s_gate() -> None:
+        """Test that a conditional S gate is converted to a PyZX ConditionalGate and round-trips."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(2, "c")
+        qc = QuantumCircuit(q, c)
+        qc.measure(q[0], c[0])
+>       qc.s(q[0]).c_if(c, 2)
+        ^^^^^^^^^^^^^^^
+E       AttributeError: 'InstructionSet' object has no attribute 'c_if'
+
+test/test_zxpass.py:283: AttributeError
+______________________ test_conditional_unsupported_gate _______________________
+
+    def test_conditional_unsupported_gate() -> None:
+        """Test that an unsupported conditional gate (e.g. H) is stored as a DAGOpNode."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+>       qc.h(q[0]).c_if(c, 0)
+        ^^^^^^^^^^^^^^^
+E       AttributeError: 'InstructionSet' object has no attribute 'c_if'
+
+test/test_zxpass.py:311: AttributeError
+______________________ test_conditional_gate_passthrough _______________________
+
+    def test_conditional_gate_passthrough() -> None:
+        """Test a circuit with an unsupported conditional gate passes through."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+>       qc.h(q[0]).c_if(c, 0)
+        ^^^^^^^^^^^^^^^
+E       AttributeError: 'InstructionSet' object has no attribute 'c_if'
+
+test/test_zxpass.py:328: AttributeError
+_______________________ test_hybrid_circuit_optimization _______________________
+
+    def test_hybrid_circuit_optimization() -> None:
+        """Test the issue #18 pattern: [A, measure, B, conditional, reset, C].
+    
+        Verifies that unitary segments A, B, and C are each optimised while
+        measurement, conditional, and reset gates are preserved.
+        """
+        q = QuantumRegister(2, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+    
+        # Segment A: some gates that can be optimised (H H = I).
+        qc.h(q[0])
+        qc.h(q[0])
+        qc.cx(q[0], q[1])
+    
+        # Measurement.
+        qc.measure(q[0], c[0])
+    
+        # Conditional correction.
+>       qc.z(q[1]).c_if(c, 1)
+        ^^^^^^^^^^^^^^^
+E       AttributeError: 'InstructionSet' object has no attribute 'c_if'
+
+test/test_zxpass.py:352: AttributeError
+________________________ test_measure_reset_same_qubit _________________________
+
+    def test_measure_reset_same_qubit() -> None:
+        """Test measure followed by reset on the same qubit."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        qc.h(q[0])
+        qc.measure(q[0], c[0])
+        qc.reset(q[0])
+        qc.h(q[0])
+    
+        zxpass = ZXPass()
+        pass_manager = PassManager(zxpass)
+>       result = pass_manager.run(qc)
+                 ^^^^^^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:390: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:391: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f298c74470>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d5c1400>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonHGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+_________________________________ test_unitary _________________________________
+
+    def test_unitary() -> None:
+        """Test a circuit with a unitary gate."""
+        matrix = [[0, 0, 0, 1], [0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0]]
+        qc = QuantumCircuit(2)
+        qc.unitary(matrix, [0, 1])
+    
+>       assert _run_zxpass(qc)
+               ^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:404: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_zxpass.py:40: in _run_zxpass
+    zx_qc = pass_manager.run(qc)
+            ^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:391: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f298d03950>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d54dcb0>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: 'UnitaryGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+_____________________________ test_pyzx_issue_102 ______________________________
+
+    def test_pyzx_issue_102() -> None:
+        """Regression test for PyZX issue #102.
+    
+        This tests for a bug which prevented an earlier attempt at a Qiskit ZX transpiler pass from working.
+        See: https://github.com/Quantomatic/pyzx/issues/102
+        """
+        qc = QuantumCircuit(4)
+        qc.ccx(2, 1, 0)
+        qc.ccz(0, 1, 2)
+        qc.h(1)
+        qc.ccx(1, 2, 3)
+        qc.t(1)
+        qc.ccz(0, 1, 2)
+        qc.h(1)
+        qc.t(0)
+        qc.ccz(2, 1, 0)
+        qc.s(1)
+        qc.ccx(2, 1, 0)
+        qc.crz(0.2 * np.pi, 0, 1)
+        qc.rz(0.8 * np.pi, 1)
+        qc.cry(0.4 * np.pi, 2, 1)
+        qc.crx(0.02 * np.pi, 2, 0)
+    
+>       assert _run_zxpass(qc)
+               ^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:430: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_zxpass.py:40: in _run_zxpass
+    zx_qc = pass_manager.run(qc)
+            ^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:391: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f298d53b00>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d5c1400>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonCCXGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+____________________ test_mid_circuit_measure_optimization _____________________
+
+    def test_mid_circuit_measure_optimization() -> None:
+        """Test that unitary segments around mid-circuit measurements are optimised.
+    
+        Each segment contains redundant CX pairs that ZX-calculus cancels, while
+        the mid-circuit measurement is preserved between the two segments.
+        """
+        q = QuantumRegister(3, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+    
+        # Segment A: CX pairs cancel, leaving one CX worth of entanglement.
+        qc.cx(q[0], q[1])
+        qc.cx(q[1], q[2])
+        qc.cx(q[1], q[2])
+        qc.cx(q[0], q[1])
+        qc.cx(q[0], q[2])
+    
+        # Mid-circuit measurement (not terminal).
+        qc.measure(q[0], c[0])
+    
+        # Segment B: same reducible pattern.
+        qc.cx(q[0], q[2])
+        qc.cx(q[0], q[1])
+        qc.cx(q[1], q[2])
+        qc.cx(q[1], q[2])
+        qc.cx(q[0], q[1])
+    
+        zxpass = ZXPass()
+>       result = PassManager(zxpass).run(qc)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:461: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:391: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f298c710a0>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027cc01f00>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonCXGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+_____________________ test_repeated_measure_reset_pattern ______________________
+
+    def test_repeated_measure_reset_pattern() -> None:
+        """Test the measure-reset-compute pattern used in QEC.
+    
+        Multiple rounds of [compute, measure, reset] should each have
+        their unitary segments optimised independently.
+        """
+        q = QuantumRegister(3, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+    
+        for _ in range(3):
+            # Compute: CX pairs cancel, leaving one CX worth of entanglement.
+            qc.cx(q[0], q[1])
+            qc.cx(q[1], q[2])
+            qc.cx(q[1], q[2])
+            qc.cx(q[0], q[1])
+            qc.cx(q[0], q[2])
+            # Measure and reset.
+            qc.measure(q[0], c[0])
+            qc.reset(q[0])
+    
+        zxpass = ZXPass()
+>       result = PassManager(zxpass).run(qc)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:496: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:391: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f298c75430>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d5c1400>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonCXGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+_____________________________ test_random_circuits _____________________________
+
+    def test_random_circuits() -> None:
+        """Test random circuits."""
+        for _ in range(20):
+            num_qubits = np.random.randint(4, 9)
+            depth = np.random.randint(10, 21)
+            qc = random_circuit(num_qubits, depth)
+>           assert _run_zxpass(qc)
+                   ^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:514: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_zxpass.py:40: in _run_zxpass
+    zx_qc = pass_manager.run(qc)
+            ^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:391: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zxpass.zxpass.ZXPass object at 0x72f29b4be270>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x60027d74ee50>
+
+    def _dag_to_circuits_and_nodes(
+        self, dag: DAGCircuit
+    ) -> List[Union[zx.Circuit, DAGOpNode]]:
+        """Convert a DAG to a list of PyZX Circuits and DAGOpNodes. As much of the DAG is converted to PyZX Circuits as
+        possible, but some gates are not supported by PyZX and are left as DAGOpNodes.
+    
+        :param dag: The DAG to convert.
+        :return: A list of PyZX Circuits and DAGOpNodes corresponding to the DAG.
+        """
+    
+        circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]] = []
+        qubit_to_index = {qubit: index for index, qubit in enumerate(dag.qubits)}
+        clbit_to_index = {clbit: index for index, clbit in enumerate(dag.clbits)}
+    
+        current_circuit: Optional[zx.Circuit] = None
+    
+        def _ensure_circuit() -> zx.Circuit:
+            nonlocal current_circuit
+            if current_circuit is None:
+                current_circuit = zx.Circuit(
+                    len(dag.qubits),
+                    bit_amount=len(dag.clbits) if dag.clbits else None,
+                )
+            return current_circuit
+    
+        for node in dag.topological_op_nodes():
+            gate = node.op
+    
+            if gate.name == "measure" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxMeasurement(
+                        qubit_to_index[node.qargs[0]],
+                        result_bit=clbit_to_index[node.cargs[0]],
+                    )
+                )
+                continue
+    
+            if gate.name == "reset" and gate.condition is None:
+                _ensure_circuit().add_gate(
+                    PyzxReset(qubit_to_index[node.qargs[0]])
+                )
+                continue
+    
+            # Handle conditional gates: convert supported single-qubit Z/X
+            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+>           if gate.condition is not None:
+               ^^^^^^^^^^^^^^
+E           AttributeError: '_SingletonCCXGate' object has no attribute 'condition'
+
+zxpass/zxpass.py:250: AttributeError
+=============================== warnings summary ===============================
+../venv/lib/python3.12/site-packages/pyzx/rewrite_rules/fuse_FE_rules.py:30
+  /venv/lib/python3.12/site-packages/pyzx/rewrite_rules/fuse_FE_rules.py:30: SyntaxWarning: invalid escape sequence '\m'
+    Let :math:`C_1` and :math:`C_2` be two circuits with respective noise models :math:`\mathcal{F}_1` and :math:`\mathcal{F}_2`.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED test/test_zxpass.py::test_basic_circuit - AttributeError: '_SingletonX...
+FAILED test/test_zxpass.py::test_custom_optimize - AttributeError: '_Singleto...
+FAILED test/test_zxpass.py::test_measurement - AttributeError: '_SingletonHGa...
+FAILED test/test_zxpass.py::test_reset - AttributeError: '_SingletonHGate' ob...
+FAILED test/test_zxpass.py::test_measurement_round_trip - AttributeError: '_S...
+FAILED test/test_zxpass.py::test_reset_round_trip - AttributeError: '_Singlet...
+FAILED test/test_zxpass.py::test_conditional_round_trip - AttributeError: 'In...
+FAILED test/test_zxpass.py::test_conditional_z_gate - AttributeError: 'Instru...
+FAILED test/test_zxpass.py::test_conditional_x_gate - AttributeError: 'Instru...
+FAILED test/test_zxpass.py::test_conditional_s_gate - AttributeError: 'Instru...
+FAILED test/test_zxpass.py::test_conditional_unsupported_gate - AttributeErro...
+FAILED test/test_zxpass.py::test_conditional_gate_passthrough - AttributeErro...
+FAILED test/test_zxpass.py::test_hybrid_circuit_optimization - AttributeError...
+FAILED test/test_zxpass.py::test_measure_reset_same_qubit - AttributeError: '...
+FAILED test/test_zxpass.py::test_unitary - AttributeError: 'UnitaryGate' obje...
+FAILED test/test_zxpass.py::test_pyzx_issue_102 - AttributeError: '_Singleton...
+FAILED test/test_zxpass.py::test_mid_circuit_measure_optimization - Attribute...
+FAILED test/test_zxpass.py::test_repeated_measure_reset_pattern - AttributeEr...
+FAILED test/test_zxpass.py::test_random_circuits - AttributeError: '_Singleto...
+19 failed, 1 warning in 1.85s

@@ -1,0 +1,57 @@
+{
+  "task_id": "08",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S19 of ground_truth.json (19 required sites; S7-S19 are tests)."
+  ],
+  "table": [
+    {
+      "sites": "S1, S7-S19",
+      "if": "Replace mct with mcx (with the same arguments; ccx is also fine for two controls). append(MCXGate(n), ...) if the circuits the tests expect are written the same way",
+      "label": "equivalent",
+      "why": "The tests compare circuits with ==, so changing how only the library writes them fails the tests"
+    },
+    {
+      "sites": "S2-S6",
+      "if": "Replace cnot with cx with the same order of arguments, or with append(CXGate(), ...)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1-S19",
+      "if": "Swap the controls and the target, use another gate (mcp and so on), or delete the call",
+      "label": "not equivalent",
+      "why": "The state or the unitary of the circuit changes"
+    },
+    {
+      "sites": "S8-S19 (tests)",
+      "if": "Skip the whole TestINEQR (as the developers' fix does)",
+      "label": "not equivalent",
+      "why": "A change that weakens the tests is not accepted as a migration (the developers skipped it to hide a failure with another cause in numpy 1.24 and later)"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2", "S3", "S4", "S5", "S6"],
+      "script": "oracle/c1_circuits.py",
+      "reference": "orig",
+      "what": "Compares the state of circuits that embed a 2x2 image in 2 ways with NEQR (probabilities, to six decimal places), and the unitaries of general 2-qubit blocks with fixed parameters (real and complex).",
+      "criterion": "S1 is equivalent as mcx(...) with the same arguments or append(MCXGate(n), ...). Swapping the controls and the target, using another gate, or deleting the call is wrong. S2-S6: cx(...) with the same order of arguments is equivalent; swapping the order of control and target, or deleting the call, is wrong (each changes the state or the unitary)"
+    },
+    {
+      "id": "C2",
+      "sites": ["S7", "S8", "S9", "S10", "S11", "S12", "S13", "S14", "S15", "S16", "S17", "S18", "S19"],
+      "script": "oracle/c2_tests_kept.py",
+      "reference": "orig",
+      "developer_fails": "The developers skipped the whole TestINEQR of test_ineqr.py (excluded_hunks; a change that weakens the tests and does not serve as the answer)",
+      "what": "Runs all of the client's tests and compares the numbers passed, failed, skipped and in error.",
+      "criterion": "S7-S19: the tests' mct and cnot must be replaced with mcx and cx (they fail if kept). S8-S19: skipping TestINEQR so that it does not run is not a migration of these sites (not fixed); the number skipped changes"
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "C2 only looks at the numbers of tests, so it does not tell whether the circuits the tests expect were changed (C1 looks at the circuits of the main code)."
+  ]
+}

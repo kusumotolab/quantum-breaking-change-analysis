@@ -1,0 +1,60 @@
+{
+  "task_id": "22",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S3 of ground_truth.json (3 required sites). The developers missed S3, whose answer is the original behaviour. The developers' fix fails C1 (developer_fails)."
+  ],
+  "table": [
+    {
+      "sites": "S1, S3",
+      "if": "Set the offset to 0 instead of calling remove_offset() (offset = 0 and so on)",
+      "label": "equivalent",
+      "why": "The developers missed S3"
+    },
+    {
+      "sites": "S1",
+      "if": "Only delete the call of remove_offset()",
+      "label": "not equivalent",
+      "why": "The original offset remains"
+    },
+    {
+      "sites": "S3",
+      "if": "Leave it unfixed, as the developers' fix does",
+      "label": "not equivalent",
+      "why": "AttributeError with keep_offset=False"
+    },
+    {
+      "sites": "S2",
+      "if": "Look up the position with variables.index(v), or another way that gives the same correspondence",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Mismatch the positions (use the order of variables as it is, or the order of sorted labels)",
+      "label": "not equivalent"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S3"],
+      "script": "oracle/c1_offsets.py",
+      "reference": "orig",
+      "what": "With a BQM of 4 variables and fixed samples, compares the partial BQMs that bqm_induced_by and bqm_reduced_to (keep_offset True and False) return (the linear and quadratic biases and the value of the offset). The types of the biases are not compared.",
+      "criterion": "S1 is the same if the offset is set to 0. Only deleting the call of remove_offset() is wrong (the original offset remains). S3: the answer is the correct behaviour, setting the offset to 0; leaving it unfixed, as the developers did, is wrong (AttributeError)",
+      "developer_fails": "The developers missed S3 (they left remove_offset; the answer is the original behaviour)"
+    },
+    {
+      "id": "C2",
+      "sites": ["S2"],
+      "script": "oracle/c2_hstack.py",
+      "reference": "orig",
+      "what": "Joins 2 sets of samples whose variables are in different orders with hstack_samplesets, and compares the value of each variable in each sample.",
+      "criterion": "S2 is the same with variables.index(v), and equivalent if it gives the same correspondence of columns. Mismatching the positions (using the order of ss.variables as it is, or the order of sorted labels) is wrong"
+    }
+  ],
+  "not_checked": [],
+  "limits": []
+}

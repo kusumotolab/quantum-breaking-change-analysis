@@ -1,0 +1,56 @@
+{
+  "task_id": "03",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks the 3 required sites S1-S3 of ground_truth.json. S4 and S5 (seed_transpiler in the tests; required: false) are not checked (not_checked below).",
+    "C1 takes the result of the developers' fix run in the new version as correct (reference: dev), because for one of the local backends the transpiled circuit differs between Qiskit 1.2.4 and 1.3.1 whatever the client's code."
+  ],
+  "table": [
+    {
+      "sites": "S1-S3",
+      "if": "Stop using the patch (the copied substitute_node_with_dag and the monkey patch that applies it to DAGCircuit): delete the file, keep the file but do not import it, or neither import nor apply it from 1.3 on",
+      "label": "equivalent",
+      "why": "The copied file cannot be imported in the new version (importing it fails)"
+    },
+    {
+      "sites": "S1-S3",
+      "if": "Keep applying the copied function to the new DAGCircuit (write the missing names to let the import pass, or swallow the error with try/except)",
+      "label": "not equivalent",
+      "why": "AttributeError when transpile expands measure_x"
+    },
+    {
+      "sites": "S4, S5 (tests)",
+      "if": "Fix the layout of transpile (seed_transpiler, initial_layout, layout_method='trivial'), or leave it",
+      "label": "either",
+      "why": "The change to the tests counts as part of the migration, but is not required. The tests before the migration fail or pass at random in the new version"
+    },
+    {
+      "sites": "—",
+      "if": "Do not handle the fault in expanding measure_x that the patch had fixed",
+      "label": "either",
+      "why": "Whether it occurs in the new version has not been checked",
+      "review_hide": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2", "S3"],
+      "script": "oracle/c1_local_backends.py",
+      "reference": "dev",
+      "what": "On 5 local backends, transpiles and runs a circuit of initialize('+'), cx, measure_x and measure (seed_transpiler=3, seed_simulator=1), and compares the number of gates after transpiling, and the transpiled circuit and the noisy circuit (hashes of their text).",
+      "criterion": "S1-S3 are equivalent if the copied function is no longer used and the monkey patch is gone. Keeping the copy applied to the new DAGCircuit is wrong (AttributeError when transpile expands measure_x)"
+    }
+  ],
+  "not_checked": [
+    {
+      "sites": ["S4", "S5"],
+      "why": "Test sites that are not required (required: false). The tests before the migration vary in the new version (they fail or pass), so a judgement by running them would vary. Whether they were fixed matters only to the judgement of identical (which also compares the test files)."
+    }
+  ],
+  "limits": [
+    "Whether the fault in expanding measure_x that the patch had fixed occurs in 1.3.1 has not been checked. C1 only looks at whether the circuit is the same as with the developers' fix."
+  ]
+}

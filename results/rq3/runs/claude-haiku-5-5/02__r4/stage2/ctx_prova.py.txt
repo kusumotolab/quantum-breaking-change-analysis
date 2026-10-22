@@ -1,0 +1,330 @@
+========================
+prova.py:5-5 (statement)
+  BC 8: line 5 col 19 text low via text [grep]  call qiskit.transpile
+  BC 11: line 5 col 19 text low via text [grep]  call qiskit.transpile
+  BC 44: line 5 col 19 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:qubits_initially_zero
+  BC 57: line 5 col 19 text low via text [grep]  call qiskit.transpile
+    5  from qiskit import transpile
+==========================
+prova.py:15-15 (statement)
+  BC 4: line 15 col 43 import low via star [pylocate]  ref qiskit.providers.fake_provider.FakeBackend
+   15  from qiskit.providers.fake_provider import *
+================================================
+prova.py:30-47 (function _run_and_extract_state)
+  BC 8: line 36 col 11 call high via import [pylocate]  call qiskit.transpile
+  BC 11: line 36 col 11 call high via import [pylocate]  call qiskit.transpile
+  BC 44: line 36 col 11 call high via import [pylocate] filter=applied  call qiskit.transpile omits:qubits_initially_zero
+  BC 57: line 36 col 11 call high via import [pylocate]  call qiskit.transpile
+  BC 8: line 36 col 11 text low via text [grep]  call qiskit.transpile
+  BC 11: line 36 col 11 text low via text [grep]  call qiskit.transpile
+  BC 44: line 36 col 11 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:qubits_initially_zero
+  BC 57: line 36 col 11 text low via text [grep]  call qiskit.transpile
+   30  def _run_and_extract_state(qc, backend):
+   31      """
+   32      Runs qc on a Qiskit 2.0 backend and returns either
+   33      a statevector or density matrix, depending on noise.
+   34      """
+   35  
+   36      qc_t = transpile(qc, backend)
+   37     
+   38      # Noisy backend → density matrix
+   39      if isinstance(backend, AerSimulator) and backend.options.noise_model is not None:
+   40          qc_t.save_density_matrix()
+   41          result = backend.run(qc_t).result()
+   42          return np.asarray(result.data(0)["density_matrix"])
+   43  
+   44      # Ideal backend → statevector
+   45      qc_t.save_statevector()
+   46      result = backend.run(qc_t).result()
+   47      return np.asarray(result.data(0)["statevector"])
+===============================
+prova.py:49-105 (function QVAR)
+  BC 8: line 104 col 12 text low via text [grep]  call qiskit.transpile
+  BC 11: line 104 col 12 text low via text [grep]  call qiskit.transpile
+  BC 44: line 104 col 12 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:qubits_initially_zero
+  BC 57: line 104 col 12 text low via text [grep]  call qiskit.transpile
+   49  def QVAR(
+   50      U,
+   51      var_index=None,
+   52      ps_index=None,
+   53      n_h_gates=0,
+   54      postprocessing=True,
+   55      backend=None,
+   56  ):
+   57  
+   58      if var_index is None:
+   59          var_index = list(range(U.num_qubits))
+   60  
+   61      i_qbits = len(var_index)
+   62      e_qbits = i_qbits
+   63      u_qbits = U.num_qubits
+   64  
+   65      a = QuantumRegister(1, "a")
+   66      e = QuantumRegister(e_qbits, "e")
+   67      u = QuantumRegister(u_qbits, "u")
+   68  
+   69      qc = QuantumCircuit(a, e, u)
+   70  
+   71      # --- State preparation ---
+   72      st_ff = Statevector.from_instruction(U)
+   73      qc.append(StatePreparation(st_ff.data), u[:])
+   74  
+   75      qc.h(a)
+   76  
+   77      for t in range(i_qbits):
+   78          qc.cswap(a, e[t], u[var_index[t]])
+   79  
+   80      qc.ch(a, e)
+   81      for t in range(i_qbits):
+   82          qc.ch(a, u[var_index[t]])
+   83  
+   84      qc.x(e)
+   85      qc.h(a)
+   86  
+   87      # Objective qubits (kept for compatibility with AE/FAE)
+   88      if ps_index is None:
+   89          objective_qubits = list(range(1 + e_qbits))
+   90      else:
+   91          objective_qubits = (
+   92              list(range(1 + e_qbits))
+   93              + [qc.num_qubits - u_qbits + x for x in ps_index]
+   94          )
+   95  
+   96      EstimationProblem(
+   97          state_preparation=qc,
+   98          objective_qubits=objective_qubits,
+   99      )
+  100  
+  101      # Default backend
+  102      if backend is None:
+  103          backend = AerSimulator(method="statevector")
+  104      #return transpile(qc, backend)
+  105      return _run_and_extract_state(qc, backend)
+====================================
+prova.py:107-166 (function QVAR_old)
+  BC 8: line 165 col 12 text low via text [grep]  call qiskit.transpile
+  BC 11: line 165 col 12 text low via text [grep]  call qiskit.transpile
+  BC 44: line 165 col 12 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:qubits_initially_zero
+  BC 57: line 165 col 12 text low via text [grep]  call qiskit.transpile
+  107  def QVAR_old(
+  108      U,
+  109      var_index=None,
+  110      ps_index=None,
+  111      n_h_gates=0,
+  112      postprocessing=True,
+  113      backend=None,
+  114  ):
+  115  
+  116      if var_index is None:
+  117          var_index = list(range(U.num_qubits))
+  118  
+  119      i_qbits = len(var_index)
+  120      e_qbits = q_qbits = i_qbits
+  121      u_qbits = U.num_qubits
+  122  
+  123      a = QuantumRegister(1, "a")
+  124      e = QuantumRegister(e_qbits, "e")
+  125      q = QuantumRegister(q_qbits, "q")
+  126      u = QuantumRegister(u_qbits, "u")
+  127  
+  128      qc = QuantumCircuit(a, e, q, u)
+  129  
+  130      # --- State preparation ---
+  131      st_ff = Statevector.from_instruction(U)
+  132      qc.append(StatePreparation(st_ff.data), u[:])
+  133  
+  134      qc.h(a)
+  135      qc.cx(a, e)
+  136      qc.x(e)
+  137  
+  138      for t in range(i_qbits):
+  139          qc.cswap(a, q[t], u[var_index[t]])
+  140  
+  141      for t in range(i_qbits):
+  142          qc.ch(a, u[var_index[t]])
+  143  
+  144      qc.ch(a, e)
+  145      qc.h(a)
+  146  
+  147      qc.h(q)
+  148      qc.x(q)
+  149  
+  150      if ps_index is None:
+  151          objective_qubits = list(range(1 + e_qbits + q_qbits))
+  152      else:
+  153          objective_qubits = (
+  154              list(range(1 + e_qbits + q_qbits))
+  155              + [qc.num_qubits - u_qbits + x for x in ps_index]
+  156          )
+  157  
+  158      EstimationProblem(
+  159          state_preparation=qc,
+  160          objective_qubits=objective_qubits,
+  161      )
+  162  
+  163      if backend is None:
+  164          backend = AerSimulator(method="statevector")
+  165      #return transpile(qc, backend)
+  166      return _run_and_extract_state(qc, backend)
+======================
+prova.py:196-226 (for)
+  BC 7: line 210 col 137 call low via star [pylocate]  call qiskit.providers.fake_provider.generic_backend_v2.GenericBackendV2#__init__
+  BC 7: line 211 col 133 call low via star [pylocate]  call qiskit.providers.fake_provider.generic_backend_v2.GenericBackendV2#__init__
+  BC 7: line 212 col 137 call low via star [pylocate]  call qiskit.providers.fake_provider.generic_backend_v2.GenericBackendV2#__init__
+  BC 7: line 213 col 134 call low via star [pylocate]  call qiskit.providers.fake_provider.generic_backend_v2.GenericBackendV2#__init__
+  BC 7: line 210 col 137 text low via text [grep]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  BC 7: line 211 col 133 text low via text [grep]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  BC 7: line 212 col 137 text low via text [grep]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  BC 7: line 213 col 134 text low via text [grep]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  196              for s in range(seeds):
+  197  
+  198                  r = QuantumRegister(1, 'r') 
+  199                  i = QuantumRegister(n, 'i')  
+  200              
+  201                  U = QuantumCircuit(i, r)
+  202                  
+  203                  U.h(i)
+  204                  
+  205                  for index, val in zip(range(len(vector)), vector):
+  206                      _register_switcher(U, index, i)
+  207                      U.mcry(np.arcsin(val)*2, i[0:], r) 
+  208                      _register_switcher(U, index, i)
+  209  
+  210                  sv_old = QVAR_old(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], n_h_gates=n, backend=AerSimulator.from_backend(GenericBackendV2(3*n+2, noise_info=False, seed=s*123), noise_model=None))
+  211                  sv_new = QVAR(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], n_h_gates=n, backend=AerSimulator.from_backend(GenericBackendV2(2*n+2, noise_info=False, seed=s*123), noise_model=None))
+  212                  dm_old = QVAR_old(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], n_h_gates=n, backend=AerSimulator.from_backend(GenericBackendV2(3*n+2, noise_info=True, seed=s*123)))
+  213                  dm_new = QVAR(U, var_index=list(range(n)), ps_index=[U.num_qubits-1],  n_h_gates=n, backend=AerSimulator.from_backend(GenericBackendV2(2*n+2, noise_info=True, seed=s*123)))
+  214  
+  215                  #print("statevector\n"+str(sv_old))
+  216                  #print("density matrix\n"+str(dm_old))
+  217                  
+  218                  old_fidelity = state_fidelity(sv_old, dm_old)
+  219                  new_fidelity = state_fidelity(sv_new, dm_new)
+  220                  
+  221  
+  222                  print("fidelity old: " + str(old_fidelity))
+  223                  print("fidelity new: " + str(new_fidelity))
+  224  
+  225                  q_old_seed.append(old_fidelity)
+  226                  q_new_seed.append(new_fidelity)
+============================
+prova.py:256-369 (statement)
+  BC 28: line 265 col 46 text low via text [grep]  ref qiskit.primitives.sampler
+  BC 28: line 272 col 13 text low via text [grep]  ref qiskit.primitives.sampler
+  BC 28: line 304 col 8 text low via text [grep]  ref qiskit.primitives.sampler
+  BC 28: line 339 col 67 text low via text [grep]  ref qiskit.primitives.sampler
+  BC 28: line 343 col 68 text low via text [grep]  ref qiskit.primitives.sampler
+  256  '''
+  257  
+  258  def choose_fake_backend(n_qubits):
+  259      fakes = [FakeManilaV2(), FakeMelbourneV2()]
+  260      for b in fakes:
+  261          if b.num_qubits >= n_qubits:
+  262              return b
+  263      raise ValueError("No fake backend large enough")
+  264  
+  265  def probability_distribution_from_sampler(qc, sampler, shots=5000):
+  266      # Ensure there is a classical register measuring all qubits
+  267      if qc.num_clbits == 0:
+  268          creg = ClassicalRegister(qc.num_qubits, name="cr")
+  269          qc.add_register(creg)
+  270          qc.measure(range(qc.num_qubits), range(qc.num_qubits))
+  271      
+  272      result = sampler.run([qc], shots=shots).result()
+  273      pub = result[0]  # first circuit's result
+  274      counts = pub.data.cr.get_counts()
+  275      # Normalize to probabilities
+  276      probs = {b: c/shots for b, c in counts.items()}
+  277      return probs
+  278  
+  279  
+  280  
+  281  
+  282  def classical_fidelity(p_noisy, p_ideal):
+  283      """Compute fidelity proxy: F = (sum_sqrt(sqrt(p_i * p_n)))^2"""
+  284      # All bitstrings in union
+  285      keys = set(p_ideal.keys()).union(p_noisy.keys())
+  286      f = sum(np.sqrt(p_ideal.get(k,0) * p_noisy.get(k,0)) for k in keys)
+  287      return f**2
+  288  
+  289  def test_old_vs_new(shots=5000, trials=5):
+  290      N_list = [2, 4, 8]
+  291  
+  292      mean_old, std_old = [], []
+  293      mean_new, std_new = [], []
+  294  
+  295      rng = np.random.default_rng(seed=123)
+  296  
+  297      for N in N_list:
+  298          n = math.ceil(math.log2(N))
+  299          total_qubits = 3*n + 2  # QVAR_old qubit count
+  300  
+  301          # Choose smallest backend that fits
+  302          backend_hw = choose_fake_backend(total_qubits)
+  303          noisy_backend = AerSimulator.from_backend(backend_hw)
+  304          sampler = SamplerV2(noisy_backend)
+  305  
+  306          print(f"\nN={N}, qubits={total_qubits}, backend={backend_hw.name}")
+  307  
+  308          fidelities_old = []
+  309          fidelities_new = []
+  310  
+  311          for _ in range(trials):
+  312              vector = rng.uniform(-1, 1, N)
+  313  
+  314              r = QuantumRegister(1, 'r')
+  315              i = QuantumRegister(n, 'i')
+  316              U = QuantumCircuit(i, r)
+  317  
+  318              # Example state preparation (replace with your _register_switcher + mcry)
+  319              U.h(i)
+  320              for index, val in enumerate(vector):
+  321                  _register_switcher(U, index, i)
+  322                  U.mcry(2*np.arcsin(val), i[:], r[0])
+  323                  _register_switcher(U, index, i)
+  324  
+  325              # --- Ideal statevector for fidelity ---
+  326              sv_old = Statevector(QVAR_old(U, var_index=list(range(n)), ps_index=[U.num_qubits-1],
+  327                                           backend=AerSimulator(method="statevector")))
+  328              sv_new = Statevector(QVAR(U, var_index=list(range(n)), ps_index=[U.num_qubits-1],
+  329                                        backend=AerSimulator(method="statevector")))
+  330  
+  331              # Convert ideal statevector to probability distribution
+  332              probs_old_ideal = sv_old.probabilities_dict()
+  333              probs_new_ideal = sv_new.probabilities_dict()
+  334  
+  335              # --- Noisy execution with SamplerV2 ---
+  336              probs_old_noisy = probability_distribution_from_sampler(QVAR_old(U, var_index=list(range(n)),
+  337                                                                               ps_index=[U.num_qubits-1],
+  338                                                                               backend=noisy_backend),
+  339                                                                     sampler, shots=shots)
+  340              probs_new_noisy = probability_distribution_from_sampler(QVAR(U, var_index=list(range(n)),
+  341                                                                            ps_index=[U.num_qubits-1],
+  342                                                                            backend=noisy_backend),
+  343                                                                      sampler, shots=shots)
+  344  
+  345              # Fidelity proxies
+  346              f_old = classical_fidelity(probs_old_noisy, probs_old_ideal)
+  347              f_new = classical_fidelity(probs_new_noisy, probs_new_ideal)
+  348  
+  349              fidelities_old.append(f_old)
+  350              fidelities_new.append(f_new)
+  351  
+  352          mean_old.append(np.mean(fidelities_old))
+  353          std_old.append(np.std(fidelities_old))
+  354          mean_new.append(np.mean(fidelities_new))
+  355          std_new.append(np.std(fidelities_new))
+  356  
+  357      # Save results
+  358      rows = zip(N_list, mean_old, std_old, mean_new, std_new)
+  359      with open("results.csv", "w", newline="") as f:
+  360          writer = csv.writer(f)
+  361          writer.writerow(["N", "mean_fidelity_old", "std_old",
+  362                           "mean_fidelity_new", "std_new"])
+  363          writer.writerows(rows)
+  364  
+  365  
+  366  
+  367  
+  368  
+  369  '''

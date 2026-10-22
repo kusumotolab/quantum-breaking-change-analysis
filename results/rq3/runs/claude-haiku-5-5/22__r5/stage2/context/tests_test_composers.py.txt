@@ -1,0 +1,308 @@
+==========================================================
+tests/test_composers.py:35-59 (class TestIdentityComposer)
+  BC 10: line 36 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 36 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   35  class TestIdentityComposer(unittest.TestCase):
+   36      problem = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'ca': 1}, 0, dimod.SPIN)
+   37      samples = [{'a': 1, 'b': 1, 'c': -1}]
+   38  
+   39      def test_default(self):
+   40          """Subsamples are copied to samples."""
+   41  
+   42          state = State(
+   43              subproblem=None,
+   44              subsamples=SampleSet.from_samples_bqm(self.samples, self.problem))
+   45  
+   46          nextstate = IdentityComposer().next(state)
+   47          self.assertEqual(state.subsamples, nextstate.samples)
+   48  
+   49      def test_traits_enforced(self):
+   50          """Sample composers require `problem`, `samples` and `subsamples`."""
+   51  
+   52          with self.assertRaises(traits.StateTraitMissingError):
+   53              IdentityComposer().run(State()).result()
+   54          with self.assertRaises(traits.StateTraitMissingError):
+   55              IdentityComposer().run(State(problem=True)).result()
+   56          with self.assertRaises(traits.StateTraitMissingError):
+   57              IdentityComposer().run(State(problem=True, samples=True)).result()
+   58          self.assertTrue(
+   59              IdentityComposer().run(State(problem=True, samples=True, subsamples=True)).result())
+========================================================
+tests/test_composers.py:62-107 (class TestSplatComposer)
+  BC 10: line 63 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 63 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 10: line 66 col 17 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 66 col 17 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   62  class TestSplatComposer(unittest.TestCase):
+   63      problem = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'ca': 1}, 0, dimod.SPIN)
+   64      samples = [{'a': +1, 'b': +1, 'c': +1},
+   65                 {'a': -1, 'b': -1, 'c': -1}]
+   66      subproblem = dimod.BinaryQuadraticModel({}, {'bc': 1}, 0, dimod.SPIN)
+   67      subsamples = [{'b': -1, 'c': +1},
+   68                    {'b': +1, 'c': +1}]
+   69      composed = [{'a': +1, 'b': -1, 'c': +1},
+   70                  {'a': -1, 'b': +1, 'c': +1}]
+   71  
+   72      def test_default(self):
+   73          """All subsamples are combined with all the samples."""
+   74  
+   75          state = State.from_samples(self.samples, self.problem).updated(
+   76              subproblem=self.subproblem,
+   77              subsamples=SampleSet.from_samples_bqm(self.subsamples, self.subproblem))
+   78  
+   79          nextstate = SplatComposer().next(state)
+   80  
+   81          self.assertEqual(nextstate.samples,
+   82                           SampleSet.from_samples_bqm(self.composed, self.problem))
+   83  
+   84      def test_dtype(self):
+   85          bqm = dimod.BQM.from_ising({'a': 0}, {})
+   86          init = State.from_problem(bqm)
+   87          state = init.updated(subsamples=init.samples)
+   88  
+   89          nextstate = SplatComposer().next(state)
+   90  
+   91          init_dtype = state.samples.record.sample.dtype
+   92          next_dtype = nextstate.samples.record.sample.dtype
+   93          self.assertEqual(init_dtype, next_dtype)
+   94  
+   95      def test_traits_enforced(self):
+   96          """Sample composers require `problem`, `samples` and `subsamples`."""
+   97  
+   98          with self.assertRaises(traits.StateTraitMissingError):
+   99              SplatComposer().run(State()).result()
+  100          with self.assertRaises(traits.StateTraitMissingError):
+  101              SplatComposer().run(State(problem=True)).result()
+  102          self.assertTrue(
+  103              # problem and samples are included by default
+  104              SplatComposer().run(State(
+  105                  problem=self.problem, subproblem=self.subproblem,
+  106                  samples=SampleSet.from_samples_bqm(self.samples, self.problem),
+  107                  subsamples=SampleSet.from_samples_bqm(self.subsamples, self.subproblem))).result())
+===================================================
+tests/test_composers.py:84-93 (function test_dtype)
+  BC 10: line 85 col 14 call high via import [pylocate]  ref dimod.BQM
+  BC 28: line 85 col 14 call high via import [pylocate]  ref dimod.BQM
+   84      def test_dtype(self):
+   85          bqm = dimod.BQM.from_ising({'a': 0}, {})
+   86          init = State.from_problem(bqm)
+   87          state = init.updated(subsamples=init.samples)
+   88  
+   89          nextstate = SplatComposer().next(state)
+   90  
+   91          init_dtype = state.samples.record.sample.dtype
+   92          next_dtype = nextstate.samples.record.sample.dtype
+   93          self.assertEqual(init_dtype, next_dtype)
+=====================================================
+tests/test_composers.py:112-119 (function test_basic)
+  BC 10: line 113 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 113 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  112      def test_basic(self):
+  113          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': -1, 'ca': 1}, 0, dimod.SPIN)
+  114          state = State.from_sample(min_sample(bqm), bqm)
+  115          antistate = State.from_sample(max_sample(bqm), bqm)
+  116  
+  117          result = GreedyPathMerge().run(States(state, antistate)).result()
+  118  
+  119          self.assertEqual(result.samples.first.energy, -3.0)
+======================================================
+tests/test_composers.py:124-131 (function test_single)
+  BC 10: line 125 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 125 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  124      def test_single(self):
+  125          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1}, 0, dimod.SPIN)
+  126  
+  127          states = States(State.from_sample({'a': 1, 'b': -1}, bqm))
+  128  
+  129          state = MergeSamples().run(states).result()
+  130  
+  131          self.assertEqual(state, states[0])
+========================================================
+tests/test_composers.py:133-143 (function test_multiple)
+  BC 10: line 134 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 134 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  133      def test_multiple(self):
+  134          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1}, 0, dimod.SPIN)
+  135  
+  136          states = States(State.from_sample({'a': 1, 'b': -1}, bqm),
+  137                          State.from_sample({'a': -1, 'b': 1}, bqm))
+  138  
+  139          expected = State.from_samples([{'a': 1, 'b': -1}, {'a': -1, 'b': 1}], bqm)
+  140  
+  141          state = MergeSamples().run(states).result()
+  142  
+  143          self.assertEqual(state, expected)
+===========================================================
+tests/test_composers.py:145-158 (function test_aggregation)
+  BC 10: line 146 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 146 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  145      def test_aggregation(self):
+  146          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1}, 0, dimod.SPIN)
+  147  
+  148          states = States(State.from_sample({'a': 1, 'b': -1}, bqm),
+  149                          State.from_sample({'a': 1, 'b': -1}, bqm))
+  150  
+  151          expected = State(
+  152              problem=bqm,
+  153              samples=dimod.SampleSet.from_samples_bqm(
+  154                  {'a': 1, 'b': -1}, bqm, num_occurrences=[2]))
+  155  
+  156          state = MergeSamples(aggregate=True).run(states).result()
+  157  
+  158          self.assertEqual(state, expected)
+=====================================================
+tests/test_composers.py:163-174 (function test_empty)
+  BC 10: line 166 col 14 call high via import [pylocate]  ref dimod.BQM
+  BC 28: line 166 col 14 call high via import [pylocate]  ref dimod.BQM
+  163      def test_empty(self):
+  164          "At least one input sample is required."
+  165  
+  166          bqm = dimod.BQM.from_ising({}, {'ab': 1})
+  167  
+  168          inp = State(problem=bqm, samples=None)
+  169          with self.assertRaises(ValueError):
+  170              ExplodeSamples().run(inp).result()
+  171  
+  172          inp = State(problem=bqm, samples=SampleSet.empty())
+  173          with self.assertRaises(ValueError):
+  174              ExplodeSamples().run(inp).result()
+======================================================
+tests/test_composers.py:176-187 (function test_single)
+  BC 10: line 179 col 14 call high via import [pylocate]  ref dimod.BQM
+  BC 28: line 179 col 14 call high via import [pylocate]  ref dimod.BQM
+  176      def test_single(self):
+  177          "One input sample should produce one output state with that sample."
+  178  
+  179          bqm = dimod.BQM.from_ising({}, {'ab': 1})
+  180  
+  181          inp = State.from_sample({'a': 1, 'b': 1}, bqm)
+  182  
+  183          exp = States(inp.updated())
+  184  
+  185          out = ExplodeSamples().run(inp).result()
+  186  
+  187          self.assertEqual(out, exp)
+======================================================
+tests/test_composers.py:189-202 (function test_simple)
+  BC 10: line 192 col 14 call high via import [pylocate]  ref dimod.BQM
+  BC 28: line 192 col 14 call high via import [pylocate]  ref dimod.BQM
+  189      def test_simple(self):
+  190          "Two output states created for two input samples, in correct order."
+  191  
+  192          bqm = dimod.BQM.from_ising({}, {'ab': 1})
+  193  
+  194          inp = State.from_samples([{'a': 1, 'b': 1},
+  195                                    {'a': -1, 'b': 1}], bqm)
+  196  
+  197          exp = States(State.from_sample({'a': 1, 'b': 1}, bqm),
+  198                       State.from_sample({'a': -1, 'b': 1}, bqm))
+  199  
+  200          out = ExplodeSamples().run(inp).result()
+  201  
+  202          self.assertEqual(out, exp)
+==========================================================
+tests/test_composers.py:286-300 (function test_validation)
+  BC 10: line 287 col 15 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 287 col 15 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 10: line 288 col 15 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 288 col 15 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  286      def test_validation(self):
+  287          bqm1 = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, dimod.SPIN)
+  288          bqm2 = dimod.BinaryQuadraticModel({'b': 1}, {}, 0, dimod.SPIN)
+  289          s1 = State.from_sample({'a': +1}, bqm1)
+  290          s2 = State.from_sample({'b': -1}, bqm2)
+  291  
+  292          # two input states required
+  293          with self.assertRaises(ValueError):
+  294              inp = States(s1, s1, s1)
+  295              IsoenergeticClusterMove().run(inp).result()
+  296  
+  297          # variables must match
+  298          with self.assertRaises(ValueError):
+  299              inp = States(s1, s2)
+  300              IsoenergeticClusterMove().run(inp).result()
+=============================================================
+tests/test_composers.py:302-318 (function test_triangle_flip)
+  BC 10: line 303 col 14 call high via import [pylocate]  ref dimod.BQM
+  BC 28: line 303 col 14 call high via import [pylocate]  ref dimod.BQM
+  302      def test_triangle_flip(self):
+  303          bqm = dimod.BQM.from_qubo({'ab': 1, 'bc': 1, 'ca': 1})
+  304          s1 = State.from_samples({'a': 0, 'b': 1, 'c': 1}, bqm)
+  305          s2 = State.from_samples({'a': 1, 'b': 0, 'c': 1}, bqm)
+  306  
+  307          icm = IsoenergeticClusterMove()
+  308          inp = States(s1, s2)
+  309          res = icm.run(inp).result()
+  310  
+  311          # Expected: ('a', 'b') identified as (the sole) cluster, selected,
+  312          # resulting in variables {'a', 'b'} flipped. Effectively, input states
+  313          # are simply swapped.
+  314          self.assertEqual(res[0].samples, s2.samples)
+  315          self.assertEqual(res[1].samples, s1.samples)
+  316  
+  317          # verify total samples energy doesn't change after ICM
+  318          self.assertEqual(self.total_energy(inp), self.total_energy(res))
+===================================================================
+tests/test_composers.py:320-336 (function test_ising_triangle_flip)
+  BC 10: line 321 col 14 call high via import [pylocate]  ref dimod.BQM
+  BC 28: line 321 col 14 call high via import [pylocate]  ref dimod.BQM
+  320      def test_ising_triangle_flip(self):
+  321          bqm = dimod.BQM.from_ising({}, {'ab': 1, 'bc': 1, 'ca': 1})
+  322          s1 = State.from_samples({'a': -1, 'b': +1, 'c': +1}, bqm)
+  323          s2 = State.from_samples({'a': +1, 'b': -1, 'c': +1}, bqm)
+  324  
+  325          icm = IsoenergeticClusterMove()
+  326          inp = States(s1, s2)
+  327          res = icm.run(inp).result()
+  328  
+  329          # Expected: ('a', 'b') identified as (the sole) cluster, selected,
+  330          # resulting in variables {'a', 'b'} flipped. Effectively, input states
+  331          # are simply swapped.
+  332          self.assertEqual(res[0].samples, s2.samples)
+  333          self.assertEqual(res[1].samples, s1.samples)
+  334  
+  335          # verify total samples energy doesn't change after ICM
+  336          self.assertEqual(self.total_energy(inp), self.total_energy(res))
+===================================================================================
+tests/test_composers.py:375-413 (function test_bimodal_cluster_sampling_statistics)
+  BC 10: line 376 col 14 call high via import [pylocate]  ref dimod.BQM
+  BC 28: line 376 col 14 call high via import [pylocate]  ref dimod.BQM
+  375      def test_bimodal_cluster_sampling_statistics(self):
+  376          bqm = dimod.BQM.from_qubo({'ab': 1, 'bd': 1, 'dc': 1, 'ca': 1})
+  377          nodes = sorted(bqm.variables)
+  378  
+  379          s1 = State.from_samples(dict(zip(nodes, [0, 1,
+  380                                                   0, 0])), bqm)
+  381          s2 = State.from_samples(dict(zip(nodes, [0, 0,
+  382                                                   1, 0])), bqm)
+  383  
+  384          exp1 = SampleSet.from_samples_bqm(dict(zip(nodes, [0, 0,
+  385                                                             0, 0])), bqm)
+  386          exp2 = SampleSet.from_samples_bqm(dict(zip(nodes, [0, 1,
+  387                                                             1, 0])), bqm)
+  388  
+  389          icm = IsoenergeticClusterMove(seed=None)
+  390          inp = States(s1, s2)
+  391          exp = [exp1, exp2]
+  392  
+  393          # split between [exp1, exp2] and [exp2, exp1] as output samples
+  394          # should be ~50%
+  395          cnt = 0
+  396          n = 100
+  397          for _ in range(n):
+  398              res = icm.run(inp).result()
+  399              r1, r2 = pluck(res, 'samples')
+  400  
+  401              # test responses are valid
+  402              self.assertIn(r1, exp)
+  403              self.assertIn(r2, exp)
+  404  
+  405              # verify total samples energy doesn't change after ICM
+  406              self.assertEqual(self.total_energy(inp), self.total_energy(res))
+  407  
+  408              # count responses
+  409              if r1 == exp1 and r2 == exp2:
+  410                  cnt += 1
+  411  
+  412          self.assertLess(cnt, 0.75 * n)
+  413          self.assertGreater(cnt, 0.25 * n)

@@ -1,0 +1,178 @@
+diff --git a/app/model/response_cut_circuits.py b/app/model/response_cut_circuits.py
+index 87add29..3c67acb 100644
+--- a/app/model/response_cut_circuits.py
++++ b/app/model/response_cut_circuits.py
+@@ -22,6 +22,7 @@ import pickle
+ 
+ import jsonpickle
+ import marshmallow as ma
++from qiskit import qasm2
+ from qiskit import qasm3
+ 
+ 
+@@ -41,9 +42,9 @@ class CutCircuitsResponse:
+         super().__init__()
+         self.max_subcircuit_width = max_subcircuit_width
+         if format == "openqasm2":
+-            self.subcircuits = [circ.qasm() for circ in subcircuits]
++            self.subcircuits = [qasm2.dumps(circ) for circ in subcircuits]
+             self.individual_subcircuits = [
+-                circ.qasm() for circ in individual_subcircuits
++                qasm2.dumps(circ) for circ in individual_subcircuits
+             ]
+         elif format == "openqasm3":
+             self.subcircuits = [qasm3.dumps(circ) for circ in subcircuits]
+diff --git a/app/model/response_gate_cut_circuits.py b/app/model/response_gate_cut_circuits.py
+index 4a7491e..a7e6153 100644
+--- a/app/model/response_gate_cut_circuits.py
++++ b/app/model/response_gate_cut_circuits.py
+@@ -21,6 +21,7 @@ import codecs
+ import pickle
+ 
+ import marshmallow as ma
++from qiskit import qasm2
+ from qiskit import qasm3
+ 
+ 
+@@ -36,7 +37,7 @@ class GateCutCircuitsResponse:
+         super().__init__()
+         if format == "openqasm2":
+             self.individual_subcircuits = [
+-                circ.qasm() for circ in individual_subcircuits
++                qasm2.dumps(circ) for circ in individual_subcircuits
+             ]
+         elif format == "openqasm3":
+             self.individual_subcircuits = [
+diff --git a/app/partition.py b/app/partition.py
+index dd7f44e..9c92a49 100644
+--- a/app/partition.py
++++ b/app/partition.py
+@@ -39,7 +39,7 @@ def dag_to_hypergraph(dag: DAGDependency, k=2):
+         e += 1
+         index_vector.append(len(edge_vector))
+         for qarg in node.qargs:
+-            edge_vector.append(qarg.index)
++            edge_vector.append(dag.qubits.index(qarg))
+ 
+     return kahypar.Hypergraph(n, e, index_vector, edge_vector, k)
+ 
+diff --git a/requirements.txt b/requirements.txt
+index 3189232..f2eaca8 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,6 +1,6 @@
+ Flask==2.1.2
+ Flask-RESTful==0.3.9
+-qiskit==0.43.0
++qiskit==1.0.2
+ requests==2.28.0
+ urllib3==1.26.9
+ Werkzeug==2.1.2
+diff --git a/test/test_gate_cutting.py b/test/test_gate_cutting.py
+index a644a72..3fef56c 100644
+--- a/test/test_gate_cutting.py
++++ b/test/test_gate_cutting.py
+@@ -7,6 +7,7 @@ from collections import defaultdict
+ 
+ import numpy as np
+ from circuit_knitting.cutting import partition_problem, generate_cutting_experiments
++from qiskit import qasm2
+ from qiskit import qasm3
+ from qiskit.circuit.library import EfficientSU2
+ from qiskit.quantum_info import PauliList
+@@ -36,7 +37,7 @@ def _generate_reconstruction_test(num_qubits=4, partition_labels=None, reps=2):
+     circuit = circuit.decompose()
+ 
+     params = [np.random.random() * 2 * np.pi for _ in circuit.parameters]
+-    circuit = circuit.bind_parameters(params)
++    circuit = circuit.assign_parameters(params)
+ 
+     partitioned_problem = partition_problem(
+         circuit=circuit,
+@@ -134,7 +135,7 @@ class FlaskClientGateCuttingTestCase(unittest.TestCase):
+             "/gate-cutting/combineResultsQuokka",
+             data=json.dumps(
+                 {
+-                    "circuit": circuit.qasm(),
++                    "circuit": qasm2.dumps(circuit),
+                     "subcircuit_results": results,
+                     "cuts": {
+                         "subcircuit_labels": subcircuit_labels,
+diff --git a/test/test_partition.py b/test/test_partition.py
+index d5f309f..87ddfa5 100644
+--- a/test/test_partition.py
++++ b/test/test_partition.py
+@@ -18,7 +18,7 @@ class PartitionTestCase(unittest.TestCase):
+         circuit = circuit.decompose()
+ 
+         params = [(np.pi * i) / 16 for i in range(len(circuit.parameters))]
+-        circuit = circuit.bind_parameters(params)
++        circuit = circuit.assign_parameters(params)
+         partitions, partition_sizes = get_partitions(
+             circuit,
+             num_partitions=num_partitions,
+diff --git a/test/test_reconstruction.py b/test/test_reconstruction.py
+index dfd7d8c..0d3049a 100644
+--- a/test/test_reconstruction.py
++++ b/test/test_reconstruction.py
+@@ -14,7 +14,7 @@ from circuit_knitting.cutting.cutqc import (
+ from circuit_knitting.cutting.cutqc.wire_cutting_evaluation import (
+     run_subcircuits,
+ )
+-from qiskit import QuantumCircuit, transpile
++from qiskit import QuantumCircuit, qasm2, transpile
+ from qiskit.circuit.library import EfficientSU2
+ from qiskit.providers import JobError, JobTimeoutError
+ from qiskit.providers.jobstatus import JOB_FINAL_STATES
+@@ -46,7 +46,7 @@ def generate_su2_test(num_qubits):
+     circuit = circuit.decompose()
+ 
+     params = [(np.pi * i) / 16 for i in range(len(circuit.parameters))]
+-    circuit = circuit.bind_parameters(params)
++    circuit = circuit.assign_parameters(params)
+     cuts = cut_circuit_wires(
+         circuit=circuit,
+         method="automatic",
+@@ -64,9 +64,9 @@ def generate_su2_test(num_qubits):
+ 
+     subcircuit_instance_probabilities = run_subcircuits(individual_subcircuits)
+ 
+-    cuts["subcircuits"] = [sc.qasm() for sc in cuts["subcircuits"]]
++    cuts["subcircuits"] = [qasm2.dumps(sc) for sc in cuts["subcircuits"]]
+     cuts["complete_path_map"] = jsonpickle.encode(cuts["complete_path_map"], keys=True)
+-    cuts["individual_subcircuits"] = [sc.qasm() for sc in individual_subcircuits]
++    cuts["individual_subcircuits"] = [qasm2.dumps(sc) for sc in individual_subcircuits]
+     cuts["init_meas_subcircuit_map"] = jsonpickle.encode(
+         init_meas_subcircuit_map, keys=True
+     )
+@@ -106,7 +106,7 @@ class FlaskClientTestCase(unittest.TestCase):
+             "/combineResults",
+             data=json.dumps(
+                 {
+-                    "circuit": circuit.qasm(),
++                    "circuit": qasm2.dumps(circuit),
+                     "subcircuit_results": subcircuit_instance_probabilities,
+                     "cuts": cuts,
+                 },
+@@ -130,7 +130,7 @@ class FlaskClientTestCase(unittest.TestCase):
+             "/combineResultsQuokka",
+             data=json.dumps(
+                 {
+-                    "circuit": circuit.qasm(),
++                    "circuit": qasm2.dumps(circuit),
+                     "subcircuit_results": subcircuit_instance_probabilities,
+                     "cuts": cuts,
+                 },
+diff --git a/test/test_reconstruction_gate_cutting.py b/test/test_reconstruction_gate_cutting.py
+index 7e00d24..b27f586 100644
+--- a/test/test_reconstruction_gate_cutting.py
++++ b/test/test_reconstruction_gate_cutting.py
+@@ -48,7 +48,7 @@ def _generate_reconstruction_test(num_qubits=4, partition_labels=None, reps=2):
+     circuit = circuit.decompose()
+ 
+     params = [np.random.random() * 2 * np.pi for _ in circuit.parameters]
+-    circuit = circuit.bind_parameters(params)
++    circuit = circuit.assign_parameters(params)
+ 
+     observables = PauliList(["Z" * num_qubits])
+ 

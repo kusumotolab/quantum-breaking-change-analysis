@@ -1,0 +1,60 @@
+
+        for method, kwargs in method_list:
+            if method.supports_basis_gates:
+                kwargs["basis_gates"] = self._basis_gates
+            if method.supports_natural_direction:
+                kwargs["natural_direction"] = self._natural_direction
+            if method.supports_pulse_optimize:
+                kwargs["pulse_optimize"] = self._pulse_optimize
+            if method.supports_gate_lengths:
+                _gate_lengths = _gate_lengths or _build_gate_lengths(self._target)
+                kwargs["gate_lengths"] = _gate_lengths
+            if method.supports_gate_errors:
+                _gate_errors = _gate_errors or _build_gate_errors(self._target)
+                kwargs["gate_errors"] = _gate_errors
+            if method.supports_gate_lengths_by_qubit:
+                _gate_lengths_by_qubit = _gate_lengths_by_qubit or _build_gate_lengths_by_qubit(
+                    self._target
+                )
+                kwargs["gate_lengths_by_qubit"] = _gate_lengths_by_qubit
+            if method.supports_gate_errors_by_qubit:
+                _gate_errors_by_qubit = _gate_errors_by_qubit or _build_gate_errors_by_qubit(
+                    self._target
+                )
+                kwargs["gate_errors_by_qubit"] = _gate_errors_by_qubit
+            supported_bases = method.supported_bases
+        self._natural_direction = natural_direction
+        self._plugin_config = plugin_config
+        self._fallback_on_default = fallback_on_default
+        # Bypass target if it doesn't contain any basis gates (i.e it's _FakeTarget), as this
+        # not part of the official target model.
+273:    def _run_plugin_synthesis(self, method, kwargs, unitary, qubit_indices, qargs):
+274-        """Helper to run the synthesis plugin."""
+275-        if method.supports_coupling_map:
+276-            kwargs["coupling_map"] = (
+277-                self._coupling_map,
+278-                [qubit_indices[x] for x in qargs],
+279-            )
+280-        return method.run(unitary, **kwargs)
+281-
+282-    def _run_main_loop(
+283-        self, dag, qubit_indices, plugin_method, plugin_kwargs, default_method, default_kwargs
+284-    ):
+285-        """Inner loop for the optimizer, after all DAG-independent set-up has been completed."""
+286-        for node in dag.op_nodes():
+287-            if node.name not in CONTROL_FLOW_OP_NAMES:
+288-                continue
+289-            new_op = node.op.replace_blocks(
+--
+325:                synth_dag = self._run_plugin_synthesis(
+326-                    method, kwargs, unitary, qubit_indices, node.qargs
+327-                )
+328-
+329-                # In the case that a non-default method was used and the option fallback_on_default
+330-                # is set, check whether the unitary was successfully synthesized: the returned
+331-                # circuit is not ``None``. If not, we fall back on running the default plugin.
+332-                if (not use_default_method) and self._fallback_on_default and (synth_dag is None):
+333:                    synth_dag = self._run_plugin_synthesis(
+334-                        default_method, default_kwargs, unitary, qubit_indices, node.qargs
+335-                    )
+336-

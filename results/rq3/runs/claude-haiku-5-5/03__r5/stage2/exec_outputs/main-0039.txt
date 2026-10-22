@@ -1,0 +1,43 @@
+    
+        Raises:
+            QiskitError: if unable to unroll given the basis due to undefined
+            decomposition rules (such as a bad basis) or excessive recursion.
+    
+        Returns:
+            DAGCircuit: output unrolled dag
+        """
+    
+        if self._basis_gates is None and self._target is None:
+            return dag
+    
+        device_insts = {"measure", "reset", "barrier", "snapshot", "delay", "store"}
+        if self._target is None:
+            device_insts |= set(self._basis_gates)
+--
+            try:
+                unrolled = getattr(node.op, "definition", None)
+            except TypeError as err:
+                raise QiskitError(f"Error decomposing node {node.name}: {err}") from err
+    
+            if unrolled is None:
+                # opaque node
+>               raise QiskitError(
+                    f"Cannot unroll the circuit to the given basis, {str(self._basis_gates)}. "
+                    f"Instruction {node.op.name} not found in equivalence library "
+                    "and no rule found to expand."
+                )
+E               qiskit.exceptions.QiskitError: "Cannot unroll the circuit to the given basis, ['x', 'y', 'rz', 'delay', 'initialize', 'measure_x', 'measure', 'cx']. Instruction delay not found in equivalence library and no rule found to expand."
+
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/basis/unroll_custom_definitions.py:99: QiskitError
+../venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:70
+    out_program = dag_to_circuit(passmanager_ir, copy_operations=False)
+
+../venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:70
+    out_program = dag_to_circuit(passmanager_ir, copy_operations=False)
+
+tests/local/test_simulation.py::test_interpolated_cat
+
+tests/local/test_simulation.py::test_interpolated_cat
+
+=========================== short test summary info ============================
+FAILED tests/local/test_simulation.py::test_interpolated_cat - qiskit.excepti...

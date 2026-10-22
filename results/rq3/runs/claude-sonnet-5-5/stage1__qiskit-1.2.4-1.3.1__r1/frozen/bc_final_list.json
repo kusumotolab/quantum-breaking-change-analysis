@@ -1,0 +1,492 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "Reference": [
+        "releasenotes/notes/1.3/add-qpy-v13-3b22ae33045af6c1.yaml (upgrade_qpy)",
+        "qiskit/qpy/common.py @1.2.4 vs @1.3.1"
+      ],
+      "BC_description": "Qiskit 1.3.0: qpy.dump now emits QPY format version 13 by default (QPY_VERSION 12 -> 13 in qiskit/qpy/common.py; dump's `version` default is common.QPY_VERSION). Payloads written without an explicit version can only be loaded by Qiskit 1.3.0 or later.",
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.qpy.dump",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.qpy.interface.dump",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "version",
+              "position": 4
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "Before: qpy.dump(circuits, fptr)  After (when the payload must load in Qiskit < 1.3): qpy.dump(circuits, fptr, version=12)",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 1,
+      "Reference": [
+        "releasenotes/notes/1.3/add-qv-function-a8990e248d5e7e1a.yaml (upgrade_circuits)"
+      ],
+      "BC_description": "Qiskit 1.3.0: QuantumVolume generates different unitary matrices and permutations for a given seed than 1.2 because a new internal random number generator is used. Same seed no longer reproduces the same circuit (signature of QuantumVolume.__init__ is unchanged).",
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.QuantumVolume",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.quantum_volume.QuantumVolume",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "No code change restores old output. Per the release note: generate the circuit with Qiskit 1.2 (flatten=True), export with qpy.dump, and load it with qpy.load in 1.3.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 2,
+      "Reference": [
+        "releasenotes/notes/1.3/backend-sampler-v2-level1-dc13af460cd38454.yaml (upgrade_primitives)",
+        "qiskit/primitives/backend_sampler_v2.py @1.3.1 (clear_metadata=False)"
+      ],
+      "BC_description": "Qiskit 1.3.0: BackendSamplerV2 no longer clears circuit metadata before passing circuits to the wrapped BackendV2.run (1.3.1 passes clear_metadata=False to the internal circuit bit-array/preparation). Clients relying on cleared metadata see it on the circuits the backend receives.",
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.primitives.BackendSamplerV2",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.backend_sampler_v2.BackendSamplerV2",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: sampler.run([circuit])  After: circuit.metadata.clear(); sampler.run([circuit])  (only if the old clearing behaviour is needed)",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 3,
+      "Reference": [
+        "releasenotes/notes/1.3/dag-oxide-60b3d7219cb21703.yaml (upgrade_transpiler)",
+        "crates/circuit/src/dag_circuit.rs, dag_node.rs @1.3.1"
+      ],
+      "BC_description": "Qiskit 1.3.0: DAGCircuit was ported to Rust. DAGNode/DAGOpNode/DAGInNode/DAGOutNode objects returned from DAGCircuit methods are no longer shared references to the DAG's data: each call creates a new Python instance (equal by ==, not identical), so in-place mutation such as `node.op = new_op` no longer modifies the DAG.",
+      "bc_type": null,
+      "Changed_object": {
+        "type": "write",
+        "targets": [
+          {
+            "fqn": "qiskit.dagcircuit.DAGOpNode",
+            "member": "op",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagnode.DAGOpNode",
+            "member": "op",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGOpNode",
+            "member": "qargs",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagnode.DAGOpNode",
+            "member": "qargs",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGOpNode",
+            "member": "cargs",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagnode.DAGOpNode",
+            "member": "cargs",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: for node in dag.op_nodes(): node.op = new_op  After: for node in dag.op_nodes(): dag.substitute_node(node, new_op)  (or DAGCircuit.substitute_node_with_dag)",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 4,
+      "Reference": [
+        "qiskit/dagcircuit/dagcircuit.py @1.2.4 vs crates/circuit/src/dag_circuit.rs @1.3.1",
+        "releasenotes/notes/1.3/dag-oxide-60b3d7219cb21703.yaml"
+      ],
+      "BC_description": "Qiskit 1.3.0: DAGCircuit private Python attributes were removed in the Rust port: _multi_graph, _op_names, _qubit_indices, _clbit_indices, _vars_info, _vars_by_type, _key_cache, _global_phase, _calibrations. They exist in 1.2.4 dagcircuit.py and appear in neither dagcircuit.py nor dag_circuit.rs at 1.3.1. Clients (custom passes) reaching into them break.",
+      "bc_type": "field_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_multi_graph",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_multi_graph",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_op_names",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_op_names",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_qubit_indices",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_qubit_indices",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_clbit_indices",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_clbit_indices",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_vars_info",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_vars_info",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_vars_by_type",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_vars_by_type",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_key_cache",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_key_cache",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_global_phase",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_global_phase",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_calibrations",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_calibrations",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "No official migration (private API). Use the public DAGCircuit API (e.g. dag.op_nodes(), dag.topological_op_nodes(), dag.find_bit(), dag.global_phase).",
+      "RequireInfo": "No upstream migration for private attributes; the fix depends on how the client used them.",
+      "RequireInfoFlag": true
+    },
+    {
+      "Id": 5,
+      "Reference": [
+        "qiskit/dagcircuit/dagcircuit.py @1.2.4 vs @1.3.1, crates/circuit/src/dag_circuit.rs"
+      ],
+      "BC_description": "Qiskit 1.3.0: DAGCircuit private helper methods removed in the Rust port: _add_var, _add_wire, _check_wires, _decrement_op, _increment_op, _is_wire_idle, _remove_idle_wire. Present in 1.2.4 dagcircuit.py, absent in 1.3.1 python and rust sources.",
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_add_var",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_add_var",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_add_wire",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_add_wire",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_check_wires",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_check_wires",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_decrement_op",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_decrement_op",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_increment_op",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_increment_op",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_is_wire_idle",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_is_wire_idle",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "_remove_idle_wire",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+            "member": "_remove_idle_wire",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "No official migration (private API). Use the public DAGCircuit API (add_qubits/add_clbits/add_input_var/add_declared_var, remove_op_node, etc.).",
+      "RequireInfo": "No upstream migration for private methods; the fix depends on how the client used them.",
+      "RequireInfoFlag": true
+    },
+    {
+      "Id": 6,
+      "Reference": [
+        "releasenotes/notes/1.3/hls-with-ancillas-d6792b41dfcf4aac.yaml (upgrade_transpiler)",
+        "qiskit/compiler/transpiler.py @1.3.1 line 98"
+      ],
+      "BC_description": "Qiskit 1.3.0: transpile() now assumes qubits start in |0> (new parameter qubits_initially_zero=True, absent in 1.2.4), enabling optimisations in high-level synthesis that are wrong for circuits run on non-zero initial states. Behaviour of calls that do not pass it changes.",
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.transpile",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.transpile",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.transpiler.transpile",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "qubits_initially_zero",
+              "position": null
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "Before: transpile(qc, ...)  After (if qubits may be non-zero initially): transpile(qc, ..., qubits_initially_zero=False)",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 7,
+      "Reference": [
+        "releasenotes/notes/1.3/pauli-evo-plugins-612850146c3f7d49.yaml (upgrade)"
+      ],
+      "BC_description": "Qiskit 1.3.0: PauliEvolutionGate, EvolvedOperatorAnsatz and PauliFeatureMap now diagonalise the Pauli-Y operator with sqrt(X) (SXGate/SXdgGate) instead of H S or RX(-pi/2); generated circuits (gates, decompositions) differ from 1.2.",
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.PauliEvolutionGate",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.EvolvedOperatorAnsatz",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.PauliFeatureMap",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Per the release note: build circuits with Qiskit 1.2 and export via qpy.dump, or write a custom TransformationPass that translates SX back to the desired basis-change gates. No code snippet is given upstream.",
+      "RequireInfo": "Upstream gives no concrete Before/After code; fix depends on whether the client depends on the exact gate decomposition.",
+      "RequireInfoFlag": true
+    },
+    {
+      "Id": 8,
+      "Reference": [
+        "git commit 54fe09b21 (#13193)",
+        "qiskit/synthesis/two_qubit/weyl.py @1.2.4 (deleted @1.3.1)",
+        "crates/accelerate/src/two_qubit_decompose.rs @1.3.1 line 2416"
+      ],
+      "BC_description": "Qiskit 1.3.0: private module qiskit.synthesis.two_qubit.weyl (functions transform_to_magic_basis, weyl_coordinates) was deleted (PR #13193). weyl_coordinates now exists only as a Rust function; transform_to_magic_basis has no replacement.",
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.synthesis.two_qubit.weyl",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from qiskit.synthesis.two_qubit.weyl import weyl_coordinates  After: from qiskit._accelerate.two_qubit_decompose import weyl_coordinates  (private extension module, per PR #13193; transform_to_magic_basis has no replacement)",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 9,
+      "Reference": [
+        "git diff --name-status 1.2.4 1.3.1 (R091/R088)",
+        "qiskit/circuit/library/data_preparation/__init__.py @1.3.1"
+      ],
+      "BC_description": "Qiskit 1.3.0: modules qiskit.circuit.library.data_preparation.z_feature_map and zz_feature_map were renamed to _z_feature_map / _zz_feature_map. The old module paths no longer exist at 1.3.1 (no shim); ZFeatureMap and ZZFeatureMap remain importable from qiskit.circuit.library.data_preparation and qiskit.circuit.library.",
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "import",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.data_preparation.z_feature_map",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.data_preparation.zz_feature_map",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from qiskit.circuit.library.data_preparation.z_feature_map import ZFeatureMap  After: from qiskit.circuit.library import ZFeatureMap",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 10,
+      "Reference": [
+        "git commits f3bac5a04 (#13237), 4e573f36f (#12811)",
+        "qiskit/transpiler/passes/basis/basis_translator.py @1.2.4 vs @1.3.1"
+      ],
+      "BC_description": "Qiskit 1.3.0: BasisTranslator internals moved to Rust. qiskit.transpiler.passes.basis.basis_translator no longer defines StopIfBasisRewritable, BasisSearchVisitor, _basis_search, _compose_transforms, _get_example_gates (none defined at 1.3.1). Imports of these names fail.",
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.passes.basis.basis_translator.StopIfBasisRewritable",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.basis.basis_translator.BasisSearchVisitor",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.basis.basis_translator._basis_search",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.basis.basis_translator._compose_transforms",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.basis.basis_translator._get_example_gates",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No official migration (internal helpers). Use BasisTranslator via PassManager; the search logic now lives in qiskit._accelerate.basis.",
+      "RequireInfo": "Upstream gives no replacement for the removed internal helpers.",
+      "RequireInfoFlag": true
+    },
+    {
+      "Id": 11,
+      "Reference": [
+        "releasenotes/notes/1.3/py3.9-min-now-c9781484a0eb288e.yaml (upgrade)",
+        "pyproject.toml @1.2.4 vs @1.3.1"
+      ],
+      "BC_description": "Qiskit 1.3.0: minimum supported Python raised from 3.8 to 3.9 (requires-python >=3.8 -> >=3.9 in pyproject.toml).",
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "Run on Python >= 3.9.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    }
+  ]
+}

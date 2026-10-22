@@ -1,0 +1,130 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 42
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "4ab23517-87e2-4b86-9526-d2b836124439",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 2 is complete. Both validation commands pass in the sandbox on cirq-core 0.13.1, and `repair_report.py validate` accepted the report (36 BC dispositions). The sandbox is stopped.\n\n## Dispositions\nThe locator run was complete (no unparsed files, no star imports), so no supplemental scan was needed. It hit 4 of the 36 breaking changes (BCs).\n\n| BC | Disposition | Detail |\n|---|---|---|\n| 2 `cirq.subwavefunction` | repaired | Now `cirq.sub_state_vector` in `paulicirq/utils/_tf.py`. |\n| 12 `cirq.TrialResult` | repaired | Now `cirq.Result` in the three `*_test_gate.py` modules. |\n| 14 `cirq.measurement_key` | repaired | Now `cirq.measurement_key_name` in `paulicirq/utils/_cirq.py`. |\n| 26 `cirq.rx`/`ry`/`rz` | unaffected | These calls only build gates. I found no `type(...) is XPowGate`, equality or repr/JSON dependence. |\n| The other 32 | not_found | No locator hits. |\n\n## Fixes the BC list missed\nValidation exposed three further breaks that the locator could not find. I fixed them and recorded them in the report notes.\n\n- **`_resolve_parameters_` signature:** cirq 0.13 passes a second `recursive` argument. I added `recursive: bool = True` to six `_resolve_parameters_` methods in the gate, op-tree and linear-combination classes.\n- **`.final_state` renamed:** it is now `.final_state_vector`. This changes `paulicirq/linear_combinations.py` and three test files.\n- **Entangled-state error:** `substates()` in `_tf.py` now catches cirq's new `EntangledStateError` and re-raises a plain `ValueError` with the same message. `tf.map_fn` cannot re-raise the custom subclass, and callers expect `ValueError`. This is a translation, not a swallowed error.\n- **Test regex:** I updated the entangled-state test's regex from \"wavefunction\" to \"state vector\" to match cirq's new message. The assertion is no longer the old one verbatim, though it checks the same thing.\n\n## Dependency declarations\n`requirements.txt` changed from `cirq==0.8.2` to `cirq==0.13.1`, and `setup.py` from `cirq==0.5.0` to `cirq==0.13.1`. The client has no lockfile.\n\n## Validation\n- **Before the repair:** the baseline failed on `ImportError: cannot import name 'TrialResult'`.\n- **After the repair:**\n  - Install commands ran, and the version probe reported cirq-core 0.13.1.\n  - `python -c \"import paulicirq.grad\"` passed (seq 27).\n  - The pytest command passed, with 103 passed and 7 deselected as declared (seq 28).\n- **Extra installs:** none were needed.\n\nThe full `git diff` is above. `workspace/paulicirq.egg-info/` is an untracked leftover from the declared `pip install -e` command.",
+  "cost": {
+    "total_cost_usd": 0.40774559999999993,
+    "input_tokens": 48,
+    "output_tokens": 11819,
+    "cache_read_input_tokens": 786752,
+    "cache_creation_input_tokens": 52745
+  },
+  "model_usage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 48,
+      "outputTokens": 11819,
+      "cacheReadInputTokens": 786752,
+      "cacheCreationInputTokens": 52745,
+      "webSearchRequests": 0,
+      "costUSD": 0.4074989,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1393,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-haiku-5-5": {
+      "inputTokens": 2322,
+      "outputTokens": 29,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0002467,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 229.46,
+  "api_duration_s": 95.21,
+  "turns": 25,
+  "tool_calls": {
+    "Read": 2,
+    "Bash": 22
+  },
+  "script_calls": {
+    "preflight": 2,
+    "sandbox": 9,
+    "handoff": 1,
+    "py_locate": 1,
+    "repair_report": 4
+  },
+  "bash_commands": 22,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 99
+  },
+  "launch": {
+    "started": "2026-10-16T06:45:41",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T06:49:31",
+    "wall_s": 230.6,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "note: changed source files no BC claims: paulicirq/gates/gate_block.py, paulicirq/gates/general_rotation.py, paulicirq/gates/pauli_exp_gates.py, paulicirq/linear_combinations.py, paulicirq/op_tree.py, tests/gates_test/pauli_exp_gates_test.py, tests/utils.py, tests/utils_test.py\nRepair report valid: 36 BC dispositions, validation=passed, cirq==0.13.1 in the sandbox\n"
+  },
+  "diff_stat": " paulicirq/gates/gate_block.py            |  2 +-\n paulicirq/gates/general_rotation.py      |  2 +-\n paulicirq/gates/hadamard_test_gate.py    |  4 ++--\n paulicirq/gates/overlap_test_gate.py     |  4 ++--\n paulicirq/gates/pauli_exp_gates.py       |  6 +++---\n paulicirq/gates/swap_test_gate.py        |  4 ++--\n paulicirq/linear_combinations.py         |  5 +++--\n paulicirq/op_tree.py                     |  2 +-\n paulicirq/utils/_cirq.py                 |  2 +-\n paulicirq/utils/_tf.py                   | 11 ++++++++---\n requirements.txt                         |  2 +-\n setup.py                                 |  2 +-\n tests/gates_test/pauli_exp_gates_test.py |  8 ++++----\n tests/utils.py                           |  4 ++--\n tests/utils_test.py                      |  2 +-\n 15 files changed, 33 insertions(+), 27 deletions(-)\n"
+}

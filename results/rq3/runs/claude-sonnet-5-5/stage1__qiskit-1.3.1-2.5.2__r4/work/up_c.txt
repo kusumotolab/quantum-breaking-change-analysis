@@ -1,0 +1,396 @@
+## 1.2/annotated-params-116288d5628f7ee8.yaml
+  - |
+    The ``annotated`` argument of the :meth:`.Gate.control` method is now 
+    ``None``, which allows Qiskit to choose whether to annotate a controlled operation.
+    If the concrete implementation (``annotated=False``) is available, it will be returned by
+    default. Otherwise, the annotated implementation will be returned (``annotated=True``). 
+    This allows, for example, to defer the synthesis of controlled, parameterized gates.
+## 1.2/circuit-gates-rust-5c6ab6c58f7fd2c9.yaml
+  - |
+    The :class:`.Operation` instances of :attr:`.DAGOpNode.op`
+    being returned will not necessarily share a common reference to the
+    underlying object anymore. This was never guaranteed to be the case and
+    mutating the :attr:`~.DAGOpNode.op` directly by reference
+    was unsound and always likely to corrupt the dag's internal state tracking
+    Due to the internal refactor of the :class:`.QuantumCircuit` and
+    :class:`.DAGCircuit` to store standard gates in rust the output object from
+    :attr:`.DAGOpNode.op` will now likely be a copy instead of a shared instance. If you
+    need to mutate an element should ensure that you either do::
+
+      op = dag_node.op
+      op.params[0] = 3.14159
+      dag_node.op = op
+
+    or::
+
+      op = dag_node.op
+      op.params[0] = 3.14159
+      dag.substitute_node(dag_node, op)
+
+    instead of doing something like::
+
+      dag_node.op.params[0] = 3.14159
+
+    which will not work for any standard gates in this release. It would have
+    likely worked by chance in a previous release but was never an API guarantee.
+  - |
+    The :class:`.Operation` instances of :attr:`.CircuitInstruction.operation`
+    being returned will not necessarily share a common reference to the
+    underlying object anymore. This was never guaranteed to be the case and
+    mutating the :attr:`~.CircuitInstruction.operation` directly by reference
+    was unsound and always likely to corrupt the circuit, especially when
+    parameters were in use. Due to the internal refactor of the QuantumCircuit
+    to store standard gates in rust the output object from
+    :attr:`.CircuitInstruction.operation` will now likely be a copy instead
+    of a shared instance. If you need to mutate an element in the circuit (which
+    is strongly **not** recommended as it's inefficient and error prone) you
+    should ensure that you do::
+
+      from qiskit.circuit import QuantumCircuit
+
+      qc = QuantumCircuit(1)
+      qc.p(0)
+
+      op = qc.data[0].operation
+      op.params[0] = 3.14
+
+      qc.data[0] = qc.data[0].replace(operation=op)
+
+    instead of doing something like::
+
+      from qiskit.circuit import QuantumCircuit
+
+      qc = QuantumCircuit(1)
+      qc.p(0)
+
+      qc.data[0].operation.params[0] = 3.14
+
+    which will not work for any standard gates in this release. It would have
+    likely worked by chance in a previous release but was never an API guarantee.
+## 2.0/add-bit-register-rust-979dd113aefb3563.yaml
+  - |
+    :class:`.Bit` and :class:`.Register` as well as their subclassess are no
+    longer guaranteed to be comparable using ``is`` checks, due to conversions to
+    and from Python which may re-allocate each instance exposed to Python.
+  - |
+    :class:`.Bit` and :class:`.Register` (and their subclasses) can no longer be
+    subclassed.  This was never intended to be supported behavior, and doing so
+    would cause unspecified behavior in Qiskit.  It is no longer possible to do
+    this as an implementation detail of the classes.
+  - |
+    It is no longer possible to create instances of the base :class:`.Bit` and
+    :class:`.Register` classes is no longer possible. Directly instantiating
+    these classes was clearly documented as something that was **not** supported
+    and being able to do it was was just an implementation artifact of how the
+    class heirarchy in previous releases. Starting in this release it is no longer
+    possible to do this.
+## 2.0/boolean_expression_update-39c19edbbe71ba0d.yaml
+  - |
+    The :class:`.PhaseOracle` no longer relies on the `tweedledum` library
+    but might not be synthesized as effectively as before.
+    :class:`.BitFlipOracleGate` was added as an alternative to
+    directly synthesizing :class:`.BooleanExpression`, as this
+    class is removed in Qiskit 2.0. A :class:`.PhaseOracleGate`
+    was added and will replace :class:`.PhaseOracle` in Qiskit 3.0.
+
+    The interface of :class:`.PhaseOracle` was simplified; it no longer
+    accepts a `synthesizer` parameter, and the `expression` parameter
+    can only be a string; `ClassicalElement` has been deprecated in Qiskit 1.4.
+
+    :class:`.PhaseOracle` is used exactly as before:
+    
+    .. code-block:: python
+      
+      from qiskit.circuit.library.phase_oracle import PhaseOracle
+      bool_expr = "(x0 & x1 | ~x2) & x4"
+      oracle = PhaseOracle(bool_expr)
+      print(oracle)
+    
+    .. code-block:: text
+
+      q_0: ─o──■──■─
+            │  │  │ 
+      q_1: ─┼──o──■─
+            │  │  │ 
+      q_2: ─o──o──┼─
+            │  │  │ 
+      q_3: ─■──■──■─
+                      
+## 2.0/closes_12345-2356fd2d919e3f4a.yaml
+  - |
+    The method :meth:`.QuantumCircuit.measure_active` has changed the name of the classical register it creates,
+    as the previous name conflicted with an OpenQASM reserved word. Instead of ``measure``, it is now called ``meas``,
+    aligning with the register name used by :meth:`~.QuantumCircuit.measure_all`.
+## 2.0/control-flow-op-nodes-ceece8c398bd30ee.yaml
+  - |
+    :meth:`.DAGCircuit.control_flow_op_nodes` now always returns a list, even if empty.  Previously,
+    it returned ``None`` if empty, and never returned the empty list, which required special handling.
+    If you need to explicitly test for emptiness in both Qiskit 1.x and 2.x, you can do::
+
+      control_flow_nodes = dag.control_flow_op_nodes()
+      if not control_flow_nodes:
+          # There are no control-flow nodes.
+          pass
+## 2.0/fix-mcrz-19d14a8d973a82cb.yaml
+  - |
+    The generic control method for gates now avoids attempting to translate gates
+    into a supported basis, if the gate is already supported. This can slightly change the
+    synthesis of the controlled gate, although it should not increase the two-qubit gate count.
+## 2.0/fixes_11379-4c4d6d71213a1c8c.yaml
+  - |
+    Converting a quantum circuit to a gate with :func:`.converters.circuit_to_instruction` fails properly when given
+    circuit contains control flow instructions.
+## 2.0/private-add_control-2367872c0f7136c4.yaml
+  - |
+    The internal function ``qiskit.circuit.add_control.add_control`` was removed, as it is not part of the
+    public API. It had fragile preconditions to uphold and was a common source of bugs. Uses of ``add_control(SomeGate(...), ...)``
+    should change to ``SomeGate(...).control(...)`` using :meth:`.Gate.control` instead, which is far safer.
+## 2.0/qpy-missing-symengine-ee8265348c992ef3.yaml
+  - |
+    The :meth:`.ParameterExpression.sympify` method can now raise a
+    :class:`.MissingOptionalLibrary` exception if ``sympy`` is not installed.
+    In the Qiskit 1.x releases sympy was always guaranteed to be installed,
+    but starting in 2.x this is no longer a hard requirement and may only be
+    needed if you are using this method. As this functionality explicitly
+    requires ``sympy`` you will need to ensure you have ``sympy`` installed
+    to use the method.
+## 2.0/removal_13022-13f237b337e3d5fb.yaml
+  - |
+    The deprecated argument ``.dag`` for :class:`.DAGNode` and its subclasses :class:`.DAGOpNode`,
+    :class:`.DAGOutNode`, and :class:`.DAGInNode`.  ``dag`` was optional parameter when constructing
+    these objects that was unused and ignored since the 1.3.0 release. The parameter was deprecated
+    in 1.4 and has now been is removed.
+## 2.0/remove-circuit-cruft-30740668cf2f04e0.yaml
+  - |
+    The :class:`.QuantumCircuit` methods:
+
+    * ``cast``
+    * ``cbit_argument_conversion``
+    * ``cls_instances``
+    * ``cls_prefix``
+    * ``qbit_argument_conversion``
+
+    have been removed, following their deprecation in Qiskit 1.2.  These methods were internal
+    helper functions, and never intended to be public API.  No replacement is provided.
+## 2.0/remove-deadweight-5d68e3fa42fc19bd.yaml
+  - |
+    The deprecated attributes for :class:`~qiskit.circuit.Instruction` and :class:`.Gate`: ``duration`` and ``unit`` have been removed. This includes
+    setting the ``unit`` or ``duration`` arguments for any :class:`qiskit.circuit.Instruction`
+    or subclass. These attributes were deprecated in Qiskit 1.3.0 and 
+    were used to attach a custom execution
+    duration and unit for that duration to an individual instruction. However,
+    the source of truth of the duration of a gate is the :class:`.BackendV2`
+    :class:`.Target` which contains the duration for each instruction supported
+    on the backend. The duration of an instruction is not something that's
+    typically user adjustable and is an immutable property of the backend. If
+    you were previously using this capability to experiment with different
+    durations for gates you can mutate the
+    :attr:`.InstructionProperties.duration` field in a given :class:`.Target` to
+    set a custom duration for an instruction on a backend (the unit is always in
+    seconds in the :class:`.Target`).
+  - |
+    The deprecated attribute for :class:`qiskit.circuit.Instruction` and :class:`.Gate`: ``condition`` has been
+    removed. These attributes were deprecated in the 1.3.0 release.
+    This functionality has been superseded by the :class:`.IfElseOp` class
+    which can be used to describe a classical condition in a circuit.
+  - |
+    The deprecated methods for :class:`~qiskit.circuit.Instruction` and :class:`.Gate`: ``c_if`` and ``condition_bits``
+    have been removed. These methods were deprecated in the 1.3.0 release.
+    This functionality has been superseded by the :class:`.IfElseOp` class
+    which can be used to describe a classical condition in a circuit.
+    For example, a circuit previously using ``Instruction.c_if()`` like::
+
+        from qiskit.circuit import QuantumCircuit
+
+        qc = QuantumCircuit(2, 2)
+        qc.h(0)
+        qc.x(0).c_if(0, 1)
+        qc.z(1.c_if(1, 0)
+        qc.measure(0, 0)
+        qc.measure(1, 1)
+
+    can be rewritten as::
+
+        qc = QuantumCircuit(2, 2)
+        qc.h(0)
+        with expected.if_test((expected.clbits[0], True)):
+            qc.x(0)
+        with expected.if_test((expected.clbits[1], False)):
+            qc.z(1)
+        qc.measure(0, 0)
+        qc.measure(1, 1)
+
+  - |
+    The deprecated method ``InstructionSet.c_if`` has been removed. This method
+    was deprecated in the 1.3.0 release. This functionality has been superseded
+    by the :class:`.IfElseOp` class which can be used to describe a classical
+    condition in a circuit.
+
+## 2.0/remove-pulse-calibrations-4486dc101b76ec51.yaml
+  - |
+    As part of Pulse removal in Qiskit 2.0, the ``calibrations`` property has been removed
+    from the :class:`.QuantumCircuit`, :class:`.DAGCircuit` and :class:`.DAGDependency` classes.
+    In addition, the method ``has_calibration_for`` has been removed from the :class:`.QuantumCircuit` and
+    :class:`.DAGCircuit` classes and ``add_calibration`` has been removed from :class:`.QuantumCircuit`.
+## 2.0/remove_classical_function-7d9057bc5c77d268.yaml
+  - |
+    The :mod:`.classical_function` was removed. This module was dependent on the
+    `tweedledum` library which is no longer compatible with newer versions of Python.
+    As an alternative, the :class:`.PhaseOracleGate` and :class:`.BitFlipOracleGate` classes
+    can be used to generate circuits from boolean expressions.
+## 2.0/unitary-gate-rs-e51f0928d053accd.yaml
+  - |
+    The internal representation of :class:`.UnitaryGate` has changed when they're
+    added to a :class:`.QuantumCircuit`. The object stored in the circuit will
+    not necessarily share a common reference to the object added to the circuit
+    anymore. This was never guaranteed to be the case and mutating the
+    :class:`.UnitaryGate` object directly or by reference was unsound and always
+    likely to corrupt the circuit, especially if you changed the matrix.
+    If you need to mutate an element in the circuit (which is **not** recommended
+    as it’s inefficient and error prone) you should ensure that you do something
+    like::
+
+      from qiskit.circuit import QuantumCircuit
+      from qiskit.quantum_info import random_unitary
+      from qiskit.circuit.library import UnitaryGate
+      import numpy as np
+
+      qc = QuantumCircuit(2)
+      qc.unitary(np.eye(2, dtype=complex))
+
+      new_op = UnitaryGate(random_unitary(2))
+      qc.data[0] = qc.data[0].replace(operation=new_op)
+
+    This also applies to :class:`.DAGCircuit` too, but you can use
+    :meth:`.DAGCircuit.substitute_node` instead.
+  - |
+    The :attr:`.CircuitInstruction.params` attribute for a :class:`.CircuitInstruction`
+    that contains an :class:`.UnitaryGate` for its :attr:`~.CircuitInstruction.operation`
+    will no longer contain the underlying unitary matrix for the gate.
+    This is because the internal representation of the gate no longer
+    treats the matrix object as a parameter. If you need to access the
+    matrix of the gate you can do this either via the
+    :attr:`.CircuitInstruction.matrix` or the :attr:`.UnitaryGate.params`
+    field of the :attr:`.CircuitInstruction.operation`.
+## 2.1/add-new-half-adder-6532be58252b2a86.yaml
+  - |
+    The circuit definition of :class:`.HalfAdderGate` has been upgraded to use
+    :func:`.adder_ripple_r25`. To obtain the old behaviour, use the definition of
+    :func:`.adder_qft_d00` instead.
+## 2.1/excitation-preserving-xx-plus-yy-7c72028cd09f9d04.yaml
+  - |
+    :func:`~.circuit.library.excitation_preserving` and :class:`~.circuit.library.ExcitationPreserving` now use a
+    single :class:`~.circuit.library.XXPlusYYGate` where before it used an :class:`~.circuit.library.RXXGate`
+    followed by an :class:`~.circuit.library.RYYGate`.
+## 2.1/improve-controlled-UnitaryGate-5f3aa3d44034cfa7.yaml
+  - |
+    The `control` method of :class:`.UnitaryGate` now uses :func:`.qs_decomposition` instead of :class:`.Isometry` for decomposition.
+    This change reduces the number of :class:`.CXGate` by approximately 2x.
+## 2.1/improve-standard-gate-definitions-1be3d27996cf15b6.yaml
+  - |
+    The definitions of certain standard gates have been updated
+    according to the following principles:
+
+    * When available, a definition using Clifford gates is preferred over
+      one that includes non-Clifford gates.
+    * When available, a definition using Clifford+T gates is preferred over
+      one that includes ``UGate``.
+    * The use of ``PhaseGate`` is preferred over ``U1Gate``.
+    * The use of ``UGate`` is preferred over ``U2Gate`` and ``U3Gate``.
+
+    Crucially, the following invariant still holds: by recursively expanding
+    gate definitions, any gate can be ultimately expressed using only the
+    ``["cx", "u"]`` basis.
+## 2.1/parameter-expression-rs-6fddbb2556b7e1f7.yaml
+  - |
+    Qiskit now uses its own, Rust-based symbolic expression library to implement
+    the internals of :class:`.ParameterExpression` and :class:`.Parameter`. As this is
+    a new implementation of the core symbolic math engine used for
+    :class:`.ParameterExpression` there might be minor differences in
+    the exact behavior of some functionality. It should always produce
+    equivalent results for the documented API. Please open an issue if there
+    are any problems with correctness found.
+## 2.2/VanRentergem_modular_adder-957957b56b8e57fb.yaml
+  - |
+    The circuit definition of :class:`.ModularAdderGate` has been upgraded to use
+    :func:`.adder_modular_v17`. To obtain the old behaviour, use the definition of
+    :func:`.adder_qft_d00` instead.
+## 2.2/fix-controlled-mcx-gates-6972270a555fe418.yaml
+  - |
+    The methods :meth:`.XGate.control`, :meth:`.CXGate.control`, :meth:`.CCXGate.control`,
+    :meth:`.C3XGate.control`, :meth:`.C4XGate.control`, and  :meth:`.MCXGate.control` no
+    longer return an :class:`.AnnotatedOperation` when the argument ``annotated`` is set to
+    ``True``, and instead return the same explicit :class:`.MCXGate` that one would get when 
+    ``annotated`` is ``False``. This is consistent with how the argument ``annotated`` is
+    used across the standard circuit library, where we generally avoid introducing an
+    :class:`.AnnotatedOperation` when a native gate class is already available. In practice,
+    this leads to more efficient decompositions of control-annotated gates in the MCX family.
+## 2.3/clib-definition-noname-75d0daf1355f4038.yaml
+  - |
+    The names of the circuits produced as definitions of standard circuit library gates are now set to ``None``.
+    Previously, these circuits had the same name as the gate, making it very easy to construct
+    opaque gates with names matching a standard gate. This violates a common assumption in Qiskit,
+    where standard gate names should be unique.
+## 2.3/control-flow-rs-639506776f571c86.yaml
+  - |
+    The internal representation of :class:`.ControlFlowOp`\ s has changed when
+    they're added to a :class:`.QuantumCircuit`. The object stored in the circuit 
+    and returned on future access will not necessarily be the same instance added
+    to the circuit. This was never guaranteed to be the case and mutating control
+    flow operation objects directly or by reference was unsound and always
+    likely to corrupt the circuit.
+
+    As with all in-place mutations to Python objects stored within a :class:`.QuantumCircuit` or
+    :class:`.DAGCircuit`, you must re-assign the instruction to the circuit in order for Rust space
+    to pick up the modifications.  For example, when adding annotations to a :class:`.BoxOp` that is
+    already on a circuit, a transpiler pass should make sure to use :meth:`.DAGCircuit.substitute_node`
+    to update the Rust-space object::
+
+      from qiskit.circuit import QuantumCircuit, Annotation
+
+      class MyAnnotation(Annotation):
+          namespace = "my"
+
+      qc = QuantumCircuit(2)
+      with qc.box():
+          qc.cx(0, 1)
+      dag = qc.to_dag()
+
+      # Modifications to the box's annotations in-place require
+      # writing back the information to Rust space.
+      box_node = next(dag.topological_op_nodes())
+      box_node.op.annotations.append(MyAnnotation())
+
+      # Write back the operation.
+      dag.substitute_node(box_node, box_node.op)
+  - |
+    Transpiler performance in the presence of :class:`.ControlFlowOp` instructions, including
+    :class:`.BoxOp`, is expected to be temporarily worse in Qiskit 2.3, as we transition the internal
+    representation of control flow from its previously Python-centred version to a Rust-native one.
+    We expect the performance to improve again in Qiskit 2.4, and to enable us to resolve
+    long-standing API deficiencies in transpiler passes acting on control-flow operations.
+  - |
+    The blocks of :class:`.ControlFlowOp` instances will no longer track :attr:`~.QuantumCircuit.name`
+    or :attr:`~.QuantumCircuit.metadata` fields.  These were already unsettable with the control-flow
+    builder interface, and their existence was an unintended implementation detail rather than an
+    intentional API.
+## 2.3/update-gate-control-methods-3d6ea2619fab86fe.yaml
+  - |
+    The method ``gate.control`` no longer returns an :class:`.AnnotatedOperation` when
+    the argument ``annotated`` is set to ``True`` when a native controlled-gate class
+    is available. This change is consistent with how the argument ``annotated``
+    is used across the standard circuit library, and enables more efficient decompositions
+    of control-annotated gates. The affected gates are:
+
+    * Single-controlled ``H``, ``S``, ``Sdg``, ``U3``, ``Y``, ``Z``, ``SX``, ``RX``, ``RY``,
+      ``RZ``, ``Swap`` and ``CZ`` gates;
+
+    * Double-controlled ``Z``-gate;
+
+    * arbitrarily-controlled ``Phase``, ``CPhase``, ``MCPhase``, ``U1``, ``CU1``, ``MCU1``
+      and ``MCMT`` gates.
+
+  - |
+    The default value of the argument ``annotated`` in :meth:`QuantumCircuit.control` is now
+    ``None`` instead of ``False``. This does not affect the actual circuits, but is consistent
+    with the default value of ``annotated`` used across the circuit library.

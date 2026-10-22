@@ -1,0 +1,372 @@
+diff --git a/before/benchmarking/Depth_compression_ratio.png b/after/benchmarking/Depth_compression_ratio.png
+index 3ec8151..656916b 100644
+Binary files a/before/benchmarking/Depth_compression_ratio.png and b/after/benchmarking/Depth_compression_ratio.png differ
+diff --git a/before/benchmarking/benchmarks_output.txt b/after/benchmarking/benchmarks_output.txt
+index b7439af..b5e09a3 100644
+--- a/before/benchmarking/benchmarks_output.txt
++++ b/after/benchmarking/benchmarks_output.txt
+@@ -1,6 +1,6 @@
+ Circuit name: wstate_n3
+-Size - original: 9, optimized: 22 (0.41), zx: 49 (0.18)
+-Depth - original: 6, optimized: 14 (0.43), zx: 35 (0.17)
++Size - original: 9, optimized: 21 (0.43), zx: 49 (0.18)
++Depth - original: 6, optimized: 13 (0.46), zx: 35 (0.17)
+ Number of non-local gates - original: 3, optimized: 6, zx: 14, ratio: 0.43
+ 
+ Circuit name: linearsolver_n3
+@@ -79,7 +79,7 @@ Depth - original: 5, optimized: 5 (1.00), zx: 5 (1.00)
+ Number of non-local gates - original: 2, optimized: 2, zx: 2, ratio: 1.00
+ 
+ Circuit name: vqe_uccsd_n4
+-Size - original: 224, optimized: 148 (1.51), zx: 90 (2.49)
++Size - original: 224, optimized: 147 (1.52), zx: 90 (2.49)
+ Depth - original: 146, optimized: 111 (1.32), zx: 66 (2.21)
+ Number of non-local gates - original: 88, optimized: 71, zx: 40, ratio: 1.77
+ 
+@@ -114,12 +114,12 @@ Depth - original: 22, optimized: 22 (1.00), zx: 77 (0.29)
+ Number of non-local gates - original: 10, optimized: 10, zx: 26, ratio: 0.38
+ 
+ Circuit name: vqe_uccsd_n6
+-Size - original: 2288, optimized: 1613 (1.42), zx: 431 (5.31)
++Size - original: 2288, optimized: 1615 (1.42), zx: 431 (5.31)
+ Depth - original: 1487, optimized: 1298 (1.15), zx: 299 (4.97)
+-Number of non-local gates - original: 1052, optimized: 924, zx: 195, ratio: 4.74
++Number of non-local gates - original: 1052, optimized: 923, zx: 195, ratio: 4.73
+ 
+ Circuit name: ising_n10
+-Size - original: 490, optimized: 225 (2.18), zx: 454 (1.08)
++Size - original: 490, optimized: 220 (2.23), zx: 454 (1.08)
+ Depth - original: 71, optimized: 42 (1.69), zx: 124 (0.57)
+ Number of non-local gates - original: 90, optimized: 90, zx: 150, ratio: 0.60
+ 
+@@ -144,9 +144,9 @@ Depth - original: 7, optimized: 4 (1.75), zx: 8 (0.88)
+ Number of non-local gates - original: 0, optimized: 0, zx: 0
+ 
+ Circuit name: vqe_uccsd_n8
+-Size - original: 10816, optimized: 7785 (1.39), zx: 1586 (6.82)
++Size - original: 10816, optimized: 7771 (1.39), zx: 1586 (6.82)
+ Depth - original: 7253, optimized: 6424 (1.13), zx: 1128 (6.43)
+-Number of non-local gates - original: 5488, optimized: 4808, zx: 737, ratio: 6.52
++Number of non-local gates - original: 5488, optimized: 4815, zx: 737, ratio: 6.53
+ 
+ Circuit name: adder_n10
+ Size - original: 19, optimized: 139 (0.14), zx: 31 (0.61)
+diff --git a/before/requirements.txt b/after/requirements.txt
+index 7afc0fe..feaba32 100644
+--- a/before/requirements.txt
++++ b/after/requirements.txt
+@@ -3,4 +3,4 @@ matplotlib>=3.7.4
+ numpy>=1.24.0
+ pylatexenc~=2.10
+ pytest>=8.1.1
+-qiskit~=1.1.0
++qiskit>=2.3
+diff --git a/before/test/test_zxpass.py b/after/test/test_zxpass.py
+index b032f0c..4047646 100644
+--- a/before/test/test_zxpass.py
++++ b/after/test/test_zxpass.py
+@@ -21,7 +21,7 @@ from pyzx.circuit.gates import Measurement as PyzxMeasurement, Reset as PyzxRese
+ from pyzx.circuit.gates import ConditionalGate
+ import numpy as np
+ 
+-from qiskit.circuit import QuantumCircuit, QuantumRegister, ClassicalRegister
++from qiskit.circuit import QuantumCircuit, QuantumRegister, ClassicalRegister, IfElseOp
+ from qiskit.circuit import Measure, Reset
+ from qiskit.dagcircuit import DAGOpNode
+ from qiskit.quantum_info import Statevector
+@@ -196,7 +196,8 @@ def test_conditional_round_trip() -> None:
+     qc = QuantumCircuit(q, c)
+     qc.h(q[0])
+     qc.measure(q[0], c[0])
+-    qc.z(q[0]).c_if(c, 1)
++    with qc.if_test((c, 1)):  # pylint: disable=not-context-manager
++        qc.z(q[0])
+     qc.h(q[0])
+ 
+     zxpass = ZXPass()
+@@ -208,11 +209,11 @@ def test_conditional_round_trip() -> None:
+         for node in qiskit.converters.circuit_to_dag(result).topological_op_nodes()
+     ]
+     assert "measure" in op_names
+-    # The conditional Z should be present (possibly as z with a condition).
++    # The conditional Z should be present as an IfElseOp.
+     cond_ops = [
+         node
+         for node in qiskit.converters.circuit_to_dag(result).topological_op_nodes()
+-        if node.op.condition is not None
++        if isinstance(node.op, IfElseOp)
+     ]
+     assert len(cond_ops) == 1
+ 
+@@ -223,7 +224,8 @@ def test_conditional_z_gate() -> None:
+     c = ClassicalRegister(1, "c")
+     qc = QuantumCircuit(q, c)
+     qc.measure(q[0], c[0])
+-    qc.z(q[0]).c_if(c, 1)
++    with qc.if_test((c, 1)):  # pylint: disable=not-context-manager
++        qc.z(q[0])
+ 
+     dag = qiskit.converters.circuit_to_dag(qc)
+     zxpass = ZXPass()
+@@ -241,10 +243,10 @@ def test_conditional_z_gate() -> None:
+     # Round-trip: convert back to DAG and verify the conditional gate is preserved.
+     identity = ZXPass(optimize=lambda circ: circ)
+     result_dag = identity.run(dag)
+-    cond_ops = [n for n in result_dag.topological_op_nodes() if n.op.condition is not None]
++    cond_ops = [n for n in result_dag.topological_op_nodes() if isinstance(n.op, IfElseOp)]
+     assert len(cond_ops) == 1
+-    assert cond_ops[0].op.name == "z"
+     assert cond_ops[0].op.condition == (c, 1)
++    assert cond_ops[0].op.blocks[0].data[0].operation.name == "z"
+ 
+ 
+ def test_conditional_x_gate() -> None:
+@@ -253,7 +255,8 @@ def test_conditional_x_gate() -> None:
+     c = ClassicalRegister(1, "c")
+     qc = QuantumCircuit(q, c)
+     qc.measure(q[0], c[0])
+-    qc.x(q[0]).c_if(c, 1)
++    with qc.if_test((c, 1)):  # pylint: disable=not-context-manager
++        qc.x(q[0])
+ 
+     dag = qiskit.converters.circuit_to_dag(qc)
+     zxpass = ZXPass()
+@@ -268,10 +271,10 @@ def test_conditional_x_gate() -> None:
+     # Round-trip.
+     identity = ZXPass(optimize=lambda circ: circ)
+     result_dag = identity.run(dag)
+-    cond_ops = [n for n in result_dag.topological_op_nodes() if n.op.condition is not None]
++    cond_ops = [n for n in result_dag.topological_op_nodes() if isinstance(n.op, IfElseOp)]
+     assert len(cond_ops) == 1
+-    assert cond_ops[0].op.name == "x"
+     assert cond_ops[0].op.condition == (c, 1)
++    assert cond_ops[0].op.blocks[0].data[0].operation.name == "x"
+ 
+ 
+ def test_conditional_s_gate() -> None:
+@@ -280,7 +283,8 @@ def test_conditional_s_gate() -> None:
+     c = ClassicalRegister(2, "c")
+     qc = QuantumCircuit(q, c)
+     qc.measure(q[0], c[0])
+-    qc.s(q[0]).c_if(c, 2)
++    with qc.if_test((c, 2)):  # pylint: disable=not-context-manager
++        qc.s(q[0])
+ 
+     dag = qiskit.converters.circuit_to_dag(qc)
+     zxpass = ZXPass()
+@@ -297,10 +301,10 @@ def test_conditional_s_gate() -> None:
+     # Round-trip.
+     identity = ZXPass(optimize=lambda circ: circ)
+     result_dag = identity.run(dag)
+-    cond_ops = [n for n in result_dag.topological_op_nodes() if n.op.condition is not None]
++    cond_ops = [n for n in result_dag.topological_op_nodes() if isinstance(n.op, IfElseOp)]
+     assert len(cond_ops) == 1
+-    assert cond_ops[0].op.name == "s"
+     assert cond_ops[0].op.condition == (c, 2)
++    assert cond_ops[0].op.blocks[0].data[0].operation.name == "s"
+ 
+ 
+ def test_conditional_unsupported_gate() -> None:
+@@ -308,7 +312,8 @@ def test_conditional_unsupported_gate() -> None:
+     q = QuantumRegister(1, "q")
+     c = ClassicalRegister(1, "c")
+     qc = QuantumCircuit(q, c)
+-    qc.h(q[0]).c_if(c, 0)
++    with qc.if_test((c, 0)):  # pylint: disable=not-context-manager
++        qc.h(q[0])
+ 
+     dag = qiskit.converters.circuit_to_dag(qc)
+     zxpass = ZXPass()
+@@ -325,9 +330,17 @@ def test_conditional_gate_passthrough() -> None:
+     q = QuantumRegister(1, "q")
+     c = ClassicalRegister(1, "c")
+     qc = QuantumCircuit(q, c)
+-    qc.h(q[0]).c_if(c, 0)
++    with qc.if_test((c, 0)):  # pylint: disable=not-context-manager
++        qc.h(q[0])
+ 
+-    assert _run_zxpass(qc)
++    zxpass = ZXPass()
++    pass_manager = PassManager(zxpass)
++    result = pass_manager.run(qc)
++
++    dag = qiskit.converters.circuit_to_dag(result)
++    ops = list(dag.topological_op_nodes())
++    assert len(ops) == 1
++    assert isinstance(ops[0].op, IfElseOp)
+ 
+ 
+ def test_hybrid_circuit_optimization() -> None:
+@@ -349,7 +362,8 @@ def test_hybrid_circuit_optimization() -> None:
+     qc.measure(q[0], c[0])
+ 
+     # Conditional correction.
+-    qc.z(q[1]).c_if(c, 1)
++    with qc.if_test((c, 1)):  # pylint: disable=not-context-manager
++        qc.z(q[1])
+ 
+     # Reset and segment C.
+     qc.reset(q[0])
+@@ -366,7 +380,7 @@ def test_hybrid_circuit_optimization() -> None:
+     # Non-unitary operations should be preserved.
+     assert "measure" in op_names
+     assert "reset" in op_names
+-    cond_ops = [node for node in dag.topological_op_nodes() if node.op.condition is not None]
++    cond_ops = [node for node in dag.topological_op_nodes() if isinstance(node.op, IfElseOp)]
+     assert len(cond_ops) == 1
+ 
+     # The H-H pairs in segments A and C should have been optimised away.
+diff --git a/before/zxpass/zxpass.py b/after/zxpass/zxpass.py
+index cc99be8..d61217d 100644
+--- a/before/zxpass/zxpass.py
++++ b/after/zxpass/zxpass.py
+@@ -21,7 +21,15 @@ import numpy as np
+ 
+ from qiskit.transpiler.basepasses import TransformationPass
+ from qiskit.dagcircuit import DAGCircuit, DAGOpNode
+-from qiskit.circuit import Qubit, Instruction, Measure, Reset, ClassicalRegister
++from qiskit.circuit import (
++    Qubit,
++    Instruction,
++    Measure,
++    Reset,
++    ClassicalRegister,
++    IfElseOp,
++    QuantumCircuit,
++)
+ 
+ from qiskit.circuit.library import XGate, YGate, ZGate, HGate, SGate, TGate, SXGate
+ from qiskit.circuit.library import SdgGate, TdgGate, SXdgGate
+@@ -174,28 +182,39 @@ class ZXPass(TransformationPass):
+         node: DAGOpNode,
+         qubit_to_index: Dict[Qubit, int],
+     ) -> Optional[ConditionalGate]:
+-        """Try to convert a conditional DAGOpNode to a PyZX ConditionalGate.
++        """Try to convert an IfElseOp DAGOpNode to a PyZX ConditionalGate.
+ 
+-        Returns ``None`` if the gate is not a supported conditional conversion
+-        (e.g. unsupported gate type, Clbit condition, or multi-qubit gate).
++        Returns ``None`` if the operation is not a supported conditional conversion
++        (e.g. unsupported gate type, Clbit condition, multi-qubit gate, or
++        multi-gate body).
+         """
+         gate = node.op
+         cond_reg, cond_val = gate.condition
+         if not isinstance(cond_reg, ClassicalRegister):
+             return None
+-        if gate.name not in _conditional_inner_gates or gate.name not in qiskit_gate_table:
++        # Reject if there is a non-empty else block; converting would silently
++        # drop the else branch and change program semantics.
++        if len(gate.blocks) > 1 and len(gate.blocks[1].data) > 0:
++            return None
++        body = gate.blocks[0]
++        if len(body.data) != 1:
++            return None
++        inner_inst = body.data[0]
++        inner_name = inner_inst.operation.name
++        if inner_name not in _conditional_inner_gates or inner_name not in qiskit_gate_table:
+             return None
+         if len(node.qargs) != 1:
+             return None
+-        gate_type, _, _, num_params, *adjoint = qiskit_gate_table[gate.name]  # type: ignore
+-        if len(node.op.params) != num_params:
++        gate_type, _, _, num_params, *adjoint = qiskit_gate_table[inner_name]  # type: ignore
++        inner_params = inner_inst.operation.params
++        if len(inner_params) != num_params:
+             raise ValueError(
+                 f"Expected {num_params} parameters for conditional gate "
+-                f"{gate.name}, got {len(node.op.params)}: {node.op.params}."
++                f"{inner_name}, got {len(inner_params)}: {inner_params}."
+             )
+         inner_gate = gate_type(  # type: ignore[call-arg]
+             qubit_to_index[node.qargs[0]],
+-            *[Fraction(param / np.pi) for param in node.op.params],
++            *[Fraction(param / np.pi) for param in inner_params],
+             **{"adjoint": adjoint[0]} if adjoint else {},
+         )
+         return ConditionalGate(
+@@ -230,7 +249,7 @@ class ZXPass(TransformationPass):
+         for node in dag.topological_op_nodes():
+             gate = node.op
+ 
+-            if gate.name == "measure" and gate.condition is None:
++            if gate.name == "measure":
+                 _ensure_circuit().add_gate(
+                     PyzxMeasurement(
+                         qubit_to_index[node.qargs[0]],
+@@ -239,21 +258,27 @@ class ZXPass(TransformationPass):
+                 )
+                 continue
+ 
+-            if gate.name == "reset" and gate.condition is None:
++            if gate.name == "reset":
+                 _ensure_circuit().add_gate(
+                     PyzxReset(qubit_to_index[node.qargs[0]])
+                 )
+                 continue
+ 
+-            # Handle conditional gates: convert supported single-qubit Z/X
+-            # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.
+-            if gate.condition is not None:
++            # Handle conditional gates (IfElseOp): convert supported
++            # single-qubit Z/X rotations to PyZX ConditionalGate; otherwise
++            # store as DAGOpNode.
++            if isinstance(gate, IfElseOp):
+                 converted = self._try_convert_conditional(node, qubit_to_index)
+                 if converted is not None:
+                     _ensure_circuit().add_gate(converted)
+                     continue
++                if current_circuit is not None:
++                    circuits_and_nodes.append(current_circuit)
++                    current_circuit = None
++                circuits_and_nodes.append(node)
++                continue
+ 
+-            if gate.name not in qiskit_gate_table or gate.condition is not None:
++            if gate.name not in qiskit_gate_table:
+                 # Encountered an operation not supported by PyZX (or an unsupported
+                 # conditional gate), so just store the DAGOpNode.
+                 # Flush the current PyZX Circuit first if there is one.
+@@ -316,12 +341,14 @@ class ZXPass(TransformationPass):
+             params = [float(inner.phase) * np.pi]
+         _, inner_gate_type, _, _, *_ = qiskit_gate_table[inner_name]
+         qiskit_gate = inner_gate_type(*params)
+-        # Find the classical register by name.
++        # Build a body circuit for the IfElseOp.
++        body = QuantumCircuit(1)
++        body.append(qiskit_gate, [0])
+         creg = original_dag.cregs[gate.condition_register]
+-        qiskit_gate = qiskit_gate.c_if(creg, gate.condition_value)
+-        dag.apply_operation_back(qiskit_gate, (qubit,))
++        if_op = IfElseOp((creg, gate.condition_value), body)
++        dag.apply_operation_back(if_op, (qubit,), tuple(creg))
+ 
+-    def _recover_dag(
++    def _recover_dag(  # pylint: disable=too-many-locals,too-many-branches
+         self,
+         circuits_and_nodes: List[Union[zx.Circuit, DAGOpNode]],
+         original_dag: DAGCircuit,
+@@ -334,10 +361,19 @@ class ZXPass(TransformationPass):
+         """
+ 
+         dag = DAGCircuit()
+-        dag.cregs = original_dag.cregs
+-        dag.add_clbits(original_dag.clbits)
+-        dag.qregs = original_dag.qregs
+-        dag.add_qubits(original_dag.qubits)
++        for qreg in original_dag.qregs.values():
++            dag.add_qreg(qreg)
++        for creg in original_dag.cregs.values():
++            dag.add_creg(creg)
++        # Add any loose bits not owned by a register.
++        registered_qubits = {q for qreg in dag.qregs.values() for q in qreg}
++        for qubit in original_dag.qubits:
++            if qubit not in registered_qubits:
++                dag.add_qubits([qubit])
++        registered_clbits = {b for creg in dag.cregs.values() for b in creg}
++        for clbit in original_dag.clbits:
++            if clbit not in registered_clbits:
++                dag.add_clbits([clbit])
+         for circuit_or_node in circuits_and_nodes:
+             if isinstance(circuit_or_node, DAGOpNode):
+                 dag.apply_operation_back(

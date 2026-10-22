@@ -1,0 +1,174 @@
+==========================================================
+tests/test_utils.py:28-111 (class TestEnergyFlipGainUtils)
+  BC 10: line 30 col 13 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 30 col 13 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 10: line 33 col 11 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 33 col 11 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   28  class TestEnergyFlipGainUtils(unittest.TestCase):
+   29      # minimized when variables differ
+   30      notall = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'ca': 1}, 0, dimod.SPIN)
+   31  
+   32      # minimized when B is different from A and C
+   33      notb = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'ca': -1}, 0, dimod.SPIN)
+   34  
+   35      def test_pos(self):
+   36          """Correctly orders positive gains."""
+   37  
+   38          # flipping C makes for the highest energy gain
+   39          gains = flip_energy_gains(self.notall, {'a': 1, 'b': 1, 'c': -1})
+   40          self.assertEqual(gains, [(4.0, 'c'), (0.0, 'b'), (0.0, 'a')])
+   41          gains = flip_energy_gains(self.notall, {'a': -1, 'b': -1, 'c': 1})
+   42          self.assertEqual(gains, [(4.0, 'c'), (0.0, 'b'), (0.0, 'a')])
+   43  
+   44          # flipping any is equally bad
+   45          gains = flip_energy_gains(self.notb, {'a': 1, 'b': -1, 'c': 1})
+   46          self.assertEqual(gains, [(4.0, 'c'), (4.0, 'b'), (4.0, 'a')])
+   47  
+   48      def test_neg(self):
+   49          """Correctly orders negative gains."""
+   50  
+   51          # flipping any is equally good
+   52          gains = flip_energy_gains(self.notall, {'a': 1, 'b': 1, 'c': 1})
+   53          self.assertEqual(gains, [(-4.0, 'c'), (-4.0, 'b'), (-4.0, 'a')])
+   54  
+   55          # flipping B is the worst
+   56          gains = flip_energy_gains(self.notb, {'a': 1, 'b': 1, 'c': 1})
+   57          self.assertEqual(gains, [(0.0, 'c'), (0.0, 'a'), (-4.0, 'b')])
+   58  
+   59      def test_subset(self):
+   60          """Flip energy is correctly calculated for a subset of variables."""
+   61  
+   62          gains = flip_energy_gains(self.notb, {'a': 1, 'b': 1, 'c': 1}, {'b'})
+   63          self.assertEqual(gains, [(-4.0, 'b')])
+   64  
+   65          gains = flip_energy_gains(self.notb, {'a': 1, 'b': 1, 'c': 1}, ['c'])
+   66          self.assertEqual(gains, [(0.0, 'c')])
+   67  
+   68          gains = flip_energy_gains(self.notb, {'a': 1, 'b': 1, 'c': 1}, 'ab')
+   69          self.assertEqual(gains, [(0.0, 'a'), (-4.0, 'b')])
+   70  
+   71      def test_sample_as_list(self):
+   72          """List samples (index bqms) are properly handled."""
+   73  
+   74          bqm = dimod.BQM.from_ising({}, {(0, 1): 1})
+   75          sample = [1, 1]
+   76  
+   77          gains = flip_energy_gains(bqm, sample)
+   78          self.assertEqual(gains, [(-2, 1), (-2, 0)])
+   79  
+   80      def test_localsearch_adversaries(self):
+   81          """When var flip increases energy."""
+   82  
+   83          defvar = select_localsearch_adversaries(self.notall, {'a': 1, 'b': 1, 'c': -1})
+   84          self.assertEqual(defvar, ['c', 'b', 'a'])
+   85  
+   86          allvar = select_localsearch_adversaries(self.notall, {'a': 1, 'b': 1, 'c': -1}, max_n=3, min_gain=-1)
+   87          self.assertEqual(allvar, ['c', 'b', 'a'])
+   88  
+   89          subvar = select_localsearch_adversaries(self.notall, {'a': 1, 'b': 1, 'c': -1}, max_n=2, min_gain=-1)
+   90          self.assertEqual(subvar, ['c', 'b'])
+   91  
+   92          subvar = select_localsearch_adversaries(self.notall, {'a': 1, 'b': 1, 'c': -1}, min_gain=1)
+   93          self.assertEqual(subvar, ['c'])
+   94  
+   95          nonevar = select_localsearch_adversaries(self.notall, {'a': 1, 'b': 1, 'c': -1}, min_gain=10)
+   96          self.assertEqual(nonevar, [])
+   97  
+   98      def test_localsearch_friends(self):
+   99          """When var flip decreases energy."""
+  100  
+  101          allvar = select_localsearch_adversaries(self.notb, {'a': 1, 'b': 1, 'c': 1}, min_gain=None)
+  102          self.assertEqual(allvar, ['c', 'a', 'b'])
+  103  
+  104          neutral = select_localsearch_adversaries(self.notb, {'a': 1, 'b': 1, 'c': 1}, min_gain=0.0)
+  105          self.assertEqual(neutral, ['c', 'a'])
+  106  
+  107          nonevar = select_localsearch_adversaries(self.notb, {'a': 1, 'b': 1, 'c': 1}, min_gain=1.0)
+  108          self.assertEqual(nonevar, [])
+  109  
+  110          friends = select_localsearch_adversaries(self.notb, {'a': 1, 'b': 1, 'c': 1}, min_gain=-10)
+  111          self.assertEqual(friends, ['c', 'a', 'b'])
+========================================================
+tests/test_utils.py:71-78 (function test_sample_as_list)
+  BC 10: line 74 col 14 call high via import [pylocate]  ref dimod.BQM
+  BC 28: line 74 col 14 call high via import [pylocate]  ref dimod.BQM
+   71      def test_sample_as_list(self):
+   72          """List samples (index bqms) are properly handled."""
+   73  
+   74          bqm = dimod.BQM.from_ising({}, {(0, 1): 1})
+   75          sample = [1, 1]
+   76  
+   77          gains = flip_energy_gains(bqm, sample)
+   78          self.assertEqual(gains, [(-2, 1), (-2, 0)])
+=========================================================
+tests/test_utils.py:115-123 (function test_single_target)
+  BC 10: line 116 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 116 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  115      def test_single_target(self):
+  116          bqm = dimod.BinaryQuadraticModel.from_qubo({edge: 1 for edge in dnx.chimera_graph(4).edges})
+  117  
+  118          tiles = chimera_tiles(bqm, 1, 1, 4)
+  119  
+  120          self.assertEqual(len(tiles), 16)  # we have the correct number of tiles
+  121          self.assertEqual(set().union(*tiles.values()), bqm.variables)  # all of the nodes are present
+  122          for embedding in tiles.values():
+  123              self.assertEqual(set(chain[0] for chain in embedding.values()), set(range(1*1*4*2)))
+========================================================
+tests/test_utils.py:125-133 (function test_even_divisor)
+  BC 10: line 126 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 126 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  125      def test_even_divisor(self):
+  126          bqm = dimod.BinaryQuadraticModel.from_qubo({edge: 1 for edge in dnx.chimera_graph(4).edges})
+  127  
+  128          tiles = chimera_tiles(bqm, 2, 2, 4)
+  129  
+  130          self.assertEqual(len(tiles), 4)  # we have the correct number of tiles
+  131          self.assertEqual(set().union(*tiles.values()), bqm.variables)  # all of the nodes are present
+  132          for embedding in tiles.values():
+  133              self.assertEqual(set(chain[0] for chain in embedding.values()), set(range(2*2*4*2)))
+==========================================================
+tests/test_utils.py:135-145 (function test_uneven_divisor)
+  BC 10: line 138 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 138 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  135      def test_uneven_divisor(self):
+  136          si, sj, st = 3, 3, 4
+  137          ti, tj, tt = 2, 2, 3
+  138          bqm = dimod.BinaryQuadraticModel.from_qubo({edge: 1 for edge in dnx.chimera_graph(si, sj, st).edges})
+  139  
+  140          tiles = chimera_tiles(bqm, ti, tj, tt)
+  141  
+  142          self.assertEqual(len(tiles), 8)  # we have the correct number of tiles
+  143          self.assertEqual(set().union(*tiles.values()), bqm.variables)  # all of the nodes are present
+  144          for embedding in tiles.values():
+  145              self.assertTrue(set(chain[0] for chain in embedding.values()).issubset(set(range(ti*tj*tt*2))))
+=========================================================
+tests/test_utils.py:147-162 (function test_string_labels)
+  BC 10: line 152 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 152 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  147      def test_string_labels(self):
+  148          si, sj, st = 2, 2, 3
+  149          ti, tj, tt = 1, 1, 4
+  150          alpha = 'abcdefghijklmnopqrstuvwxyz'
+  151  
+  152          bqm = dimod.BinaryQuadraticModel.empty(dimod.BINARY)
+  153  
+  154          for u, v in reversed(list(dnx.chimera_graph(si, sj, st).edges)):
+  155              bqm.add_interaction(alpha[u], alpha[v], 1)
+  156  
+  157          tiles = chimera_tiles(bqm, ti, tj, tt)
+  158  
+  159          self.assertEqual(len(tiles), 4)  # we have the correct number of tiles
+  160          self.assertEqual(set().union(*tiles.values()), bqm.variables)  # all of the nodes are present
+  161          for embedding in tiles.values():
+  162              self.assertTrue(set(chain[0] for chain in embedding.values()).issubset(set(range(ti*tj*tt*2))))
+===========================================================
+tests/test_utils.py:232-238 (function test_hstack_from_bqm)
+  BC 10: line 233 col 14 call high via import [pylocate]  ref dimod.BQM
+  BC 28: line 233 col 14 call high via import [pylocate]  ref dimod.BQM
+  232      def test_hstack_from_bqm(self):
+  233          bqm = dimod.BQM.from_ising({'a': 1}, {})
+  234          ss = dimod.SampleSet.from_samples({'a': 0}, vartype='BINARY', energy=0)
+  235  
+  236          res = hstack_samplesets(ss, bqm=bqm)
+  237          self.assertEqual(res.vartype, dimod.SPIN)
+  238          numpy.testing.assert_array_equal(res.record.energy, numpy.array([-1]))

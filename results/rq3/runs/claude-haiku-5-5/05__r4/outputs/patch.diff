@@ -1,0 +1,101 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index e5ac7ce..7705bfd 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -24,7 +24,7 @@ dependencies = [
+   "PyLaTeX==1.4.2",
+   "pylatexenc==2.10",
+   "fpdf==1.7.2",
+-  "qiskit==1.4.3",
++  "qiskit==2.5.0",
+   "qiskit-aer==0.16.0; python_version < '3.13'",
+   "qiskit-aer==0.16.4; python_version >= '3.13' and python_version < '3.14'",
+   "python-sat==1.8.dev13; python_version < '3.13'",
+diff --git a/requirements-core.txt b/requirements-core.txt
+index 76ee784..d9c4927 100644
+--- a/requirements-core.txt
++++ b/requirements-core.txt
+@@ -9,7 +9,7 @@ seaborn==0.13.2
+ PyLaTeX==1.4.2
+ pylatexenc==2.10
+ fpdf==1.7.2
+-qiskit==1.4.3
++qiskit==2.5.0
+ qiskit-aer==0.16.0; python_version < "3.13"
+ qiskit-aer==0.16.4; python_version >= "3.13" and python_version < "3.14"
+ python-sat==1.8.dev13; python_version < "3.13"
+diff --git a/requirements-lock.txt b/requirements-lock.txt
+index 8d4cc22..a564828 100644
+--- a/requirements-lock.txt
++++ b/requirements-lock.txt
+@@ -178,7 +178,7 @@ pytket-quantinuum==0.45.0
+ pytz==2024.1
+ PyYAML==6.0.1
+ pyzmq==26.0.3
+-qiskit==1.4.3
++qiskit==2.5.0
+ qiskit-aer==0.16.0
+ qiskit-algorithms==0.3.0
+ qiskit-braket-provider==0.5.0
+diff --git a/requirements.txt b/requirements.txt
+index 8d4cc22..a564828 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -178,7 +178,7 @@ pytket-quantinuum==0.45.0
+ pytz==2024.1
+ PyYAML==6.0.1
+ pyzmq==26.0.3
+-qiskit==1.4.3
++qiskit==2.5.0
+ qiskit-aer==0.16.0
+ qiskit-algorithms==0.3.0
+ qiskit-braket-provider==0.5.0
+diff --git a/src/algorithms/VQE/VQE.py b/src/algorithms/VQE/VQE.py
+index b1fbbdd..302ccc8 100644
+--- a/src/algorithms/VQE/VQE.py
++++ b/src/algorithms/VQE/VQE.py
+@@ -1,6 +1,6 @@
+ from qiskit.circuit.library import TwoLocal
+ from qiskit.circuit import ParameterVector
+-from qiskit.primitives import Estimator
++from qiskit.primitives import StatevectorEstimator
+ from qiskit import transpile
+ from qiskit_aer import AerSimulator
+ 
+@@ -22,19 +22,20 @@ def initialize_parameters(reps):
+     return theta
+ 
+ 
+-def cost_func_vqe(theta, circuit, hamiltonian, estimator=Estimator()):
++def cost_func_vqe(theta, circuit, hamiltonian, estimator=StatevectorEstimator()):
+     """Return estimate of energy from estimator
+ 
+     Parameters:
+         params (ndarray): Array of ansatz parameters
+         ansatz (QuantumCircuit): Parameterized ansatz circuit
+         hamiltonian (SparsePauliOp): Operator representation of Hamiltonian
+-        estimator (Estimator): Estimator primitive instance
++        estimator (StatevectorEstimator): Estimator primitive instance
+ 
+     Returns:
+         float: Energy estimate
+     """
+-    cost = estimator.run(circuit, hamiltonian, theta, shots=1000).result().values[0]
++    pub = (circuit, hamiltonian, theta)
++    cost = estimator.run([pub], precision=1 / np.sqrt(1000)).result()[0].data.evs
+ 
+     return cost
+ 
+diff --git a/src/problems/factorization.py b/src/problems/factorization.py
+index bfcff01..47c53c3 100644
+--- a/src/problems/factorization.py
++++ b/src/problems/factorization.py
+@@ -13,7 +13,7 @@ from src.problems.problem import Problem
+ from qiskit.circuit.library import PhaseOracle, GroverOperator
+ #from qiskit_algorithms import AmplificationProblem, Grover
+ from qiskit import qasm2, QuantumCircuit, transpile
+-from qiskit.primitives import Sampler
++from qiskit.primitives import StatevectorSampler
+ 
+ 
+ # src/algorithms/base_algorithm.py

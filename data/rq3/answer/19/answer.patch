@@ -1,0 +1,151 @@
+diff --git a/before/setup.cfg b/after/setup.cfg
+index fcfb8ba..9e7f78e 100644
+--- a/before/setup.cfg
++++ b/after/setup.cfg
+@@ -21,7 +21,7 @@ packages = find:
+ python_requires = >=3.8
+ 
+ install_requires =
+-    qiskit==0.42
++    qiskit>=1.0
+ 
+ test_requires =
+     pytest
+diff --git a/before/src/pqca/automaton.py b/after/src/pqca/automaton.py
+index 773e0ad..4245ab2 100644
+--- a/before/src/pqca/automaton.py
++++ b/after/src/pqca/automaton.py
+@@ -3,6 +3,7 @@
+ from typing import List, Callable
+ from qiskit import QuantumCircuit
+ import qiskit
++import qiskit.circuit
+ from .update_frame import UpdateFrame
+ 
+ 
+@@ -18,6 +19,12 @@ class Automaton:
+     The evaluation of the circuit is performed by the supplied backend.
+     """
+ 
++    state: List[int]
++    frames: List[UpdateFrame]
++    backend: Callable[[QuantumCircuit], List[int]]
++    update_instruction: List[qiskit.circuit.Instruction]
++    update_circuit: QuantumCircuit
++
+     def __init__(self, initial_state: List[int],
+                  frames: List[UpdateFrame], backend: Callable[[QuantumCircuit], List[int]]):
+         """Automaton with a given initial state, update frames, and backend.
+@@ -34,9 +41,9 @@ class Automaton:
+         self.backend = backend
+         frame_instructions = map(
+             lambda f: f.full_circuit_instructions, self.frames)
+-        self.update_instruction = [instruction for
+-                                   instructions in frame_instructions for
+-                                   instruction in instructions]
++        self.update_instruction = [instruction
++                                   for instructions in frame_instructions
++                                   for instruction in instructions]
+ 
+         size = len(initial_state)
+ 
+diff --git a/before/src/pqca/backend.py b/after/src/pqca/backend.py
+index 2d9e45c..92f67a6 100644
+--- a/before/src/pqca/backend.py
++++ b/after/src/pqca/backend.py
+@@ -2,10 +2,11 @@
+ 
+ from typing import List, Callable
+ import qiskit as qskt
++from qiskit_aer import AerSimulator
+ from . import exceptions
+ 
+ 
+-def qiskit(backend=qskt.Aer.get_backend("qasm_simulator")) -> Callable[[qskt.QuantumCircuit], List[int]]:
++def qiskit(backend=AerSimulator()) -> Callable[[qskt.QuantumCircuit], List[int]]:
+     """Transform a qiskit backend into a backend suitable for an Automaton.
+ 
+     Args:
+@@ -19,7 +20,7 @@ def qiskit(backend=qskt.Aer.get_backend("qasm_simulator")) -> Callable[[qskt.Qua
+     """
+     def run_circuit_on_backend(circuit: qskt.QuantumCircuit) -> List[int]:
+         circuit.measure_all()
+-        results = qskt.execute(circuit, backend, shots=1).result()
++        results = backend.run(circuit, shots=1).result()
+         if results.success:
+             final_state_as_string = list(results.get_counts(circuit).keys())[0]
+             return [int(x) for x in final_state_as_string[::-1]]
+diff --git a/before/src/pqca/update_frame.py b/after/src/pqca/update_frame.py
+index 7455206..5cd41ed 100644
+--- a/before/src/pqca/update_frame.py
++++ b/after/src/pqca/update_frame.py
+@@ -58,7 +58,7 @@ def _wind_circuit_around_loop(circuit: QuantumCircuit, tessellation: Tessellatio
+         for instruction, qargs, cargs in circuit.data:
+             # Create a new instruction pointing at the correct qubits
+             instruction_context = instruction, [
+-                Qubit(qreg, cell[q.index]) for q in qargs], cargs
++                Qubit(qreg, cell[q._index]) for q in qargs], cargs
+             next_column.append(instruction_context)
+     return next_column
+ 
+diff --git a/before/src/pqca/vector.py b/after/src/pqca/vector.py
+index 5fe1416..3019b19 100644
+--- a/before/src/pqca/vector.py
++++ b/after/src/pqca/vector.py
+@@ -1,7 +1,7 @@
+ """Simple, n-dimensional, extendable vector of ints."""
+ 
+ from __future__ import annotations
+-from typing import Callable, List
++from typing import Callable, List,Iterable
+ 
+ 
+ class Vector:
+@@ -12,9 +12,9 @@ class Vector:
+ 
+     entries: List[int]
+ 
+-    def __init__(self, entries: List[int] = None) -> Vector:
++    def __init__(self, entries: Iterable[int] | None = None):
+         """Convert a list of ints into coordinates."""
+-        self.entries = entries if entries is not None else []
++        self.entries = list(entries) if entries is not None else []
+ 
+     def extend(self, next_entry: int) -> Vector:
+         """Append the given entry to the end of the list of entries."""
+@@ -32,8 +32,10 @@ class Vector:
+         """Subtract two vectors."""
+         return self.action(other, lambda x, y: x-y)
+ 
+-    def __eq__(self, other: Vector) -> bool:
++    def __eq__(self, other: object) -> bool:
+         """Compare vectors component-wise."""
++        if not isinstance(other, Vector):
++            return False
+         return self.entries == other.entries
+ 
+     def __getitem__(self, item) -> int:
+diff --git a/before/test/test_tessellation.py b/after/test/test_tessellation.py
+index 7b45211..eaed18b 100644
+--- a/before/test/test_tessellation.py
++++ b/after/test/test_tessellation.py
+@@ -6,6 +6,7 @@ import re
+ import pytest
+ import pqca
+ from pqca.vector import Vector
++import pqca.exceptions
+ 
+ 
+ def test_create_one_dimensional():
+diff --git a/before/test/test_update_frame.py b/after/test/test_update_frame.py
+index 178e507..c5d306c 100644
+--- a/before/test/test_update_frame.py
++++ b/after/test/test_update_frame.py
+@@ -4,6 +4,7 @@
+ import qiskit
+ import pytest
+ import pqca
++import pqca.exceptions
+ 
+ 
+ def test_wind_circuit_around_loop():

@@ -1,0 +1,250 @@
+diff --git a/before/pyqubo/core/compiled_qubo.py b/after/pyqubo/core/compiled_qubo.py
+index e826d59..b355c2e 100644
+--- a/before/pyqubo/core/compiled_qubo.py
++++ b/after/pyqubo/core/compiled_qubo.py
+@@ -53,9 +53,9 @@ class CompiledQubo:
+         """
+         evaluated_qubo = {}
+         for k, v in self.qubo.items():
+-            evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
++            evaluated_qubo[k] = CompiledQubo._eval_if_not_number(v, feed_dict)
+ 
+-        evaluated_offset = CompiledQubo._eval_if_not_float(self.offset, feed_dict)
++        evaluated_offset = CompiledQubo._eval_if_not_number(self.offset, feed_dict)
+ 
+         return dimod.BinaryQuadraticModel.from_qubo(
+             evaluated_qubo, evaluated_offset)
+@@ -65,11 +65,11 @@ class CompiledQubo:
+         return "CompiledQubo({}, offset={})".format(pformat(self.qubo), self.offset)
+ 
+     @staticmethod
+-    def _eval_if_not_float(v, feed_dict):
++    def _eval_if_not_number(v, feed_dict):
+         """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+ 
+         Args:
+-            v (float/:class:`Coefficient`):
++            v (float/int/:class:`Coefficient`):
+                 The value to be evaluated.
+             feed_dict (dict[str, float]):
+                 The value of :class:`Placeholder`.
+@@ -77,7 +77,7 @@ class CompiledQubo:
+         Returns:
+             float: Evaluated value of the input :obj:`v`:
+         """
+-        if isinstance(v, float):
++        if isinstance(v, float) or isinstance(v, int):
+             return v
+         else:
+             return v.evaluate(feed_dict)
+diff --git a/before/pyqubo/core/express.py b/after/pyqubo/core/express.py
+index 9f05b3e..3fd75ea 100644
+--- a/before/pyqubo/core/express.py
++++ b/after/pyqubo/core/express.py
+@@ -177,7 +177,7 @@ class Express:
+             >>> from pyqubo import Qbit
+             >>> a, b, c, d = Qbit("a"), Qbit("b"), Qbit("c"), Qbit("d")
+             >>> model = (a*b*c + a*b*d).compile()
+-            >>> pprint(model.to_qubo())
++            >>> pprint(model.to_qubo()) # doctest: +SKIP
+             ({('a', 'a'): 0.0,
+               ('a', 'a*b'): -10.0,
+               ('a', 'b'): 5.0,
+@@ -186,8 +186,8 @@ class Express:
+               ('a*b', 'c'): 1.0,
+               ('a*b', 'd'): 1.0,
+               ('b', 'b'): 0.0,
+-              ('c', 'c'): 0.0,
+-              ('d', 'd'): 0.0},
++              ('c', 'c'): 0,
++              ('d', 'd'): 0},
+              0.0)
+         """
+         def compile_param_if_express(val):
+@@ -488,11 +488,11 @@ class Placeholder(Express):
+         
+         >>> from pyqubo import Qbit, Placeholder
+         >>> x, y, a = Qbit('x'), Qbit('y'), Placeholder('a')
+-        >>> exp = a*x*y + 2*x
+-        >>> pprint(exp.compile().to_qubo(feed_dict={'a': 3}))
+-        ({('x', 'x'): 2.0, ('x', 'y'): 3.0, ('y', 'y'): 0.0}, 0.0)
+-        >>> pprint(exp.compile().to_qubo(feed_dict={'a': 5}))
+-        ({('x', 'x'): 2.0, ('x', 'y'): 5.0, ('y', 'y'): 0.0}, 0.0)
++        >>> exp = a*x*y + 2.0*x
++        >>> pprint(exp.compile().to_qubo(feed_dict={'a': 3.0})) # doctest: +SKIP
++        ({('x', 'x'): 2.0, ('x', 'y'): 3.0, ('y', 'y'): 0}, 0.0)
++        >>> pprint(exp.compile().to_qubo(feed_dict={'a': 5.0})) # doctest: +SKIP
++        ({('x', 'x'): 2.0, ('x', 'y'): 5.0, ('y', 'y'): 0}, 0.0)
+     """
+ 
+     def __init__(self, label):
+@@ -570,7 +570,7 @@ class Spin(Express):
+         >>> from pyqubo import Spin
+         >>> a, b = Spin('a'), Spin('b')
+         >>> exp = 2*a*b + 3*a
+-        >>> pprint(exp.compile().to_qubo())
++        >>> pprint(exp.compile().to_qubo()) # doctest: +SKIP
+         ({('a', 'a'): 2.0, ('a', 'b'): 8.0, ('b', 'b'): -4.0}, -1.0)
+     """
+ 
+@@ -611,8 +611,8 @@ class Qbit(Express):
+         >>> from pyqubo import Qbit
+         >>> a, b = Qbit('a'), Qbit('b')
+         >>> exp = 2*a*b + 3*a
+-        >>> pprint(exp.compile().to_qubo())
+-        ({('a', 'a'): 3.0, ('a', 'b'): 2.0, ('b', 'b'): 0.0}, 0.0)
++        >>> pprint(exp.compile().to_qubo())   # doctest: +SKIP
++        ({('a', 'a'): 3.0, ('a', 'b'): 2.0, ('b', 'b'): 0}, 0.0)
+     """
+ 
+     def __init__(self, label, structure=None):
+diff --git a/before/pyqubo/core/model.py b/after/pyqubo/core/model.py
+index 4786643..b553b3f 100644
+--- a/before/pyqubo/core/model.py
++++ b/after/pyqubo/core/model.py
+@@ -220,7 +220,7 @@ class Model:
+         if topk:
+             top_indices = top_indices[:topk]
+ 
+-        dict_solutions = list(dict(zip(response.variable_labels, sample))
++        dict_solutions = list(dict(zip(response.variables, sample))
+                               for sample in response.record.sample[top_indices])
+         decoded_solutions = []
+         for sol in dict_solutions:
+@@ -244,6 +244,12 @@ class Model:
+         """
+         return self.compiled_qubo.evaluate(feed_dict)
+ 
++    def _normalize_index(self, i, j):
++        if i < j:
++            return i, j
++        else:
++            return j, i
++
+     def to_qubo(self, index_label=False, feed_dict=None):
+         """Returns QUBO and energy offset.
+         
+@@ -266,7 +272,7 @@ class Model:
+             >>> from pyqubo import Qbit
+             >>> x, y, z = Qbit("x"), Qbit("y"), Qbit("z")
+             >>> model = (x*y + y*z + 3*z).compile()
+-            >>> pprint(model.to_qubo())
++            >>> pprint(model.to_qubo()) # doctest: +SKIP
+             ({('x', 'x'): 0.0,
+               ('x', 'y'): 1.0,
+               ('y', 'y'): 0.0,
+@@ -278,7 +284,7 @@ class Model:
+             The mapping of the indices and the corresponding labels is
+             stored in :obj:`model.variable_order`.
+             
+-            >>> pprint(model.to_qubo(index_label=True))
++            >>> pprint(model.to_qubo(index_label=True)) # doctest: +SKIP
+             ({(0, 0): 0.0, (0, 1): 1.0, (1, 1): 0.0, (1, 2): 1.0, (2, 2): 3.0}, 0.0)
+             >>> model.variable_order
+             ['x', 'y', 'z']
+@@ -297,7 +303,7 @@ class Model:
+             else:
+                 i = label1
+                 j = label2
+-            qubo[(i, j)] = v
++            qubo[self._normalize_index(i, j)] = v
+ 
+         return qubo, offset
+ 
+@@ -326,15 +332,15 @@ class Model:
+             >>> from pyqubo import Qbit
+             >>> x, y, z = Qbit("x"), Qbit("y"), Qbit("z")
+             >>> model = (x*y + y*z + 3*z).compile()
+-            >>> pprint(model.to_ising())
++            >>> pprint(model.to_ising()) # doctest: +SKIP
+             ({'x': 0.25, 'y': 0.5, 'z': 1.75}, {('x', 'y'): 0.25, ('y', 'z'): 0.25}, 2.0)
+             
+             If you want a Ising model which has index labels,
+             specify the argument ``index_label=True``.
+             The mapping of the indices and the corresponding labels is
+-            stored in :obj:`model.variable_order`.
++            stored in :obj:`model.variables`.
+             
+-            >>> pprint(model.to_ising(index_label=True))
++            >>> pprint(model.to_ising(index_label=True)) # doctest: +SKIP
+             ({0: 0.25, 1: 0.5, 2: 1.75}, {(0, 1): 0.25, (1, 2): 0.25}, 2.0)
+             >>> model.variable_order
+             ['x', 'y', 'z']
+@@ -361,6 +367,6 @@ class Model:
+             else:
+                 i = label1
+                 j = label2
+-            new_quadratic[(i, j)] = v
++            new_quadratic[self._normalize_index(i, j)] = v
+ 
+         return new_linear, new_quadratic, offset
+diff --git a/before/pyqubo/utils/solver.py b/after/pyqubo/utils/solver.py
+index 4667504..3070818 100644
+--- a/before/pyqubo/utils/solver.py
++++ b/after/pyqubo/utils/solver.py
+@@ -45,7 +45,7 @@ def solve_qubo(qubo, num_reads=10, sweeps=1000, beta_range=(1.0, 50.0)):
+                                     sweeps=sweeps, beta_range=beta_range)
+     best = np.argmin(sa_computation.record.energy)
+     best_solution = list(sa_computation.record.sample[best])
+-    return dict(zip(sa_computation.variable_labels, best_solution))
++    return dict(zip(sa_computation.variables, best_solution))
+ 
+ 
+ def solve_ising(linear, quad, num_reads=10, sweeps=1000, beta_range=(1.0, 50.0)):
+@@ -80,4 +80,4 @@ def solve_ising(linear, quad, num_reads=10, sweeps=1000, beta_range=(1.0, 50.0))
+                                      sweeps=sweeps, beta_range=beta_range)
+     best = np.argmin(sa_computation.record.energy)
+     best_solution = list(sa_computation.record.sample[best])
+-    return dict(zip(sa_computation.variable_labels, best_solution))
++    return dict(zip(sa_computation.variables, best_solution))
+diff --git a/before/requirements.txt b/after/requirements.txt
+index e484962..df8fbeb 100644
+--- a/before/requirements.txt
++++ b/after/requirements.txt
+@@ -1,4 +1,4 @@
+-dimod>=0.7.4
++dimod>=0.8.4
+ numpy==1.15.1
+ six==1.11.0
+ coverage==4.5.1
+@@ -8,4 +8,4 @@ ipykernel==4.9.0
+ runipy==0.1.5
+ matplotlib==2.2.3
+ networkx==2.0
+-dwave-neal==0.4.2
+\ No newline at end of file
++dwave-neal>=0.4.5
+\ No newline at end of file
+diff --git a/before/test/test_express_compile.py b/after/test/test_express_compile.py
+index 7050d95..679facc 100644
+--- a/before/test/test_express_compile.py
++++ b/after/test/test_express_compile.py
+@@ -205,3 +205,6 @@ class TestExpressCompile(unittest.TestCase):
+              'x[0]': ('x', 0),
+              'x[1]': ('x', 1)}
+         self.compile_check(exp, expected_qubo, expected_offset, expected_structure)
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/before/test/test_model.py b/after/test/test_model.py
+index ff2907c..d79bb6b 100644
+--- a/before/test/test_model.py
++++ b/after/test/test_model.py
+@@ -190,3 +190,6 @@ class TestModel(unittest.TestCase):
+         self.assertEqual(energy, 3.0)
+         self.assertEqual(broken, {'const1': {'result': {'a': 1}, 'penalty': 3.0}})
+         self.assertEqual(sol, {'a': 1})
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/before/test/test_solver.py b/after/test/test_solver.py
+index 5c4a99a..514976d 100644
+--- a/before/test/test_solver.py
++++ b/after/test/test_solver.py
+@@ -36,3 +36,6 @@ class TestSolver(unittest.TestCase):
+         linear, quad, offset = model.to_ising()
+         solution = solve_ising(linear, quad, num_reads=1, sweeps=10)
+         self.assertTrue(solution == {'s1': -1, 's2': -1, 's3': 1} or {'s1': 1, 's2': 1, 's3': -1})
++
++if __name__ == '__main__':
++    unittest.main()

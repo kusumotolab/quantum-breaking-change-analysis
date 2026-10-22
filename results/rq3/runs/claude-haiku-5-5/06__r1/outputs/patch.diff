@@ -1,0 +1,231 @@
+diff --git a/conf/search/h2.yaml b/conf/search/h2.yaml
+index ffa3f41..dec2578 100644
+--- a/conf/search/h2.yaml
++++ b/conf/search/h2.yaml
+@@ -6,7 +6,7 @@ warmup_epochs: 50
+ seed: 123
+ noise: false
+ device: 
+-    _target_: qiskit.providers.fake_provider.FakeCasablanca # device must have more qubits than problem, only support V1 devices
++    _target_: qiskit_ibm_runtime.fake_provider.FakeCasablanca # device must have more qubits than problem, only support V1 devices
+ transpile_q_layout: None
+ circuit:
+     n_layers: 3
+@@ -27,6 +27,6 @@ hamiltonian:
+ vqe:
+     _target_: vqe.custom_vqe.CustomVQE
+     optimizer:
+-        _target_: qiskit.algorithms.optimizers.SPSA
++        _target_: qiskit_algorithms.optimizers.SPSA
+         maxiter: 2
+ exact_value: auto
+\ No newline at end of file
+diff --git a/conf/search/kagome.yaml b/conf/search/kagome.yaml
+index ec42d49..813acf8 100644
+--- a/conf/search/kagome.yaml
++++ b/conf/search/kagome.yaml
+@@ -5,7 +5,7 @@ warmup_epochs: 2000
+ seed: 123
+ noise: false
+ device: 
+-    _target_: qiskit.providers.fake_provider.FakeGuadalupe # device must have more qubits than problem, only support V1 devices
++    _target_: qiskit_ibm_runtime.fake_provider.FakeGuadalupe # device must have more qubits than problem, only support V1 devices
+ transpile_q_layout: [1, 2, 3, 5, 8, 11, 14, 13, 12, 10, 7, 4]
+ circuit:
+     n_layers: 3
+@@ -25,7 +25,7 @@ hamiltonian:
+ vqe:
+     _target_: vqe.custom_vqe.CustomVQE
+     optimizer:
+-        _target_: qiskit.algorithms.optimizers.SPSA
++        _target_: qiskit_algorithms.optimizers.SPSA
+         maxiter: 2
+ exact_value: -18.0
+ 
+diff --git a/hamiltonian/h2.py b/hamiltonian/h2.py
+index cdc4820..cda82bd 100644
+--- a/hamiltonian/h2.py
++++ b/hamiltonian/h2.py
+@@ -1,6 +1,5 @@
+ # pylint: skip-file
+-from qiskit.opflow import I
+-from qiskit.opflow.primitive_ops import PauliSumOp
++from qiskit.quantum_info import SparsePauliOp
+ from qiskit_nature.second_q.drivers import PySCFDriver
+ from qiskit_nature.second_q.mappers import JordanWignerMapper
+ from qiskit_nature.units import DistanceUnit
+@@ -12,7 +11,7 @@ class H2(metaclass=Singleton):
+     def __init__(self) -> None:
+         pass
+ 
+-    def create(self) -> PauliSumOp:
++    def create(self) -> SparsePauliOp:
+         driver = PySCFDriver(
+             atom="H 0 0 0; H 0 0 0.735",
+             basis="sto3g",
+diff --git a/hamiltonian/kagome.py b/hamiltonian/kagome.py
+index 74a9dce..b398df8 100644
+--- a/hamiltonian/kagome.py
++++ b/hamiltonian/kagome.py
+@@ -1,6 +1,6 @@
+ # pylint: skip-file
+ import rustworkx as rx
+-from qiskit.opflow.primitive_ops import PauliSumOp
++from qiskit.quantum_info import SparsePauliOp
+ from qiskit_nature.second_q.mappers import LogarithmicMapper
+ from qiskit_nature.second_q.hamiltonians.lattices import Lattice
+ 
+@@ -12,7 +12,7 @@ class Kagome(metaclass=Singleton):
+     def __init__(self) -> None:
+         pass
+ 
+-    def create(self) -> PauliSumOp:
++    def create(self) -> SparsePauliOp:
+         # Kagome unit cell
+         num_qubits = 16
+         # Edge weight
+diff --git a/main.py b/main.py
+index 34f3122..7d19fbd 100644
+--- a/main.py
++++ b/main.py
+@@ -14,11 +14,11 @@ from hydra.core.hydra_config import HydraConfig
+ from nptyping import Int, NDArray, Shape
+ from omegaconf import DictConfig, OmegaConf
+ from qiskit import qpy
+-from qiskit.algorithms import NumPyEigensolver
+-from qiskit.opflow.primitive_ops import PauliSumOp
+ from qiskit.primitives import BackendEstimator
+ from qiskit.providers.fake_provider.fake_backend import FakeBackend
+-from qiskit.utils import algorithm_globals
++from qiskit.quantum_info import SparsePauliOp
++from qiskit_algorithms import NumPyEigensolver
++from qiskit_algorithms.utils import algorithm_globals
+ from qiskit_aer.primitives import Estimator as Aer_Estimator
+ 
+ from evolution.evolution_sampler import EvolutionSampler
+@@ -73,7 +73,7 @@ class TranspileInfo:
+     Transpilation info
+     """
+ 
+-    hamiltonian_for_device: PauliSumOp
++    hamiltonian_for_device: SparsePauliOp
+     transpile_q_layout: List[int]
+ 
+ 
+@@ -118,12 +118,12 @@ def expert_evaluator(
+     return target_expert
+ 
+ 
+-def calculate_exact_value(cfg: DictConfig, hamiltonian_numpy_eigen: PauliSumOp) -> float:
++def calculate_exact_value(cfg: DictConfig, hamiltonian_numpy_eigen: SparsePauliOp) -> float:
+     """Calculate exact eigen value
+ 
+     Args:
+         cfg (DictConfig): Hydra config
+-        hamiltonian_numpy_eigen (PauliSumOp): hamitonian
++        hamiltonian_numpy_eigen (SparsePauliOp): hamitonian
+ 
+     Raises:
+         TypeError: When enter invalid value in the config
+@@ -151,7 +151,7 @@ def calculate_exact_value(cfg: DictConfig, hamiltonian_numpy_eigen: PauliSumOp)
+ 
+ def get_device_hamiltonian_and_layout(
+     cfg: DictConfig,
+-    hamiltonian_numpy_eigen: PauliSumOp,
++    hamiltonian_numpy_eigen: SparsePauliOp,
+     device_n_qubits: int,
+     model: CircuitSearchModel,
+ ) -> TranspileInfo:
+@@ -159,7 +159,7 @@ def get_device_hamiltonian_and_layout(
+ 
+     Args:
+         cfg (DictConfig): Hydra config
+-        hamiltonian_numpy_eigen (PauliSumOp): hamitonian
++        hamiltonian_numpy_eigen (SparsePauliOp): hamitonian
+         device_n_qubits (int): number of qubits for the device
+         model (CircuitSearchModel): Cicruit model
+ 
+@@ -185,12 +185,16 @@ def get_device_hamiltonian_and_layout(
+             if "ancilla" not in str(ansatz_inflated._layout.initial_layout[qubit_index]):
+                 transpile_q_layout.append(qubit_index)
+         log.info("detect_initial_layout %s", transpile_q_layout)
+-        hamiltonian_for_device = hamiltonian_numpy_eigen.permute(transpile_q_layout)
++        hamiltonian_for_device = hamiltonian_numpy_eigen.apply_layout(
++            transpile_q_layout, num_qubits=device_n_qubits
++        )
+     elif device_n_qubits > hamiltonian_numpy_eigen.num_qubits and not isinstance(
+         cfg.search.transpile_q_layout, str
+     ):
+         log.info("use transpile_q_layout %s from config", cfg.search.transpile_q_layout)
+-        hamiltonian_for_device = hamiltonian_numpy_eigen.permute(cfg.search.transpile_q_layout)
++        hamiltonian_for_device = hamiltonian_numpy_eigen.apply_layout(
++            OmegaConf.to_object(cfg.search.transpile_q_layout), num_qubits=device_n_qubits
++        )
+         transpile_q_layout = cast(List[int], OmegaConf.to_object(cfg.search.transpile_q_layout))
+     elif device_n_qubits < hamiltonian_numpy_eigen.num_qubits:
+         raise ValueError("the device has less number of qubits than the problem")
+diff --git a/model.py b/model.py
+index a4f46cd..67ae9c6 100644
+--- a/model.py
++++ b/model.py
+@@ -95,7 +95,7 @@ def circuit_search(
+ 
+         # for cnot_element in  NAS_search_qiskit_space[arch[layer]][1]:
+         for cnot_element in line[1]:
+-            ansatz_custom.cnot(*cnot_element)
++            ansatz_custom.cx(*cnot_element)
+ 
+         ansatz_custom.barrier()
+     # log.info(f"original circuit {ansatz_custom.draw('text')}")
+diff --git a/requirements.txt b/requirements.txt
+index 2e0adf5..5ab903d 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -8,10 +8,12 @@ numpy==1.23.5
+ omegaconf==2.3.0
+ pylint==2.17.1
+ pymoo==0.6.0.1
+-qiskit==0.41.0
+-qiskit-ibmq-provider==0.20.0
+-qiskit-nature==0.5.2
+-rustworkx==0.12.1
++qiskit==1.1.0
++qiskit-aer==0.14.2
++qiskit-algorithms==0.3.0
++qiskit-ibm-runtime==0.24.0
++qiskit-nature==0.7.2
++rustworkx==0.14.2
+ scikit-learn==1.2.1
+ scipy==1.10.0
+ pyscf==2.2.0
+diff --git a/vqe/custom_vqe.py b/vqe/custom_vqe.py
+index 4780168..197143b 100644
+--- a/vqe/custom_vqe.py
++++ b/vqe/custom_vqe.py
+@@ -3,12 +3,12 @@ from typing import Any, Callable, Optional
+ 
+ from nptyping import Float, NDArray
+ from qiskit import QuantumCircuit
+-from qiskit.algorithms import MinimumEigensolver, VQEResult
+-from qiskit.algorithms.list_or_dict import ListOrDict
+-from qiskit.algorithms.minimum_eigen_solvers import MinimumEigensolverResult
+-from qiskit.algorithms.optimizers import Optimizer
+-from qiskit.opflow import OperatorBase
+ from qiskit.primitives import BackendEstimator
++from qiskit.quantum_info import SparsePauliOp
++from qiskit_algorithms import MinimumEigensolver, VQEResult
++from qiskit_algorithms.list_or_dict import ListOrDict
++from qiskit_algorithms.minimum_eigensolvers import MinimumEigensolverResult
++from qiskit_algorithms.optimizers import Optimizer
+ from qiskit_aer.primitives import Estimator as Aer_Estimator
+ 
+ 
+@@ -30,7 +30,7 @@ class CustomVQE(MinimumEigensolver):
+         self._params = params
+ 
+     def compute_minimum_eigenvalue(
+-        self, operator: OperatorBase, aux_operators: Optional[ListOrDict[OperatorBase]] = None
++        self, operator: SparsePauliOp, aux_operators: Optional[ListOrDict[SparsePauliOp]] = None
+     ) -> MinimumEigensolverResult:
+         # Define objective function to classically minimize over
+         # pylint: disable = invalid-name

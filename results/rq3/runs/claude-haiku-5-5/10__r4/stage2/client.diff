@@ -1,0 +1,423 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 2a896cc..7533b60 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -29,15 +29,15 @@ classifiers=[
+     "Topic :: Scientific/Engineering :: Physics",
+ ]
+ urls = {Homepage = "https://github.com/Alice-Bob-SW/qiskit-alice-bob-provider", Changelog = "https://github.com/Alice-Bob-SW/qiskit-alice-bob-provider/releases", "Alice & Bob" = "https://alice-bob.com/"}
+-requires-python = ">=3.9, <3.14"
++requires-python = ">=3.10, <3.14"
+ dependencies = [
+     "ipython",
+     "ipywidgets",
+     "pydantic>=2.0",
+     "requests>=1.26",
+-    "qiskit>=1.3.1,<2.0",
++    "qiskit>=2.5.2,<3.0",
+     "qiskit-aer>=0.16.1,<0.18.0",
+-    "qiskit-qir-alice-bob-fork==0.5.0",
++    "qiskit-qir-alice-bob-fork==0.6.1",
+     "tenacity"
+ ]
+ 
+diff --git a/qiskit_alice_bob_provider/local/provider.py b/qiskit_alice_bob_provider/local/provider.py
+index 600427e..4415aa6 100644
+--- a/qiskit_alice_bob_provider/local/provider.py
++++ b/qiskit_alice_bob_provider/local/provider.py
+@@ -28,7 +28,7 @@ from typing import (
+ )
+ 
+ import numpy as np
+-from qiskit.providers import BackendV2, ProviderV1
++from qiskit.providers import BackendV2
+ 
+ from ..processor.custom_cat import CustomCat
+ from ..processor.interpolated_cat import InterpolatedCatProcessor
+@@ -42,7 +42,7 @@ from .noise_model import NoiseFunction, TimeFunction
+ _PARENT_DIR = Path(__file__).parent
+ 
+ 
+-class AliceBobLocalProvider(ProviderV1):
++class AliceBobLocalProvider:
+     """Class listing a number of preset backends simulating cat qubit based
+     quantum processors.
+ 
+diff --git a/qiskit_alice_bob_provider/local/quantum_errors.py b/qiskit_alice_bob_provider/local/quantum_errors.py
+index a795a54..46809f1 100644
+--- a/qiskit_alice_bob_provider/local/quantum_errors.py
++++ b/qiskit_alice_bob_provider/local/quantum_errors.py
+@@ -213,16 +213,13 @@ def _pass_factory(
+             # if there is no quantum noise for this instruction, insert nothing
+             # in circuit
+             return None
+-        if is_diagonal(chi_matrix) and instruction.condition is None:
++        if is_diagonal(chi_matrix):
+             # if the matrix is diagonal, insert the noise as Pauli errors
+             # rather than as a Chi/Kraus instruction.
+             # This allows the user to use a Clifford simulator like
+             # "stabilizer".
+-            # About "instruction.condition is None":
+-            # Unfortunately, Qiskit aer's pauli errors and Qiskit's
+-            # conditional instruction c_if are incompatible: the condition is
+-            # not applied on a Pauli error. This is a Qiskit bug to investigate
+-            # someday.
++            # Qiskit 2.x has no c_if, so an instruction has no condition
++            # attribute and the Pauli path needs no condition check.
+             pauli_errors = chi_to_pauli_errors(chi_matrix)
+             error_instr = pauli_error(
+                 list(pauli_errors.items())
+diff --git a/qiskit_alice_bob_provider/plugins/ab_asap.py b/qiskit_alice_bob_provider/plugins/ab_asap.py
+index 799ae4e..dd5c80a 100644
+--- a/qiskit_alice_bob_provider/plugins/ab_asap.py
++++ b/qiskit_alice_bob_provider/plugins/ab_asap.py
+@@ -16,10 +16,15 @@
+ 
+ from typing import cast
+ 
+-from qiskit.circuit import ControlFlowOp
+-from qiskit.transpiler import PassManager, PassManagerConfig
++from qiskit.circuit import ControlFlowOp, ParameterExpression
++from qiskit.dagcircuit import DAGCircuit, DAGOpNode
++from qiskit.transpiler import PassManager, PassManagerConfig, TranspilerError
+ from qiskit.transpiler.instruction_durations import InstructionDurations
+-from qiskit.transpiler.passes import ASAPScheduleAnalysis, TimeUnitConversion
++from qiskit.transpiler.passes import (
++    ASAPScheduleAnalysis,
++    PadDelay,
++    TimeUnitConversion,
++)
+ from qiskit.transpiler.preset_passmanagers.common import generate_scheduling
+ from qiskit.transpiler.preset_passmanagers.plugin import PassManagerStagePlugin
+ 
+@@ -40,10 +45,8 @@ class CustomTimeUnitConversion(TimeUnitConversion):
+ 
+     def _update_inst_durations(self, dag) -> InstructionDurations:
+         """Update instruction durations with circuit information.
+-        If the dag contains gate calibrations and no instruction durations were
+-        provided through the target or as a standalone input, the circuit
+-        calibration durations will be used. The priority order for
+-        instruction durations is: target > standalone > circuit.
++        The circuit calibration durations used to be included here too, but
++        QuantumCircuit calibrations were removed in Qiskit 2.0.
+         """
+         if not isinstance(self.inst_durations, ProcessorInstructionDurations):
+             return self.inst_durations
+@@ -52,15 +55,6 @@ class CustomTimeUnitConversion(TimeUnitConversion):
+             self.inst_durations._proc
+         )
+ 
+-        if dag.calibrations:
+-            cal_durations = []
+-            for gate, gate_cals in dag.calibrations.items():
+-                for (qubits, parameters), schedule in gate_cals.items():
+-                    cal_durations.append(
+-                        (gate, qubits, parameters, schedule.duration)
+-                    )
+-            circ_durations.update(cal_durations, circ_durations.dt)
+-
+         if self._durations_provided:
+             # We cast dt to float for mypy, to match the signature required by
+             # update(), but the real type of dt is indeed Optional[float].
+@@ -72,6 +66,69 @@ class CustomTimeUnitConversion(TimeUnitConversion):
+         return circ_durations
+ 
+ 
++class CustomASAPScheduleAnalysis(ASAPScheduleAnalysis):
++    """
++    This is a replacement of the base ASAPScheduleAnalysis pass to look up the
++    durations of the instruction object, parameters included.
++
++    Qiskit 2.x passes only the instruction name to the durations, so the
++    parameter-dependent durations of Alice & Bob's processors (e.g. the
++    initialize gates) cannot be found. ProcessorInstructionDurations.get()
++    accepts the instruction and reads its parameters.
++    """
++
++    def _get_node_duration(self, node: DAGOpNode, dag: DAGCircuit) -> int:
++        indices = [dag.find_bit(qarg).index for qarg in node.qargs]
++
++        if node.name == 'delay':
++            # `TimeUnitConversion` already handled the unit conversions.
++            duration = node.op.duration
++        else:
++            unit = 's' if self.durations.dt is None else 'dt'
++            try:
++                duration = self.durations.get(node.op, indices, unit=unit)
++            except TranspilerError:
++                duration = None
++
++        if isinstance(duration, ParameterExpression):
++            try:
++                duration = duration.numeric()
++            except TypeError as exc:
++                raise TranspilerError(
++                    f'Parameterized duration ({duration}) '
++                    f'of {node.op.name} on qubits {indices} is not bounded.'
++                ) from exc
++
++        if duration is None:
++            raise TranspilerError(
++                f'Duration of {node.op.name} on qubits {indices} is not found.'
++            )
++
++        return duration
++
++
++class CustomPadDelay(PadDelay):
++    """
++    This is a replacement of the base PadDelay pass to read the durations of
++    the instructions from the ProcessorInstructionDurations of Alice & Bob
++    targets.
++
++    Qiskit 2.x reads the durations from the target's instruction properties,
++    which hold no duration for the all-to-all entries of these targets, so the
++    padding would get no duration.
++    """
++
++    def get_duration(self, node: DAGOpNode, dag: DAGCircuit):
++        if node.name in {'delay', 'barrier'}:
++            return super().get_duration(node, dag)
++
++        indices = [dag.find_bit(qarg).index for qarg in node.qargs]
++        duration = self.target.durations().get(node.op, indices, unit='s')
++        if self.target.dt is None:
++            return duration
++        return self.target.seconds_to_dt(duration)
++
++
+ class AliceBobASAPSchedulingPlugin(PassManagerStagePlugin):
+     """A pass manager to compute scheduling of a circuit to run on
+     Alice & Bob's local backends with the ASAP strategy."""
+@@ -85,22 +142,41 @@ class AliceBobASAPSchedulingPlugin(PassManagerStagePlugin):
+             instruction_durations=pass_manager_config.instruction_durations,
+             scheduling_method='asap',
+             timing_constraints=pass_manager_config.timing_constraints,
+-            inst_map=pass_manager_config.inst_map,
+             target=pass_manager_config.target,
+         )
+ 
+-        for task in pm._tasks:
+-            for i, subtask in enumerate(task):
++        # pm.replace() takes the index of the task (one pass per task here),
++        # so the position comes from the outer loop.
++        for index, task in enumerate(pm._tasks):
++            for subtask in task:
+                 # Substitute the default TimeUnitConversion with our
+                 # custom implementation.
+                 if isinstance(subtask, TimeUnitConversion):
+                     pm.replace(
+-                        i,
++                        index,
+                         CustomTimeUnitConversion(
+                             target=pass_manager_config.target
+                         ),
+                     )
++                if isinstance(subtask, PadDelay):
++                    # Substitute the default PadDelay pass with our custom
++                    # implementation, which reads the target durations.
++                    pm.replace(
++                        index,
++                        CustomPadDelay(
++                            fill_very_end=subtask.fill_very_end,
++                            target=pass_manager_config.target,
++                        ),
++                    )
+                 if isinstance(subtask, ASAPScheduleAnalysis):
++                    # Substitute the default ASAPScheduleAnalysis with our
++                    # custom implementation, which looks up durations by
++                    # instruction.
++                    subtask = CustomASAPScheduleAnalysis(
++                        durations=subtask.durations,
++                        target=pass_manager_config.target,
++                    )
++                    pm.replace(index, subtask)
+                     # By default, the ASAPScheduleAnalysis pass only supports
+                     # conditionals for Gate & Delay instructions. We add the
+                     # support for ControlFlowOp (which itself allows for
+diff --git a/qiskit_alice_bob_provider/plugins/sk_synthesis.py b/qiskit_alice_bob_provider/plugins/sk_synthesis.py
+index 50d7f29..3c523e1 100644
+--- a/qiskit_alice_bob_provider/plugins/sk_synthesis.py
++++ b/qiskit_alice_bob_provider/plugins/sk_synthesis.py
+@@ -21,10 +21,10 @@ from qiskit.circuit import ControlFlowOp, Instruction
+ from qiskit.circuit.library.standard_gates import (
+     get_standard_gate_name_mapping,
+ )
+-from qiskit.synthesis.discrete_basis.gate_sequence import GateSequence
+-from qiskit.synthesis.discrete_basis.solovay_kitaev import (
++from qiskit.synthesis.discrete_basis.generate_basis_approximations import (
+     generate_basic_approximations,
+ )
++from qiskit.synthesis.discrete_basis.solovay_kitaev import GateSequence
+ from qiskit.transpiler import PassManager, PassManagerConfig, Target
+ from qiskit.transpiler.passes.synthesis import UnitarySynthesis
+ from qiskit.transpiler.preset_passmanagers.plugin import PassManagerStagePlugin
+@@ -128,9 +128,11 @@ class SKSynthesisPlugin(PassManagerStagePlugin):
+         )
+ 
+         # Use above SK approximations by default
++        # Qiskit 2.1 changed the default recursion_degree from 3 to 5: keep 3.
+         pass_manager_config.unitary_synthesis_plugin_config = {
+             'basic_approximations': approximations,
+             'basis_gates': discrete_basis_gates,
++            'recursion_degree': 3,
+             **(pass_manager_config.unitary_synthesis_plugin_config or {}),
+         }
+ 
+diff --git a/qiskit_alice_bob_provider/plugins/state_preparation.py b/qiskit_alice_bob_provider/plugins/state_preparation.py
+index 57c19f6..d5d4d5f 100644
+--- a/qiskit_alice_bob_provider/plugins/state_preparation.py
++++ b/qiskit_alice_bob_provider/plugins/state_preparation.py
+@@ -35,10 +35,10 @@ from qiskit.transpiler.passes import (
+     UnitarySynthesis,
+     UnrollCustomDefinitions,
+ )
+-from qiskit.transpiler.passes.synthesis.plugin import UnitarySynthesisPlugin
+-from qiskit.transpiler.passes.synthesis.unitary_synthesis import (
++from qiskit.transpiler.passes.synthesis.default_unitary_synth_plugin import (
+     DefaultUnitarySynthesis,
+ )
++from qiskit.transpiler.passes.synthesis.plugin import UnitarySynthesisPlugin
+ from qiskit.transpiler.preset_passmanagers.common import (
+     generate_embed_passmanager,
+ )
+@@ -54,7 +54,6 @@ def _get_unitary_synthesis(config: PassManagerConfig):
+         config.basis_gates,
+         approximation_degree=config.approximation_degree,
+         coupling_map=config.coupling_map,
+-        backend_props=config.backend_properties,
+         plugin_config=config.unitary_synthesis_plugin_config,
+         method=config.unitary_synthesis_method,
+         target=config.target,
+@@ -254,6 +253,13 @@ class CustomUnitarySynthesis(UnitarySynthesis):
+     ):
+         """Inner loop for the optimizer, after all DAG-independent set-up has
+         been completed."""
++        # Qiskit 2.x rejects basis_gates next to precomputed
++        # basic_approximations in the Solovay-Kitaev plugin, and the
++        # approximations already encode the basis.
++        if (plugin_kwargs.get('config') or {}).get(
++            'basic_approximations'
++        ) is not None:
++            plugin_kwargs.pop('basis_gates', None)
+         for node in dag.op_nodes(ControlFlowOp):
+             node.op = node.op.replace_blocks(
+                 [
+diff --git a/qiskit_alice_bob_provider/remote/job.py b/qiskit_alice_bob_provider/remote/job.py
+index bde5f67..82bc66a 100644
+--- a/qiskit_alice_bob_provider/remote/job.py
++++ b/qiskit_alice_bob_provider/remote/job.py
+@@ -29,7 +29,6 @@ from qiskit.result import Result
+ from qiskit.result.models import (
+     ExperimentResult,
+     ExperimentResultData,
+-    QobjExperimentHeader,
+ )
+ 
+ from .api import jobs
+@@ -264,11 +263,11 @@ class AliceBobRemoteJob(JobV1):
+                     shots=self._last_response['inputParams']['nbShots'],
+                     success=success,
+                     status=str(self._last_response['errors']),
+-                    header=QobjExperimentHeader(
+-                        name=self._circuit.name,
+-                        input_params=self._last_response['inputParams'],
+-                        memory_slots=self._circuit.num_clbits,
+-                    ),
++                    header={
++                        'name': self._circuit.name,
++                        'input_params': self._last_response['inputParams'],
++                        'memory_slots': self._circuit.num_clbits,
++                    },
+                     data=ExperimentResultData(
+                         counts=self._get_counts() if success else None,
+                         memory=self._get_memory()
+diff --git a/qiskit_alice_bob_provider/remote/provider.py b/qiskit_alice_bob_provider/remote/provider.py
+index ee5a09f..37dd814 100644
+--- a/qiskit_alice_bob_provider/remote/provider.py
++++ b/qiskit_alice_bob_provider/remote/provider.py
+@@ -17,7 +17,7 @@
+ import logging
+ from typing import List, Optional
+ 
+-from qiskit.providers import BackendV2, ProviderV1
++from qiskit.providers import BackendV2, QiskitBackendNotFoundError
+ from qiskit.providers.providerutils import filter_backends
+ 
+ from qiskit_alice_bob_provider.remote.api.version import (
+@@ -30,7 +30,7 @@ from .api.targets import list_targets
+ from .backend import AliceBobRemoteBackend
+ 
+ 
+-class AliceBobRemoteProvider(ProviderV1):
++class AliceBobRemoteProvider:
+     """
+     Class listing and providing access to all Alice & Bob remote backends.
+     """
+@@ -84,7 +84,16 @@ class AliceBobRemoteProvider(ProviderV1):
+         Returns:
+             AliceBobRemoteBackend: backend matching the given name.
+         """
+-        backend = super().get_backend(name)
++        # ProviderV1.get_backend() was removed in Qiskit 2.0: look the backend
++        # up through backends() with the same not-found/ambiguity errors.
++        backends = self.backends(name)
++        if len(backends) > 1:
++            raise QiskitBackendNotFoundError(
++                'More than one backend matches the criteria'
++            )
++        if not backends:
++            raise QiskitBackendNotFoundError('No backend matches the criteria')
++        backend = backends[0]
+         # We allow to set the options when getting the backend,
+         # to align with what we do in the local provider.
+         if kwargs:
+diff --git a/tests/local/test_simulation.py b/tests/local/test_simulation.py
+index a206020..0080f97 100644
+--- a/tests/local/test_simulation.py
++++ b/tests/local/test_simulation.py
+@@ -284,7 +284,8 @@ def test_conditional_instruction() -> None:
+     circ = QuantumCircuit(2, 2)
+     circ.initialize('++')
+     circ.measure_x(0, 0)
+-    circ.x(1).c_if(0, 0)
++    with circ.if_test((circ.clbits[0], 0)):
++        circ.x(1)
+     circ.measure_x(1, 1)
+     assert backend.run(
+         transpile(circ, backend), shots=1
+@@ -293,7 +294,8 @@ def test_conditional_instruction() -> None:
+     circ = QuantumCircuit(2, 2)
+     circ.initialize('+-')
+     circ.measure_x(0, 0)
+-    circ.x(1).c_if(0, 0)
++    with circ.if_test((circ.clbits[0], 0)):
++        circ.x(1)
+     circ.measure_x(1, 1)
+     job = backend.run(transpile(circ, backend), shots=1)
+     assert job.result().get_counts() == {'01': 1}
+diff --git a/tests/remote/test_backend.py b/tests/remote/test_backend.py
+index 4ada365..286cd35 100644
+--- a/tests/remote/test_backend.py
++++ b/tests/remote/test_backend.py
+@@ -22,7 +22,6 @@ import numpy as np
+ import pytest
+ from qiskit import QiskitError, QuantumCircuit, transpile
+ from qiskit.providers import Options
+-from qiskit.pulse.schedule import Schedule
+ from qiskit.result import Result
+ from qiskit.transpiler.exceptions import TranspilerError
+ from requests_mock.mocker import Mocker
+@@ -116,8 +115,10 @@ def test_too_many_qubits_clients_side(mocked_targets) -> None:
+ def test_input_not_quantum_circuit(mocked_targets) -> None:
+     c1 = QuantumCircuit(1, 1)
+     c2 = QuantumCircuit(1, 1)
+-    s1 = Schedule()
+-    s2 = Schedule()
++    # qiskit.pulse was removed in Qiskit 2.0. Any non-QuantumCircuit input
++    # takes the same NotImplementedError branch of run() that a Schedule did.
++    s1 = object()
++    s2 = object()
+     provider = AliceBobRemoteProvider(api_key='foo')
+     backend = provider.get_backend('EMU:1Q:LESCANNE_2020')
+     with pytest.raises(NotImplementedError):

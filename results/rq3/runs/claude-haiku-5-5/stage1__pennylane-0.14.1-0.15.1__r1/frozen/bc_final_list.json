@@ -1,0 +1,411 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "BC_description": "qml.grad returns the gradient directly, not a tuple of length 1, when exactly one argument is differentiable (requires_grad=True). Introduced in 0.15.0 (PR #1081, after the #1067 change was reverted in #1080). Source: pennylane/_grad.py at v0.15.1, grad._get_grad_fn collapses argnum to an int when len(argnum) == 1; at v0.14.1 it passed a list, so autograd returned a 1-tuple. Changelog: 'the returned gradient will be a NumPy array, rather than a tuple of length 1'. Code that unpacks or indexes the result (for example (g,) = grad(f)(x) or grad(f)(x)[0]) now gets the first array element or fails silently.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Improvements, qml.grad single-argument return (#1067, #1081)",
+        "commit c267cd033 (PR #1081), revert 6ecd0272 (PR #1080)",
+        "library: git show v0.14.1:pennylane/_grad.py ; git show v0.15.1:pennylane/_grad.py (grad._get_grad_fn)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {"fqn": "pennylane.grad", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: (g,) = qml.grad(cost)(x)   or   g = qml.grad(cost)(x)[0]\nAfter:  g = qml.grad(cost)(x)\nKeep the tuple only where more than one argument is differentiable (then the result is still a tuple).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 1,
+      "BC_description": "The analytic keyword is removed from the simulators. Any call that passes analytic=... now raises DeviceError, including analytic=True. Introduced in 0.15.0 (PR #1079 'Remove analytic attribute and replace by shots=None'; error message PR #1196). At v0.14.1 analytic was a constructor keyword (default True) in QubitDevice.__init__(wires, shots, analytic, cache) and in the default.* devices. At v0.15.1 Device.__init__(wires=1, shots=1000, *, analytic=None) raises DeviceError('The analytic argument has been replaced by shots=None') when analytic is not None (pennylane/_device.py:121-128). The keyword is forwarded from QubitDevice (_qubit_device.py:114-115) and DefaultQubit/DefaultMixed/DefaultGaussian.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes, 'Devices do not have an analytic argument or attribute anymore' (#1079, #1196)",
+        "commit 9a3cee8ba (PR #1079), commit c5b33b46a (PR #1196)",
+        "library: pennylane/_device.py:121-128 @v0.15.1 ; pennylane/_qubit_device.py:114 @v0.14.1 vs @v0.15.1"
+      ],
+      "bc_type": "optional_param_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {"fqn": "pennylane.device", "member": null},
+          {"fqn": "pennylane.devices.default_qubit.DefaultQubit", "member": "__init__", "uncertain": false},
+          {"fqn": "pennylane.devices.default_mixed.DefaultMixed", "member": "__init__", "uncertain": false},
+          {"fqn": "pennylane.devices.default_gaussian.DefaultGaussian", "member": "__init__", "uncertain": false}
+        ],
+        "argFilters": {
+          "keywords": ["analytic"]
+        }
+      },
+      "Adaptation_method": "Before: qml.device('default.qubit', wires=2, shots=1000, analytic=False)\nAfter:  qml.device('default.qubit', wires=2, shots=1000)\nBefore: qml.device('default.qubit', wires=2, analytic=True)\nAfter:  qml.device('default.qubit', wires=2, shots=None)\nanalytic=True maps to shots=None (exact results); analytic=False maps to an explicit finite shots value.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 2,
+      "BC_description": "The default number of shots of the built-in simulators changes from 1000 to None (exact, analytic mode). Introduced in 0.15.0 (PR #1079, PR #1196). At v0.14.1 default.qubit, default.mixed, default.gaussian, default.qubit.autograd/jax/tf all had shots=1000, analytic=True. At v0.15.1 they have shots=None and analytic=None (pennylane/devices/default_qubit.py:133, default_mixed.py:103, default_gaussian.py:685, default_qubit_autograd.py:130, default_qubit_jax.py:179, default_qubit_tf.py:181, beta/devices/default_tensor.py:156). The base Device.__init__ keeps shots=1000 (_device.py:121). Expectation values stay exact, but dev.shots is now None instead of 1000, and qml.sample on such a device now warns and falls back to 1000 shots (BC 3).",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes (#1079)",
+        "library: git show v0.14.1:pennylane/devices/default_qubit.py:128 ; git show v0.15.1:pennylane/devices/default_qubit.py:133",
+        "library: git show v0.15.1:pennylane/_device.py:121 (base Device keeps shots=1000)"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {"fqn": "pennylane.device", "member": null},
+          {"fqn": "pennylane.devices.default_qubit.DefaultQubit", "member": "__init__", "uncertain": false},
+          {"fqn": "pennylane.devices.default_mixed.DefaultMixed", "member": "__init__", "uncertain": false},
+          {"fqn": "pennylane.devices.default_gaussian.DefaultGaussian", "member": "__init__", "uncertain": false}
+        ],
+        "argFilters": {
+          "omits": [{"name": "shots", "position": null}]
+        }
+      },
+      "Adaptation_method": "Before: dev = qml.device('default.qubit', wires=n)   (relies on shots=1000, e.g. reads dev.shots or samples)\nAfter:  dev = qml.device('default.qubit', wires=n, shots=1000)   when finite shots are intended\n        dev = qml.device('default.qubit', wires=n, shots=None)   when exact results are intended (the 0.15.1 default)\nThe client's intent decides which; keep the explicit value in the code.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 3,
+      "BC_description": "qml.sample on a device with shots=None no longer raises a usage error; it emits a UserWarning ('The number of shots has to be explicitly set on the device ... a default of 1000 shots is used') and draws 1000 samples. Introduced in 0.15.0 (PR #1079, PR #1103). Source: pennylane/_qubit_device.py:473-482 @v0.15.1 (sample_basis_states warns and uses shots = self.shots or 1000). Note that the 0.15.0 changelog says sample 'can only be used on devices on which the number of shots is set explicitly', but the source at v0.15.1 warns and continues. At v0.14.1 the analytic device sampled with its own shots (default 1000) when a circuit contained qml.sample (_qubit_device.py:207), so the sample count is the same; the change is the warning and the fact that sample count now comes from a fallback rather than the device setting.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes, 'The qml.sample() measurement can only be used on devices on which the number of shots is set explicitly' (#1079)",
+        "library: git show v0.15.1:pennylane/_qubit_device.py:466-482 ; git show v0.14.1:pennylane/_qubit_device.py:207",
+        "library: git show v0.15.1:pennylane/measure.py (def sample)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {"fqn": "pennylane.sample", "member": null},
+          {"fqn": "pennylane.measure.sample", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: dev = qml.device('default.qubit', wires=n); ... return qml.sample(op)\nAfter:  dev = qml.device('default.qubit', wires=n, shots=<N>); ... return qml.sample(op)\nSet shots explicitly on every device used with qml.sample so the sample count is the one the client chose.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 4,
+      "BC_description": "The analytic attribute of a device becomes a read-only property. Assigning to it raises AttributeError. Introduced in 0.15.0 (PR #1079). At v0.14.1 QubitDevice.__init__ set self.analytic = analytic, a plain instance attribute (_qubit_device.py:118). At v0.15.1 Device.analytic is a property computed from shots (_device.py:209-214) with no setter, and no v0.15.1 code assigns it. Reading dev.analytic still works and returns True when shots is None.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes (#1079)",
+        "library: git show v0.14.1:pennylane/_qubit_device.py:118 ; git show v0.15.1:pennylane/_device.py:209-214"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "write",
+        "targets": [
+          {"fqn": "pennylane.Device", "member": "analytic", "uncertain": true},
+          {"fqn": "pennylane.QubitDevice", "member": "analytic", "uncertain": true}
+        ]
+      },
+      "Adaptation_method": "Before: dev.analytic = True\nAfter:  dev.shots = None   (the shots setter exists at v0.15.1, _device.py:237-238)\nBefore: dev.analytic = False\nAfter:  dev.shots = <explicit number of shots>",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 5,
+      "BC_description": "QubitDevice.__init__ changes the order of its positional parameters: cache and analytic are swapped. At v0.14.1 the signature is (wires=1, shots=1000, analytic=True, cache=0) (_qubit_device.py:115). At v0.15.1 it is (wires=1, shots=None, cache=0, analytic=None) (_qubit_device.py:114). A plugin or client subclass that calls super().__init__(wires, shots, analytic, cache) positionally puts analytic into cache and cache into analytic; the non-None analytic then raises DeviceError. Introduced in 0.15.0 (PR #1079).",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes (#1079)",
+        "library: git show v0.14.1:pennylane/_qubit_device.py:115 ; git show v0.15.1:pennylane/_qubit_device.py:114"
+      ],
+      "bc_type": "param_reordering",
+      "Changed_object": {
+        "type": "subclass",
+        "targets": [
+          {"fqn": "pennylane.QubitDevice", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: super().__init__(wires, shots, analytic, cache)\nAfter:  super().__init__(wires, shots=shots, cache=cache)   (drop analytic; use shots=None for analytic mode)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 6,
+      "BC_description": "QubitDevice.expval, var and sample gain keyword parameters shot_range=None and bin_size=None. QubitDevice.statistics (v0.15.1, _qubit_device.py:376-382) now calls self.expval(obs, shot_range=..., bin_size=...), self.var(...) and self.sample(...) with those keywords. At v0.14.1 expval(self, observable), var(self, observable) and sample(self, observable) took only the observable (_qubit_device.py:664, 675, 686). A subclass that overrides these methods with the old signature fails with TypeError as soon as statistics runs. Introduced in 0.15.0 (PR #1103, batches of shots).",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes, 'For devices inheriting from QubitDevice, the methods expval, var, sample accept two new keyword arguments shot_range and bin_size' (#1103)",
+        "commit 1206dbda6 (PR #1103)",
+        "library: git show v0.15.1:pennylane/_qubit_device.py:376-382, 735, 747, 759 ; git show v0.14.1:pennylane/_qubit_device.py:664-686"
+      ],
+      "bc_type": "optional_param_addition",
+      "Changed_object": {
+        "type": "subclass",
+        "targets": [
+          {"fqn": "pennylane.QubitDevice", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: def expval(self, observable):   (same for var and sample)\nAfter:  def expval(self, observable, shot_range=None, bin_size=None):\n        ...pass shot_range and bin_size through to any super() call.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 7,
+      "BC_description": "The old PennyLane core is removed. The modules pennylane.qnodes (package: QNode, qnode, QuantumFunctionError, QubitQNode, CVQNode and other qnode types), pennylane.variable (Variable) and pennylane._queuing (QueuingContext) are not present at v0.15.1. They existed at v0.14.1. Introduced in 0.15.0 (PR #1100). The top-level names qml.QNode, qml.qnode, qml.QuantumFunctionError and qml.QueuingContext still exist at v0.15.1. The Variable class has no counterpart at v0.15.1 (no class Variable in pennylane/). The old qnode subtypes (QubitQNode, CVQNode, PassthruQNode, JacobianQNode, ReversibleQNode, BaseQNode) have no counterpart at v0.15.1 (one qml.QNode class).",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes, 'The old PennyLane core has been removed' (#1100)",
+        "commit c02ec7896 (PR #1100 'Prototype removing old PennyLane core')",
+        "library: git ls-tree -r --name-only v0.14.1 pennylane | grep -E 'qnodes|variable|_queuing' ; git show v0.14.1:pennylane/__init__.py:25-26,46-52"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "pennylane.qnodes", "member": null},
+          {"fqn": "pennylane.variable", "member": null},
+          {"fqn": "pennylane._queuing", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: from pennylane.qnodes import QNode, qnode\nAfter:  from pennylane import QNode, qnode\nBefore: from pennylane.qnodes import QuantumFunctionError\nAfter:  from pennylane import QuantumFunctionError\nBefore: from pennylane._queuing import QueuingContext\nAfter:  from pennylane.queuing import QueuingContext   (or pennylane.QueuingContext)\nBefore: from pennylane.variable import Variable\nAfter:  no v0.15.1 replacement found (see RequireInfo).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No v0.15.1 replacement for pennylane.variable.Variable (no class Variable in the library at v0.15.1), and no replacement for the old qnode subtypes (QubitQNode, CVQNode, PassthruQNode, JacobianQNode, ReversibleQNode). The fix depends on how the client used them; the sources give no migration for these."
+    },
+    {
+      "Id": 8,
+      "BC_description": "The pennylane.tape subpackage is reorganised. These modules and packages are not present at v0.15.1 (they existed at v0.14.1): pennylane.tape.interfaces (moved to pennylane.interfaces), pennylane.tape.tapes (QuantumTape, JacobianTape, QubitParamShiftTape, CVParamShiftTape, ReversibleTape are re-exported by pennylane.tape), pennylane.tape.qnode (moved to pennylane.qnode), pennylane.tape.measure (merged into pennylane.measure), pennylane.tape.operation (merged into pennylane.operation), pennylane.tape.queuing (merged into pennylane.queuing), pennylane.tape.circuit_graph (merged into pennylane.circuit_graph), pennylane.tape.transforms (moved to pennylane.transforms). Introduced in 0.15.0 (PR #1100). The changelog's wording 'This has no affect on import location' does not hold for these paths.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes, module moves and merges (#1100)",
+        "commit c02ec7896 (PR #1100)",
+        "library: git ls-tree -r --name-only v0.14.1 pennylane/tape ; git ls-tree -r --name-only v0.15.1 pennylane/tape pennylane/interfaces"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "pennylane.tape.interfaces", "member": null},
+          {"fqn": "pennylane.tape.tapes", "member": null},
+          {"fqn": "pennylane.tape.qnode", "member": null},
+          {"fqn": "pennylane.tape.measure", "member": null},
+          {"fqn": "pennylane.tape.operation", "member": null},
+          {"fqn": "pennylane.tape.queuing", "member": null},
+          {"fqn": "pennylane.tape.circuit_graph", "member": null},
+          {"fqn": "pennylane.tape.transforms", "member": null}
+        ]
+      },
+      "Adaptation_method": "pennylane.tape.interfaces.X        -> pennylane.interfaces.X\npennylane.tape.tapes.QuantumTape  -> pennylane.tape.QuantumTape   (likewise JacobianTape, QubitParamShiftTape, CVParamShiftTape, ReversibleTape)\npennylane.tape.qnode.QNode       -> pennylane.QNode  (pennylane/qnode.py)\npennylane.tape.measure.X         -> pennylane.measure.X\npennylane.tape.operation.X       -> pennylane.operation.X\npennylane.tape.queuing.X         -> pennylane.queuing.X\npennylane.tape.circuit_graph.X   -> pennylane.circuit_graph.X\npennylane.tape.transforms.X      -> pennylane.transforms.X   (e.g. metric_tensor)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 9,
+      "BC_description": "The tape-mode switches are removed: enable_tape(), disable_tape() and tape_mode_active(), both at top level and in pennylane.tape. Introduced in 0.15.0 (PR #1100). At v0.14.1, pennylane/__init__.py ends with enable_tape(), so tape mode was on by default at import (pennylane/__init__.py:235). At v0.15.1 pennylane/__init__.py no longer defines or calls them, and pennylane/tape/__init__.py exports only tapes, get_active_tape and OperationRecorder. Any client that calls these functions gets AttributeError.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes, 'All tape-mode functions have been removed (qml.enable_tape(), qml.tape_mode_active())' (#1100)",
+        "library: git show v0.14.1:pennylane/__init__.py:53, 235 ; git show v0.14.1:pennylane/tape/__init__.py (def enable_tape, disable_tape, tape_mode_active) ; git show v0.15.1:pennylane/tape/__init__.py"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "pennylane.enable_tape", "member": null},
+          {"fqn": "pennylane.disable_tape", "member": null},
+          {"fqn": "pennylane.tape_mode_active", "member": null},
+          {"fqn": "pennylane.tape.enable_tape", "member": null},
+          {"fqn": "pennylane.tape.disable_tape", "member": null},
+          {"fqn": "pennylane.tape.tape_mode_active", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: qml.enable_tape()   /   qml.disable_tape()   /   if qml.tape_mode_active(): ...\nAfter:  delete the calls and the branches. At v0.15.1 QNodes are created by qml.QNode / qml.qnode with no mode switch.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 10,
+      "BC_description": "Classes exported from pennylane.tape at v0.14.1 are removed at v0.15.1: QNode, TapeCircuitGraph, TapeOperationRecorder, MeasurementProcess, Queue, AnnotatedQueue and QueuingContext. Introduced in 0.15.0 (PR #1100). Source: git show v0.14.1:pennylane/tape/__init__.py lines 28-30 (imports) and line 44 (class TapeOperationRecorder). At v0.15.1 pennylane/tape/__init__.py exports QuantumTape, get_active_tape, JacobianTape, CVParamShiftTape, QubitParamShiftTape, ReversibleTape and OperationRecorder only.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes, merges of pennylane.TapeCircuitGraph / OperationRecorder / TapeOperationRecorder (#1100)",
+        "library: git show v0.14.1:pennylane/tape/__init__.py ; git show v0.15.1:pennylane/tape/__init__.py"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "pennylane.tape.QNode", "member": null},
+          {"fqn": "pennylane.tape.TapeCircuitGraph", "member": null},
+          {"fqn": "pennylane.tape.TapeOperationRecorder", "member": null},
+          {"fqn": "pennylane.tape.MeasurementProcess", "member": null},
+          {"fqn": "pennylane.tape.Queue", "member": null},
+          {"fqn": "pennylane.tape.AnnotatedQueue", "member": null},
+          {"fqn": "pennylane.tape.QueuingContext", "member": null}
+        ]
+      },
+      "Adaptation_method": "pennylane.tape.QNode                -> pennylane.QNode\npennylane.tape.TapeCircuitGraph        -> pennylane.CircuitGraph\npennylane.tape.TapeOperationRecorder   -> pennylane.tape.OperationRecorder\npennylane.tape.MeasurementProcess      -> pennylane.measure.MeasurementProcess\npennylane.tape.Queue / AnnotatedQueue  -> pennylane.queuing.Queue / pennylane.queuing.AnnotatedQueue\npennylane.tape.QueuingContext          -> pennylane.queuing.QueuingContext",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 11,
+      "BC_description": "Module-level helper functions of the layer templates are removed: pennylane.templates.layers.random.random_layer, pennylane.templates.layers.strongly_entangling.strongly_entangling_layer and pennylane.templates.layers.simplified_two_design.entangler. They existed at v0.14.1 as top-level functions and are absent at v0.15.1. Introduced in 0.15.0: the templates were rewritten as Operation classes (PR #1163, #1156, #1138, #1190, #1192; changelog 'The templates are now classes inheriting from Operation'). The class names (RandomLayers, StronglyEntanglingLayers, SimplifiedTwoDesign) remain.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Improvements, 'The templates are now classes inheriting from Operation' (#1138, #1156, #1163, #1192)",
+        "commit 5645fd239 (PR #1163 'Rewrite layer templates as operations')",
+        "library: git show v0.14.1:pennylane/templates/layers/random.py ; strongly_entangling.py ; simplified_two_design.py ; git grep -n 'random_layer|strongly_entangling_layer|def entangler' v0.15.1 (no match)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "pennylane.templates.layers.random.random_layer", "member": null},
+          {"fqn": "pennylane.templates.layers.strongly_entangling.strongly_entangling_layer", "member": null},
+          {"fqn": "pennylane.templates.layers.simplified_two_design.entangler", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: calls to random_layer / strongly_entangling_layer / entangler\nAfter:  no v0.15.1 counterpart function found; use the class template (for example qml.templates.StronglyEntanglingLayers(weights, wires=...)) where the client needs the layer, after checking the client's use.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No migration in the sources for these helpers. The sources do not say which template class replaces each helper, nor whether the helper's argument convention matches the class. The client's use must be reviewed."
+    },
+    {
+      "Id": 12,
+      "BC_description": "Module-level interface conversion helpers are removed from pennylane.interfaces: autograd.to_autograd, tf.to_tf, tf.unflatten_tf, torch.to_torch, torch.unflatten_torch and torch.kwargs_to_numpy. They existed at v0.14.1 (pennylane/interfaces/{autograd,tf,torch}.py) and are absent at v0.15.1. Introduced in 0.15.0 (the module reorganisation of PR #1100 is the changelog entry that covers the interface modules; the exact PR that dropped these functions is not confirmed). At v0.15.1 the tf and torch conversions are QNode methods (pennylane/qnode.py: to_tf at line 693, to_torch at line 733).",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Breaking changes, module moves (#1100)",
+        "library: git show v0.14.1:pennylane/interfaces/{autograd,tf,torch}.py (top-level defs) ; git show v0.15.1:pennylane/qnode.py:693,733"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "pennylane.interfaces.autograd.to_autograd", "member": null},
+          {"fqn": "pennylane.interfaces.tf.to_tf", "member": null},
+          {"fqn": "pennylane.interfaces.tf.unflatten_tf", "member": null},
+          {"fqn": "pennylane.interfaces.torch.to_torch", "member": null},
+          {"fqn": "pennylane.interfaces.torch.unflatten_torch", "member": null},
+          {"fqn": "pennylane.interfaces.torch.kwargs_to_numpy", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: pennylane.interfaces.tf.to_tf(...) / pennylane.interfaces.torch.to_torch(...)\nAfter:  use the QNode methods qnode.to_tf(dtype=...) / qnode.to_torch(dtype=...) at v0.15.1 (signatures at pennylane/qnode.py:693 and :733). The helpers themselves have no direct replacement.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The sources show the QNode methods to_tf and to_torch exist at v0.15.1, but do not state that they take over the removed helper functions (to_autograd, unflatten_tf, unflatten_torch, kwargs_to_numpy). Whether the client's calls map onto them is not confirmed."
+    },
+    {
+      "Id": 13,
+      "BC_description": "ExpvalCost raises ValueError when constructed with a measure keyword other than 'expval'. Introduced in 0.15.0 (PR #1106, 'ExpvalCost raises an error if instantiated with variance measurements'). Source: pennylane/vqe/vqe.py:43-44 @v0.15.1: if kwargs.get('measure', 'expval') != 'expval': raise ValueError('ExpvalCost can only be used to construct sums of expectation values.'). At v0.14.1 vqe.py has no such check.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Bug fixes, 'The ExpvalCost class raises an error if instantiated with non-expectation measurement statistics' (#1106)",
+        "commit 5095918c0 (PR #1106)",
+        "library: git show v0.15.1:pennylane/vqe/vqe.py:43-44 ; git grep -n 'kwargs.get(\"measure\"' v0.14.1 (no match)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {"fqn": "pennylane.ExpvalCost", "member": null},
+          {"fqn": "pennylane.vqe.ExpvalCost", "member": null},
+          {"fqn": "pennylane.vqe.vqe.ExpvalCost", "member": null}
+        ],
+        "argFilters": {
+          "keywords": ["measure"]
+        }
+      },
+      "Adaptation_method": "Before: ExpvalCost(ansatz, H, dev, measure='probs')   (or 'var')\nAfter:  build the required measurement directly as a QNode, for example\n        @qml.qnode(dev)\n        def circuit(params): ...; return qml.probs(wires=...)\n        ExpvalCost is only for measure='expval' (its default).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The sources confirm the new error but give no upstream migration for ExpvalCost users who passed measure=. The replacement QNode depends on the client's cost function and its return value; the client's use must be reviewed."
+    },
+    {
+      "Id": 14,
+      "BC_description": "Two deprecation warnings change category from DeprecationWarning / PendingDeprecationWarning to UserWarning. Introduced in 0.15.1 (PR #1211, 'Deprecation warning instances in PennyLane have been changed to UserWarning'). VQECost.__init__ used DeprecationWarning at v0.14.1 (vqe.py:549) and UserWarning at v0.15.1 (vqe.py:550). AmplitudeEmbedding with pad= used PendingDeprecationWarning at v0.14.1 (templates/embeddings/amplitude.py:291) and UserWarning at v0.15.1 (amplitude.py:134). Code that catches, asserts or filters on DeprecationWarning or PendingDeprecationWarning (for example pytest.warns(DeprecationWarning) or warnings.simplefilter('error', DeprecationWarning)) no longer matches.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Bug fixes, 'Deprecation warning instances in PennyLane have been changed to UserWarning' (#1211)",
+        "library: git show v0.14.1:pennylane/vqe/vqe.py:549 ; git show v0.15.1:pennylane/vqe/vqe.py:550 ; git show v0.14.1:pennylane/templates/embeddings/amplitude.py:291 ; git show v0.15.1:pennylane/templates/embeddings/amplitude.py:134"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {"fqn": "pennylane.VQECost", "member": "__init__", "uncertain": false},
+          {"fqn": "pennylane.vqe.VQECost", "member": "__init__", "uncertain": false},
+          {"fqn": "pennylane.templates.AmplitudeEmbedding", "member": null},
+          {"fqn": "pennylane.templates.embeddings.AmplitudeEmbedding", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: with pytest.warns(DeprecationWarning): ...   /   warnings.simplefilter('error', DeprecationWarning)\nAfter:  match UserWarning (or both categories) for these calls.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 15,
+      "BC_description": "QubitUnitary rejects input whose number of dimensions is not 2. Introduced in 0.15.0 (PR #1128, 'QubitUnitary now validates to ensure the input matrix is two dimensional'). Source: pennylane/ops/qubit.py:1877 @v0.15.1: if U.ndim != 2 or U.shape[0] != U.shape[1]: raise ValueError('Operator must be a square matrix.'). At v0.14.1 (ops/qubit.py:1541) only the shape[0] != shape[1] test ran, so a stack of unitaries with shape (k, n, n) passed the square test and the unitarity test. It is now rejected.",
+      "Reference": [
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Improvements, 'QubitUnitary now validates to ensure the input matrix is two dimensional' (#1128)",
+        "commit 5b6228988 (PR #1128)",
+        "library: git show v0.14.1:pennylane/ops/qubit.py:1538-1545 ; git show v0.15.1:pennylane/ops/qubit.py:1874-1883"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {"fqn": "pennylane.QubitUnitary", "member": null},
+          {"fqn": "pennylane.ops.QubitUnitary", "member": null},
+          {"fqn": "pennylane.ops.qubit.QubitUnitary", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: qml.QubitUnitary(stack, wires=w)   where stack has shape (k, n, n)\nAfter:  for U in stack: qml.QubitUnitary(U, wires=w)   (one 2-D matrix per operation)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 16,
+      "BC_description": "qchem molecular_hamiltonian takes the atomic symbols and the coordinates instead of a name and a geometry file. Introduced in 0.15.0 (PR #1078). At v0.14.1: molecular_hamiltonian(name, geo_file, charge=0, ...) reads the geometry from geo_file via read_structure (qchem/pennylane_qchem/qchem/structure.py:680-684, 105). At v0.15.1: molecular_hamiltonian(symbols, coordinates, name='molecule', charge=0, ...) takes symbols and a 1-D coordinates array in atomic units (structure.py:711-714). name is now a keyword. A positional call molecular_hamiltonian(name, geo_file) passes the name as symbols and the file path as coordinates. This function belongs to the pennylane-qchem distribution in this repository (qchem/), exposed as qml.qchem.",
+      "Reference": [
+        "qchem/CHANGELOG.md @v0.15.0, Breaking changes, 'The molecular geometry is now stored by a list containing the atomic symbols and a 1D array' (#1078)",
+        "CHANGELOG .github/CHANGELOG.md @v0.15.1: Release 0.15.0, Improvements (#1078)",
+        "commit a4dd61388 (PR #1078)",
+        "library: git show v0.14.1:qchem/pennylane_qchem/qchem/structure.py:680-684 ; git show v0.15.1:qchem/pennylane_qchem/qchem/structure.py:711-714"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {"fqn": "pennylane.qchem.molecular_hamiltonian", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: H, qubits = qml.qchem.molecular_hamiltonian(name, geo_file)\nAfter:  symbols, coordinates = qml.qchem.read_structure(geo_file)\n        H, qubits = qml.qchem.molecular_hamiltonian(symbols, coordinates, name=name)\n(The changelog example: symbols, coordinates = (['H', 'H'], np.array([...])); H, qubits = qml.qchem.molecular_hamiltonian(symbols, coordinates).)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 17,
+      "BC_description": "qchem meanfield takes the atomic symbols and the coordinates instead of a name and a geometry list. Introduced in 0.15.0 (PR #1078). At v0.14.1: meanfield(name, geometry, charge=0, mult=1, basis='sto-3g', package='pyscf', outpath='.') with geometry a list of [symbol, (x, y, z)] in Angstrom (structure.py:225-227). At v0.15.1: meanfield(symbols, coordinates, name='molecule', charge=0, mult=1, basis='sto-3g', package='pyscf', outpath='.') with coordinates a 1-D array of length 3*len(symbols) in atomic units; the function multiplies them by bohr_angs before building MolecularData (structure.py:238-244, 324). A positional call meanfield(name, geometry) passes the name as symbols. Part of the pennylane-qchem distribution in this repository (qchem/).",
+      "Reference": [
+        "qchem/CHANGELOG.md @v0.15.0, Breaking changes (#1078)",
+        "commit a4dd61388 (PR #1078)",
+        "library: git show v0.14.1:qchem/pennylane_qchem/qchem/structure.py:225-227 ; git show v0.15.1:qchem/pennylane_qchem/qchem/structure.py:32, 238-244, 324"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {"fqn": "pennylane.qchem.meanfield", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: qml.qchem.meanfield(name, geometry)   with geometry = [[sym, (x, y, z)], ...] in Angstrom\nAfter:  symbols = [sym for sym, _ in geometry]\n        coordinates = np.array([c for _, xyz in geometry for c in xyz]) / 0.529177210903   (bohr_angs, structure.py:32)\n        qml.qchem.meanfield(symbols, coordinates, name=name)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 18,
+      "BC_description": "qchem read_structure returns a different structure and different units. Introduced in 0.15.0 (PR #1078). At v0.14.1 it returns a list of [symbol, (x, y, z)] pairs in Angstrom (structure.py:148, 224; docstring example [['H', (0.0, 0.0, -0.35)], ...]). At v0.15.1 it returns (symbols, np.array(coordinates) / bohr_angs), a list of symbols and a flat 1-D coordinates array in atomic units (structure.py:235). Code that iterates over the old list, indexes it as geometry[i][0], or uses the values directly as Angstrom gets wrong data without an error. Part of the pennylane-qchem distribution in this repository (qchem/).",
+      "Reference": [
+        "qchem/CHANGELOG.md @v0.15.0, Breaking changes, 'The read_structure function returns a list with the symbols of the atoms and the array with the atomic positions' (#1078)",
+        "commit a4dd61388 (PR #1078)",
+        "library: git show v0.14.1:qchem/pennylane_qchem/qchem/structure.py:148-224 ; git show v0.15.1:qchem/pennylane_qchem/qchem/structure.py:152-235"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {"fqn": "pennylane.qchem.read_structure", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: geometry = qml.qchem.read_structure(path)\n        for sym, (x, y, z) in geometry: ...\nAfter:  symbols, coordinates = qml.qchem.read_structure(path)\n        coordinates are 1-D and in atomic units; multiply by 0.529177210903 (bohr_angs) to get Angstrom values as before.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    }
+  ]
+}

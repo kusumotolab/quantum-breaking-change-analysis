@@ -1,0 +1,63 @@
+{
+  "task_id": "18",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S3 of ground_truth.json (3 required sites). The developers' fix misspells S2 (Qasm2Error, which raises NameError), and the answer is the developers' intent (developer_fix_issues). The developers' fix fails C1 (developer_fails)."
+  ],
+  "table": [
+    {
+      "sites": "S1, S2",
+      "if": "Import QASM2Error (or QASM2ExportError) and raise it by that name",
+      "label": "equivalent",
+      "why": "The developers' fix misspells raise Qasm2Error and raises NameError. The answer is the developers' intent"
+    },
+    {
+      "sites": "S1, S2",
+      "if": "Raise an undefined name (Qasm2Error), as the developers' fix does",
+      "label": "not equivalent",
+      "why": "NameError on this path"
+    },
+    {
+      "sites": "S1, S2",
+      "if": "Replace it with CircuitError or QiskitError",
+      "label": "not equivalent",
+      "why": "The caller's except QASM2Error does not catch it",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S1, S2",
+      "if": "Only delete the import and leave the raise unfixed",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S3",
+      "if": "Import UnitaryGate from qiskit.circuit.library (or generalized_gates)",
+      "label": "equivalent"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2"],
+      "script": "oracle/c1_qasmif.py",
+      "reference": "orig",
+      "what": "Compares whether the exception of _qasmif (which the validations do not reach), called with a condition on one bit, is caught by except QASM2Error and by except QiskitError, and the if statement it makes when called with a condition on a register. The name of the exception class is not compared.",
+      "criterion": "S1 and S2 are equivalent if QASM2Error or QASM2ExportError is imported and raised. Replacing it with CircuitError or QiskitError is another way (QiskitError is not caught by except QASM2Error, so it is labelled not equivalent here). Only deleting the import and leaving S2 unfixed, or raising an undefined name as the developers do, is wrong",
+      "developer_fails": "The developers' fix misspells raise Qasm2Error( and raises NameError (developer_fix_issues; the answer is the developers' intent)"
+    },
+    {
+      "id": "C2",
+      "sites": ["S3"],
+      "script": "oracle/c2_power.py",
+      "reference": "orig",
+      "what": "Calls power(0.5) on a one-qubit gate of qdao (whose matrix is X), and compares the matrix returned (or the type of the exception).",
+      "criterion": "S3: from qiskit.circuit.library import UnitaryGate, or an import from generalized_gates, is equivalent"
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "C1 takes the replacement with QiskitError, which the ground truth counts as another way, as not equivalent, because except QASM2Error does not catch it (the row of the table)."
+  ]
+}

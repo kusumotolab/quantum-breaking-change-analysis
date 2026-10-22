@@ -1,0 +1,448 @@
+=============================================================
+qiskit_alice_bob_provider/local/provider.py:31-31 (statement)
+  BC 18: line 31 col 40 import high via import [pylocate]  ref qiskit.providers.ProviderV1
+   31  from qiskit.providers import BackendV2, ProviderV1
+================================================================================
+qiskit_alice_bob_provider/local/provider.py:45-318 (class AliceBobLocalProvider)
+  BC 18: line 45 col 28 subclass high via import [pylocate]  ref qiskit.providers.ProviderV1
+   45  class AliceBobLocalProvider(ProviderV1):
+   46      """Class listing a number of preset backends simulating cat qubit based
+   47      quantum processors.
+   48  
+   49      Simulations will run locally on the machine where the backend is invoked.
+   50      """
+   51  
+   52      def __init__(self) -> None:
+   53          self._backend_builders: Dict[
+   54              str, Callable[..., ProcessorSimulator]
+   55          ] = {}
+   56          self._backend_builders['EMU:6Q:PHYSICAL_CATS'] = partial(
+   57              self.build_physical_backend,
+   58              n_qubits=6,
+   59              coupling_map=circular_map(6),
+   60              name='EMU:6Q:PHYSICAL_CATS',
+   61          )
+   62          self._backend_builders['EMU:40Q:PHYSICAL_CATS'] = partial(
+   63              self.build_physical_backend,
+   64              n_qubits=40,
+   65              coupling_map=rectangular_map(5, 8),
+   66              name='EMU:40Q:PHYSICAL_CATS',
+   67          )
+   68          self._backend_builders['EMU:40Q:LOGICAL_TARGET'] = partial(
+   69              self.build_logical_backend,
+   70              n_qubits=40,
+   71              distance=15,
+   72              kappa_1=100,
+   73              kappa_2=10_000_000,
+   74              average_nb_photons=19,
+   75              name='EMU:40Q:LOGICAL_TARGET',
+   76          )
+   77          self._backend_builders['EMU:40Q:LOGICAL_NOISELESS'] = partial(
+   78              self.build_logical_noiseless_backend,
+   79              n_qubits=40,
+   80              name='EMU:40Q:LOGICAL_NOISELESS',
+   81          )
+   82          self._backend_builders['EMU:15Q:LOGICAL_EARLY'] = partial(
+   83              self.build_logical_backend,
+   84              n_qubits=15,
+   85              distance=13,
+   86              kappa_1=100,
+   87              kappa_2=100_000,
+   88              average_nb_photons=7,
+   89              name='EMU:15Q:LOGICAL_EARLY',
+   90          )
+   91          self._backe#####
+==============================================================
+qiskit_alice_bob_provider/local/quantum_errors.py:216-234 (if)
+  BC 8: line 216 col 39 read high via resolver [pylocate]  ref qiskit.circuit.Instruction#condition
+  216          if is_diagonal(chi_matrix) and instruction.condition is None:
+  217              # if the matrix is diagonal, insert the noise as Pauli errors
+  218              # rather than as a Chi/Kraus instruction.
+  219              # This allows the user to use a Clifford simulator like
+  220              # "stabilizer".
+  221              # About "instruction.condition is None":
+  222              # Unfortunately, Qiskit aer's pauli errors and Qiskit's
+  223              # conditional instruction c_if are incompatible: the condition is
+  224              # not applied on a Pauli error. This is a Qiskit bug to investigate
+  225              # someday.
+  226              pauli_errors = chi_to_pauli_errors(chi_matrix)
+  227              error_instr = pauli_error(
+  228                  list(pauli_errors.items())
+  229              ).to_instruction()
+  230          else:
+  231              n_qubits = len(qubits_)
+  232              # It is unclear why the 2**n_qubits is needed in the Qiskit
+  233              # implementation of Chi matrices.
+  234              error_instr = Chi(chi_matrix * (2**n_qubits)).to_instruction()
+=========================================================================================
+qiskit_alice_bob_provider/local/quantum_errors.py:289-299 (function _handle_delay_params)
+  BC 8: line 298 col 25 read high via resolver [pylocate]  ref qiskit.circuit.Instruction#duration
+  BC 8: line 298 col 58 read high via resolver [pylocate]  ref qiskit.circuit.Instruction#unit
+  289          def _handle_delay_params(requested: Instruction) -> Optional[List]:
+  290              multipliers = {
+  291                  's': 1,
+  292                  'ms': 1e-3,
+  293                  'us': 1e-6,
+  294                  'ns': 1e-9,
+  295                  'ps': 1e-12,
+  296                  'dt': processor.clock_cycle,
+  297              }
+  298              duration_s = requested.duration * multipliers[requested.unit]
+  299              return [duration_s]
+#####
+==============================================================
+qiskit_alice_bob_provider/remote/provider.py:20-20 (statement)
+  BC 18: line 20 col 40 import high via import [pylocate]  ref qiskit.providers.ProviderV1
+   20  from qiskit.providers import BackendV2, ProviderV1
+==================================================================================
+qiskit_alice_bob_provider/remote/provider.py:33-123 (class AliceBobRemoteProvider)
+  BC 18: line 33 col 29 subclass high via import [pylocate]  ref qiskit.providers.ProviderV1
+   33  class AliceBobRemoteProvider(ProviderV1):
+   34      """
+   35      Class listing and providing access to all Alice & Bob remote backends.
+   36      """
+   37  
+   38      def __init__(
+   39          self,
+   40          api_key: str,
+   41          url: str = 'https://api-gcp.alice-bob.com/',
+   42          retries: int = 5,
+   43          wait_between_retries_seconds: int = 1,
+   44      ):
+   45          """
+   46          Args:
+   47              api_key (str): an API key for the Alice & Bob API
+   48              url (str): Base URL of the Alice & Bob API.
+   49                  Defaults to 'https://api-gcp.alice-bob.com/'.
+   50          """
+   51          self.client = ApiClient(
+   52              api_key=api_key,
+   53              url=url,
+   54              retries=retries,
+   55              wait_between_retries_seconds=wait_between_retries_seconds,
+   56          )
+   57          self._targets = list_targets(self.client)
+   58  
+   59          provider_status = get_provider_status()
+   60          if provider_status == ProviderStatus.UNKNOWN:
+   61              logging.warning(
+   62                  'Could not determine the latest version of the provider. '
+   63                  'Your installation may be outdated.'
+   64              )
+   65          elif provider_status == ProviderStatus.OUTDATED:
+   66              logging.warning(
+   67                  'A new version of the provider is available. Install it with '
+   68                  '"pip install -U qiskit-alice-bob-provider".'
+   69              )
+   70  
+   71      def get_backend(
+   72          self, name=None, verbose=True, **kwargs
+   73      ) -> AliceBobRemoteBackend:
+   74          """Return a single backend matching by its name.
+   75  
+   76          Args:
+   77              name (str): name of the backend
+   78              verbose (bool): if True, will display information about the jobs
+   79                  execution.
+   80             #####
+===============================================================================
+tests/local/test_backend.py:40-51 (function test_set_execution_backend_options)
+  BC 12: line 48 col 17 call high via import [pylocate]  call qiskit.transpile
+   40  def test_set_execution_backend_options() -> None:
+   41      circ = QuantumCircuit(1, 1)
+   42      circ.initialize('+')
+   43      circ.measure_x(0, 0)
+   44      backend = ProcessorSimulator(PhysicalCatProcessor())
+   45      backend.set_options(shots=7)
+   46      backend.set_options(memory=True)
+   47      assert backend.options['shots'] == 7
+   48      transpiled = transpile(circ, backend)
+   49      run = backend.run(transpiled, memory=True)
+   50      assert sum(run.result().get_counts().values()) == 7
+   51      assert len(run.result().get_memory()) == 7
+=========================================================================
+tests/local/test_backend.py:54-71 (function test_run_override_nbar_error)
+  BC 12: line 60 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 12: line 67 col 17 call high via import [pylocate]  call qiskit.transpile
+   54  def test_run_override_nbar_error() -> None:
+   55      """
+   56      Test that passing average_nb_photons option to backend.run() is not allowed
+   57      """
+   58      circ = QuantumCircuit(1, 1)
+   59      backend = ProcessorSimulator(PhysicalCatProcessor())
+   60      transpiled = transpile(circ, backend)
+   61      with pytest.raises(ValueError):
+   62          _ = backend.run(transpiled, shots=100, average_nb_photons=4)
+   63      with pytest.raises(ValueError):
+   64          _ = backend.run(transpiled, shots=100, kappa_1=4)
+   65  
+   66      backend = ProcessorSimulator(LogicalCatProcessor())
+   67      transpiled = transpile(circ, backend)
+   68      with pytest.raises(ValueError):
+   69          _ = backend.run(transpiled, shots=100, average_nb_photons=4)
+   70      with pytest.raises(ValueError):
+   71          _ = backend.run(transpiled, shots=100, kappa_1=4)
+=====================================================================
+tests/local/test_backend.py:74-103 (function test_translation_plugin)
+  BC 12: line 80 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 12: line 86 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 12: line 92 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 12: line 102 col 17 call high via import [pylocate]  call qiskit.transpile
+   74  def test_translation_#####
+============================================================================================
+tests/local/test_control_flow_operators.py:91-124 (function test_circuit_runs_on_simulators)
+  BC 12: line 108 col 17 call high via import [pylocate]  call qiskit.transpile
+   91  @pytest.mark.parametrize('make_circ', CIRCUITS)
+   92  @pytest.mark.parametrize(
+   93      'backend_name', [*get_backends(), 'EMU:CUSTOM_LOGICAL']
+   94  )
+   95  def test_circuit_runs_on_simulators(
+   96      make_circ, backend_name, default_custom_emulator_parameters
+   97  ):
+   98      provider = AliceBobLocalProvider()
+   99  
+  100      if backend_name == 'EMU:CUSTOM_LOGICAL':
+  101          backend = provider.build_custom_backend(
+  102              **default_custom_emulator_parameters
+  103          )
+  104      else:
+  105          backend = provider.get_backend(backend_name)
+  106  
+  107      circuit = make_circ()
+  108      transpiled = transpile(circuit, backend, optimization_level=0)
+  109      job = backend.run(transpiled, shots=10)
+  110      result = job.result()
+  111      assert result.success is True
+  112  
+  113      if circuit.name == 'If_Else':
+  114          assert any(instr for instr in circuit.data if instr.name == 'if_else')
+  115      elif circuit.name == 'While':
+  116          assert any(
+  117              instr for instr in circuit.data if instr.name == 'while_loop'
+  118          )
+  119      elif circuit.name == 'For':
+  120          assert any(instr for instr in circuit.data if instr.name == 'for_loop')
+  121      elif circuit.name == 'Switch':
+  122          assert any(
+  123              instr for instr in circuit.data if instr.name == 'switch_case'
+  124          )
+#####
+============================================================
+tests/local/test_scheduling.py:67-85 (function test_circuit)
+  BC 12: line 77 col 17 call high via import [pylocate]  call qiskit.transpile
+   67  @pytest.mark.parametrize(
+   68      'tup,proc',
+   69      [(tup, SimpleAllToAllProcessor(1)) for tup in gen_all_to_all_circuits()]
+   70      + [(tup, SimpleProcessor(1)) for tup in gen_circuits()],
+   71  )
+   72  def test_circuit(
+   73      tup: Tuple[str, QuantumCircuit, int], proc: ProcessorDescription
+   74  ) -> None:
+   75      _, circ, expected_duration = tup
+   76      backend = ProcessorSimulator(proc)
+   77      transpiled = transpile(circ, backend)
+   78      try:
+   79          assert transpiled.duration == expected_duration
+   80      except AssertionError:
+   81          print('==== Original circuit ====')
+   82          print(circ)
+   83          print('==== Transpiled circuit ====')
+   84          print(transpiled)
+   85          raise
+=========================================================================
+tests/local/test_scheduling.py:88-106 (function test_reset_to_initialize)
+  BC 12: line 99 col 17 call high via import [pylocate]  call qiskit.transpile
+   88  @pytest.mark.parametrize(
+   89      'proc',
+   90      [
+   91          SimpleProcessor(1),
+   92          SimpleAllToAllProcessor(1),
+   93      ],
+   94  )
+   95  def test_reset_to_initialize(proc: ProcessorDescription) -> None:
+   96      circ = QuantumCircuit(1, 0)
+   97      circ.reset(0)
+   98      backend = ProcessorSimulator(proc)
+   99      transpiled = transpile(circ, backend)
+  100      initializes = transpiled.get_instructions('initialize')
+  101      print(circ)
+  102      print(transpiled)
+  103      assert len(initializes) == 1
+  104      assert isinstance(initializes[0].operation, Initialize)
+  105      assert initializes[0].operation.params[0] == '0'
+  106      assert len(transpiled.get_instructions('reset')) == 0
+#####
+============================================================
+tests/local/test_simulation.py:43-72 (function test_circuit)
+  BC 12: line 61 col 46 call high via import [pylocate]  call qiskit.transpile
+   43  @pytest.mark.parametrize(
+   44      ['tup', 'backend'],
+   45      (
+   46          (tup, backend)
+   47          for tup in gen_circuits()
+   48          for backend in [
+   49              ProcessorSimulator(SimpleProcessor()),
+   50              ProcessorSimulator(
+   51                  SimpleAllToAllProcessor(),
+   52                  translation_stage_plugin='sk_synthesis',
+   53              ),
+   54          ]
+   55      ),
+   56  )
+   57  def test_circuit(
+   58      tup: Tuple[str, QuantumCircuit, Set[str]], backend: ProcessorSimulator
+   59  ) -> None:
+   60      _, circ, expected_keys = tup
+   61      job: ProcessorSimulationJob = backend.run(transpile(circ, backend))
+   62      result = job.result()
+   63      try:
+   64          assert result.get_counts().keys() == expected_keys
+   65      except AssertionError:
+   66          print('==== Original circuit ====')
+   67          print(circ)
+   68          print('==== Scheduled circuit ====')
+   69          print(job.circuits()[0])
+   70          print('==== Noisy circuit ====')
+   71          print(job.noisy_circuits()[0])
+   72          raise
+======================================================================
+tests/local/test_simulation.py:75-85 (function test_memory_experiment)
+  BC 12: line 81 col 22 call high via import [pylocate]  call qiskit.transpile
+   75  def test_memory_experiment() -> None:
+   76      circuit = QuantumCircuit(1, 1)
+   77      circuit.initialize('0', 0)
+   78      circuit.delay(2, unit='us')
+   79      circuit.measure(0, 0)
+   80      backend = ProcessorSimulator(SimpleProcessor())
+   81      job = backend.run(transpile(circuit, backend), shots=2, memory=True)
+   82      result = job.result()
+   83      assert sum(result.get_counts().values()) == 2
+   84      assert len(result.get_memory()) == 2
+   85      assert ''.join(result.get_memory()) == '11'
+==============================================================================
+tests/local/test_simulation.py:88-104 (function test_memory_without_parameter)
+  BC 12: line 94 col 22 call high via import [pylocate]  call qiskit.transpile
+   88  def test_memory_without_parameter() -> None:
+   89      circuit = QuantumCircuit(1, 1)
+   90      circuit.initialize('0', 0)
+   91      circuit.delay(2, unit='us')
+   92     #####
+=========================================================================
+tests/remote/test_against_real_server.py:27-43 (function test_happy_path)
+  BC 12: line 40 col 17 call high via import [pylocate]  call qiskit.transpile
+   27  @realserver
+   28  def test_happy_path(base_url: str, api_key: str) -> None:
+   29      c = QuantumCircuit(1, 2)
+   30      c.initialize('+', 0)
+   31      c.measure_x(0, 0)
+   32      c.measure(0, 1)
+   33      provider = AliceBobRemoteProvider(
+   34          api_key=api_key,
+   35          url=base_url,
+   36      )
+   37      backend = provider.get_backend(
+   38          'EMU:1Q:LESCANNE_2020', average_nb_photons=6.0
+   39      )
+   40      transpiled = transpile(c, backend)
+   41      job = backend.run(transpiled, shots=100)
+   42      res = job.result()
+   43      res.get_counts()
+#####
+==============================================
+tests/remote/test_backend.py:25-25 (statement)
+  BC 3: line 25 col 34 import high via import [pylocate]  ref qiskit.pulse
+   25  from qiskit.pulse.schedule import Schedule
+=================================================================================
+tests/remote/test_backend.py:108-113 (function test_too_many_qubits_clients_side)
+  BC 12: line 113 col 8 call high via import [pylocate]  call qiskit.transpile
+  108  def test_too_many_qubits_clients_side(mocked_targets) -> None:
+  109      c = QuantumCircuit(3, 1)
+  110      provider = AliceBobRemoteProvider(api_key='foo')
+  111      backend = provider.get_backend('EMU:1Q:LESCANNE_2020')
+  112      with pytest.raises(TranspilerError):
+  113          transpile(c, backend)
+==============================================================================
+tests/remote/test_backend.py:116-128 (function test_input_not_quantum_circuit)
+  BC 3: line 119 col 9 call high via import [pylocate]  ref qiskit.pulse
+  BC 3: line 120 col 9 call high via import [pylocate]  ref qiskit.pulse
+  116  def test_input_not_quantum_circuit(mocked_targets) -> None:
+  117      c1 = QuantumCircuit(1, 1)
+  118      c2 = QuantumCircuit(1, 1)
+  119      s1 = Schedule()
+  120      s2 = Schedule()
+  121      provider = AliceBobRemoteProvider(api_key='foo')
+  122      backend = provider.get_backend('EMU:1Q:LESCANNE_2020')
+  123      with pytest.raises(NotImplementedError):
+  124          backend.run([c1, c2])
+  125      with pytest.raises(NotImplementedError):
+  126          backend.run(s1)
+  127      with pytest.raises(NotImplementedError):
+  128          backend.run([s1, s2])
+===============================================================================
+tests/remote/test_backend.py:220-240 (function test_translation_plugin_and_qir)
+  BC 12: line 230 col 17 call high via import [pylocate]  call qiskit.transpile
+  220  def test_translation_plugin_and_qir(mocked_targets) -> None:
+  221      provider = AliceBobRemoteProvider(api_key='foo')
+  222      backend = provider.get_backend('ALL_INSTRUCTIONS')
+  223  
+  224      c = QuantumCircuit(4, 4)
+  225      c.initialize('-01+')
+  226      c.measure([0, 1], [2, 3])
+  227      c.measure_x(2, 0)
+  228      c.measure_x(3, 1)
+  229  
+  230      transpiled = transpile(c, backend)
+  231      qir = _qiskit_to_qir(transpiled)
+  232  
+  233      assert (
+  234          dedent(
+  235              Path(
+  236                  'tests/resources/test_translation_plu#####
+===================================================================================================
+tests/test_custom_instructions.py:24-36 (function test_measure_x_lowers_to_basis_without_measure_x)
+  BC 12: line 27 col 17 call high via import [pylocate]  call qiskit.transpile
+   24  def test_measure_x_lowers_to_basis_without_measure_x() -> None:
+   25      circ = QuantumCircuit(1, 1)
+   26      circ.append(MeasureX(), [0], [0])
+   27      transpiled = transpile(
+   28          circ,
+   29          basis_gates=['h', 'measure', 'rz', 'sx', 'x', 'cx'],
+   30          optimization_level=0,
+   31      )
+   32      assert [inst.operation.name for inst in transpiled.data] == [
+   33          'h',
+   34          'measure',
+   35          'h',
+   36      ]
+============================================================================================
+tests/test_custom_instructions.py:39-48 (function test_measure_x_measures_in_x_basis_on_aer)
+  BC 12: line 47 col 25 call high via import [pylocate]  call qiskit.transpile
+   39  @pytest.mark.parametrize('state,outcome', [('+', '0'), ('-', '1')])
+   40  def test_measure_x_measures_in_x_basis_on_aer(
+   41      state: str, outcome: str
+   42  ) -> None:
+   43      circ = QuantumCircuit(1, 1)
+   44      circ.initialize(state, 0)
+   45      circ.measure_x(0, 0)
+   46      backend = AerSimulator()
+   47      result = backend.run(transpile(circ, backend), shots=100).result()
+   48      assert result.get_counts() == {outcome: 100}
+=================================================================================================
+tests/test_custom_instructions.py:51-63 (function test_measure_x_is_kept_when_target_supports_it)
+  BC 12: line 58 col 10 call high via import [pylocate]  call qiskit.transpile
+   51  @pytest.mark.parametrize('optimization_level', OPTIMIZATION_LEVELS)
+   52  def test_measure_x_is_kept_when_target_supports_it(
+   53      optimization_level: int,
+   54  ) -> None:
+   55      circ = QuantumCircuit(1, 1)
+   56      circ.initialize('+', 0)
+   57      circ.measure_x(0, 0)
+   58      ops = transpile(
+   59          circ, _physical_cats_backend(), optimization_level=optimization_level
+   60      ).count_ops()
+   61      assert ops['measure_x'] == 1
+   62      assert 'h' not in ops
+   63      assert 'measure' not in ops
+=====================================================================================
+tests/test_custom_instructions.py:66-84 (function test_reset_becomes_initialize_zero)
+  BC 12: line 72 col 17#####

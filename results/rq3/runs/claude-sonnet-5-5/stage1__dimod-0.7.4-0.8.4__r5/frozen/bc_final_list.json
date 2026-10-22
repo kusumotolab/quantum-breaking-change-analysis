@@ -1,0 +1,354 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "Reference": [
+        "commit d67dc8cd 'Remove embedding subpackage' (PR #337)",
+        "git diff 0.7.4 0.8.4: dimod/embedding/{__init__,chain_breaks,transforms,utils}.py deleted",
+        "git ls-tree 0.8.4: no dimod/embedding",
+        "dimod/__init__.py diff: top-level embed_bqm/embed_ising/embed_qubo/chain_break_frequency/unembed_response import removed"
+      ],
+      "BC_description": "Introduced in 0.8.0: the dimod.embedding subpackage was removed. Everything it provided (embed_bqm, embed_ising, embed_qubo, unembed_response, broken_chains, discard, majority_vote, weighted_random, MinimizeEnergy, target_to_source, chain_to_quadratic, chain_break_frequency, edgelist_to_adjacency) is gone, as are the five top-level names dimod.embed_bqm, dimod.embed_ising, dimod.embed_qubo, dimod.chain_break_frequency and dimod.unembed_response. Verified: present at 0.7.4, absent at 0.8.4 with no shim or __getattr__.",
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.embedding",
+            "member": null
+          },
+          {
+            "fqn": "dimod.embed_bqm",
+            "member": null
+          },
+          {
+            "fqn": "dimod.embed_ising",
+            "member": null
+          },
+          {
+            "fqn": "dimod.embed_qubo",
+            "member": null
+          },
+          {
+            "fqn": "dimod.chain_break_frequency",
+            "member": null
+          },
+          {
+            "fqn": "dimod.unembed_response",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No replacement exists in the dimod 0.8.4 source tree; the commit message is only 'Remove embedding subpackage'.",
+      "RequireInfo": "The 0.7.4..0.8.4 sources (code, docs, commit messages) do not say where the embedding functions went or give a Before -> After. Fix depends on how the client used embedding; needs external evidence (not found in the library clone).",
+      "RequireInfoFlag": true
+    },
+    {
+      "Id": 1,
+      "Reference": [
+        "commit 1448b2a9 'Move dimod/io namespace under dimod/serialization'",
+        "git diff --stat 0.7.4 0.8.4: dimod/{io => serialization}/{bson,coo,json}.py, bqm_json_schema.json",
+        "git ls-tree 0.8.4: no dimod/io"
+      ],
+      "BC_description": "Introduced in 0.8.0: the dimod.io package (dimod.io.json, dimod.io.bson, dimod.io.coo) was moved to dimod.serialization. dimod.io no longer exists at 0.8.4 (no shim). Public names moved unchanged: json.DimodEncoder, json.bqm_decode_hook, bson.bqm_bson_encoder, bson.bqm_bson_decoder, coo.dumps/dump/loads/load.",
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.io",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from dimod.io.json import DimodEncoder; import dimod.io.coo as coo\nAfter: from dimod.serialization.json import DimodEncoder; import dimod.serialization.coo as coo  (same module names under dimod.serialization; BQM methods in 0.8.4 import from dimod.serialization.*).",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 2,
+      "Reference": [
+        "commit 'Remove BQM.to_/from_json and .to_/from_bson' (PR #340)",
+        "dimod/binary_quadratic_model.py at 0.7.4 lines ~1679-1792 (deprecation messages)"
+      ],
+      "BC_description": "Introduced in 0.8.0: the methods BinaryQuadraticModel.to_json, from_json, to_bson and from_bson (deprecated in 0.7.x) were removed. Verified absent in 0.8.4 binary_quadratic_model.py.",
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "to_json",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "from_json",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "to_bson",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "from_bson",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel",
+            "member": "to_json",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel",
+            "member": "from_json",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel",
+            "member": "to_bson",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel",
+            "member": "from_bson",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: s = bqm.to_json()  /  bqm = BinaryQuadraticModel.from_json(obj)  /  b = bqm.to_bson()  /  bqm = BinaryQuadraticModel.from_bson(b)\nAfter: s = json.dumps(bqm.to_serializable())  /  bqm = BinaryQuadraticModel.from_serializable(json.loads(obj))  /  b = bson.BSON.encode(bqm.to_serializable(use_bytes=True))  /  bqm = BinaryQuadraticModel.from_serializable(bson.BSON.decode(b))  (from the 0.7.4 deprecation messages; json.dumps of a bqm may also use dimod.serialization.json.DimodEncoder).",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 3,
+      "Reference": [
+        "commit bbea4365 'Remove OrderedBQM object'",
+        "git grep OrderedBinaryQuadraticModel 0.8.4 -- dimod: no hits"
+      ],
+      "BC_description": "Introduced in 0.8.0: OrderedBinaryQuadraticModel was removed from dimod.binary_quadratic_model and from the top-level dimod namespace. Present at 0.7.4 (class at binary_quadratic_model.py:2385), absent at 0.8.4.",
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.OrderedBinaryQuadraticModel",
+            "member": null
+          },
+          {
+            "fqn": "dimod.binary_quadratic_model.OrderedBinaryQuadraticModel",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No upstream migration given. Candidate: use BinaryQuadraticModel (0.8.4 BQM stores biases through LinearView/QuadraticView over an insertion-ordered dict).",
+      "RequireInfo": "The commit gives no migration; whether plain BinaryQuadraticModel preserves the ordering the client relied on was not confirmed against tests. Fix depends on client use.",
+      "RequireInfoFlag": true
+    },
+    {
+      "Id": 4,
+      "Reference": [
+        "commit 866537b0 'Remove deprecated functions/methods'",
+        "dimod/response.py at 0.7.4 lines 583-640 (deprecation messages)"
+      ],
+      "BC_description": "Introduced in 0.8.0: the deprecated properties Response.samples_matrix (getter and setter) and Response.data_vectors were removed. Absent from Response and SampleSet at 0.8.4.",
+      "bc_type": "field_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.Response",
+            "member": "samples_matrix",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.Response",
+            "member": "data_vectors",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.response.Response",
+            "member": "samples_matrix",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.response.Response",
+            "member": "data_vectors",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: response.samples_matrix  /  response.data_vectors\nAfter: response.record.sample  /  response.record  (per the 0.7.4 deprecation messages; data_vectors was {f: record[f] for f in record.dtype.fields if f != 'sample'}, e.g. response.record.energy).",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 5,
+      "Reference": [
+        "commit 866537b0 'Remove deprecated functions/methods'",
+        "dimod/testing/asserts.py at 0.7.4 line 29"
+      ],
+      "BC_description": "Introduced in 0.8.0: dimod.testing.assert_response_correct_energy (deprecated alias) was removed. assert_response_energies exists at 0.8.4 (asserts.py:155, same signature (response, bqm, precision=7)).",
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.testing.assert_response_correct_energy",
+            "member": null
+          },
+          {
+            "fqn": "dimod.testing.asserts.assert_response_correct_energy",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: dimod.testing.assert_response_correct_energy(response, bqm)\nAfter: dimod.testing.assert_response_energies(response, bqm)  (the old function only delegated to it).",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 6,
+      "Reference": [
+        "dimod/response.py diff 0.7.4..0.8.4",
+        "commit afbacd03 'Add deprecation warning to Response'",
+        "commit 960511e6 'Update ABSs and references to use SampleSet rather than Response'",
+        "dimod/reference/samplers/exact_solver.py, random_sampler.py, simulated_annealing.py, reference/composites/spin_transform.py, core/structured.py diffs"
+      ],
+      "BC_description": "Introduced in 0.8.0: Response is now a deprecated thin subclass of the new dimod.SampleSet (Response.__init__ emits DeprecationWarning). All dimod reference samplers/composites (ExactSolver, RandomSampler, SimulatedAnnealingSampler, SpinReversalTransformComposite, Structured default sampling) now return SampleSet instead of Response, so `isinstance(result, dimod.Response)` is False for them and Response-only construction/class checks no longer match. Response.variable_labels now returns the Variables object (self.variables) rather than a list. Response-specific helper classes SampleItemsView/SampleValuesView are gone from dimod.response.",
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.Response",
+            "member": null
+          },
+          {
+            "fqn": "dimod.response.Response",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: isinstance(r, dimod.Response); dimod.Response(record, labels, info, vartype); r.variable_labels (list)\nAfter: isinstance(r, dimod.SampleSet); dimod.SampleSet(record, variables, info, vartype) (same positional signature at 0.8.4 sampleset.py:292); list(r.variables) when a list is needed.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 7,
+      "Reference": [
+        "dimod/response.py at 0.7.4 (SampleView(idx, response), SampleItemsView, SampleValuesView, data_struct_array; no __all__)",
+        "dimod/response.py at 0.8.4 (__all__ = ['Response'])",
+        "dimod/views.py at 0.8.4 (SampleView(IndexView))",
+        "dimod/__init__.py diff"
+      ],
+      "BC_description": "Introduced in 0.8.0: because dimod/response.py gained __all__ = ['Response'] and the binary_quadratic_model star import was replaced by explicit names, the top-level names dimod.SampleView and dimod.data_struct_array (and dimod.response.SampleItemsView/SampleValuesView) no longer exist. SampleView moved to dimod.views and its constructor changed from SampleView(idx, response) to SampleView(variables, data); dimod.response.SampleView still resolves only because response.py re-imports it, with the new signature.",
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.SampleView",
+            "member": null
+          },
+          {
+            "fqn": "dimod.response.SampleView",
+            "member": null
+          },
+          {
+            "fqn": "dimod.response.SampleItemsView",
+            "member": null
+          },
+          {
+            "fqn": "dimod.response.SampleValuesView",
+            "member": null
+          },
+          {
+            "fqn": "dimod.data_struct_array",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "data_struct_array: Before: dimod.data_struct_array(...)  After: dimod.response.data_struct_array(...) (still defined at 0.8.4). SampleView: Before: from dimod import SampleView; SampleView(idx, response)  After: from dimod.views import SampleView; SampleView(sampleset.variables, sampleset.record.sample[idx, :]) (as used in sampleset.py:777).",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 8,
+      "Reference": [
+        "dimod/binary_quadratic_model.py diff 0.7.4..0.8.4 (__init__: LinearView/QuadraticView/AdjacencyView)",
+        "dimod/views.py at 0.8.4",
+        "commit 378b03a1 'Return dict for BQM.to_ising/.to_qubo'"
+      ],
+      "BC_description": "Introduced in 0.8.0: BinaryQuadraticModel.linear, .quadratic and .adj are no longer plain dicts but LinearView / QuadraticView / AdjacencyView (MutableMapping / Mapping views over the private _adj dict). They are not dict subclasses (isinstance(x, dict) is False, json.dumps fails, adj[v] is a NeighbourView). to_ising/to_qubo were changed in 0.8.2 to return fresh dicts instead of aliases of the internal dicts.",
+      "bc_type": "attribute_type_change",
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "linear",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "quadratic",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "adj",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel",
+            "member": "linear",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel",
+            "member": "quadratic",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel",
+            "member": "adj",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Where a real dict is required: Before: bqm.linear  After: dict(bqm.linear) (same cast 0.8.2 applies in to_ising: dict(self.spin.linear), dict(self.spin.quadratic)). Code that only reads/updates items needs no change.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    },
+    {
+      "Id": 9,
+      "Reference": [
+        "commit dfc4e3ed 'Improve BinaryQuadraticModel.to_numpy_vectors speed'",
+        "dimod/binary_quadratic_model.py: to_numpy_vectors at 0.7.4:2140 vs 0.8.4:2102"
+      ],
+      "BC_description": "Introduced in 0.8.0: the defaults of BinaryQuadraticModel.to_numpy_vectors changed from dtype=None, index_dtype=None (inferred from the data) to dtype=np.float, index_dtype=np.int64. Callers that omit them now always get float64 biases and int64 indices, e.g. integer biases are no longer returned as integer arrays. No argFilters are written: the break applies when either dtype or index_dtype is omitted, and multi-omits semantics were not verified.",
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "to_numpy_vectors",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel",
+            "member": "to_numpy_vectors",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Where the old inferred dtype mattered: Before: bqm.to_numpy_vectors()  After: bqm.to_numpy_vectors(dtype=<the dtype you relied on>, index_dtype=<...>). Otherwise no change.",
+      "RequireInfo": "",
+      "RequireInfoFlag": false
+    }
+  ]
+}

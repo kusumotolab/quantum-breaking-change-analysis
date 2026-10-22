@@ -1,0 +1,75 @@
+{
+  "task_id": "01",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "0.45.2",
+  "new_version": "1.0.2",
+  "break_observed": "ImportError: cannot import name 'execute' from 'qiskit' (qoin/qrng.py:24)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "qoin/qrng.py",
+      "before_lines": [24],
+      "before": "from qiskit import (QuantumCircuit, execute)",
+      "after": "from qiskit import QuantumCircuit\nfrom qiskit.primitives import BackendSampler",
+      "api": "qiskit.execute (qiskit.execute_function.execute)",
+      "change": "qiskit.execute and qiskit/execute_function.py were removed in Qiskit 1.0 (they are in qiskit/__init__.py of 0.45.2 and not in 1.0.2)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "qoin/qrng.py",
+      "before_lines": [72, 73, 74],
+      "before": "counts = execute(circuit,\n                 self._backend,\n                 shots=1).result().get_counts()",
+      "after": "(line 34) self._backend = BackendSampler(AerSimulator())\n(line 72 on) result = self._backend.run(circuit, shots=1).result()\nquasi_dist = result.quasi_dists[0]\ncounts = {bin(k)[2:].zfill(num_qubits): int(v * 1) for k, v in quasi_dist.items()}\ncounts = dict(sorted(counts.items()))\n...\nrandom_int = int(list(counts.keys())[0], 2)",
+      "api": "qiskit.execute (qiskit.execute_function.execute)",
+      "change": "execute(circuit, backend, shots=...) was removed. In 1.0 it is replaced by transpile + backend.run, or by the primitives (Sampler)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "requirements.txt",
+      "before": "qiskit == 0.45.2",
+      "after": "qiskit == 1.0.2\nqiskit_aer == 0.13.3"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "README.md",
+      "summary": "Adds a section on running the tests (pytest). Documentation only."
+    },
+    {
+      "file": "notebooks/package_demo.ipynb -> notebooks/Tutorial.ipynb",
+      "summary": "Renames the notebook, adds a cell that puts the developer's local path (C:/Users/...) on sys.path, and changes the execution counts and outputs by running it again and the Python version shown. Not a migration."
+    },
+    {
+      "file": "pyproject.toml, setup.py",
+      "summary": "Raises the package's version from 1.0.4/1.0.1 to 1.0.5 and rewrites the license statement in setup.py. The dependency declarations are unchanged."
+    },
+    {
+      "file": "qoin/__init__.py",
+      "summary": "Only rewrites the license statement (the header comment)."
+    },
+    {
+      "file": "qoin/qrng.py (lines 1-16, line 25)",
+      "summary": "Rewrites the license statement, and changes where AerSimulator is imported from, from qiskit_aer to qiskit_aer.aerprovider. Neither is forced by the change in Qiskit."
+    },
+    {
+      "file": "qoin/__pycache__/*.pyc, tests/__pycache__/*.pyc",
+      "summary": "Compiled files."
+    },
+    {
+      "file": "tests/test_qrng.py",
+      "summary": "A newly added test (checks the range of each method of QRNG). It does not use the migrated API directly."
+    }
+  ]
+}

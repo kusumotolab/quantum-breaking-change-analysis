@@ -1,0 +1,46 @@
+"""Core."""
+from __future__ import annotations
+
+import glob
+import json
+import logging
+import os
+from pathlib import Path
+from typing import Optional, Union, List, Any, Dict
+from uuid import uuid4
+
+import boto3
+import numpy as np
+import requests
+from pympler import asizeof
+from qiskit import __qiskit_version__
+from qiskit.circuit import QuantumCircuit
+from qiskit.quantum_info.operators import Operator
+
+from purplecaffeine.exception import PurpleCaffeineException
+from purplecaffeine.helpers import Configuration
+from purplecaffeine.utils import TrialEncoder, TrialDecoder
+
+
+class Trial:
+    """Trial class.
+
+    Attributes:
+        description (str): short description of the trial
+        metrics (List[(str, Union[int, float])]): list of metric, like number of qubits
+            Full path of the file
+        """
+        filename = os.path.join(path, f"{self.uuid}.json")
+        with open(filename, "w", encoding="utf-8") as trial_file:
+            json.dump(self.__dict__, trial_file, cls=TrialEncoder, indent=4)
+
+        return filename
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        for key in __qiskit_version__:
+            self.add_version(key, __qiskit_version__[key])
+        self.save()
+
+
+class BaseStorage:
+    """Base storage class."""

@@ -1,0 +1,48 @@
+{
+  "task_id": "15",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S3 of ground_truth.json (3 required sites, all inside ApproxBlocks.run)."
+  ],
+  "table": [
+    {
+      "sites": "S1",
+      "if": "Select only the operation nodes among the preceding nodes (isinstance(nd, DAGOpNode), hasattr(nd, 'op'))",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1",
+      "if": "Something that is always false, such as getattr(nd, 'type', None) == 'op', or include the input nodes too",
+      "label": "not equivalent",
+      "why": "Where the blocks are inserted changes"
+    },
+    {
+      "sites": "S2, S3",
+      "if": "Do not pass condition to apply_operation_back",
+      "label": "equivalent",
+      "why": "The condition is carried with the op"
+    },
+    {
+      "sites": "S2, S3",
+      "if": "Discard the op's condition",
+      "label": "not equivalent",
+      "why": "Conditional gates lose their conditions"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2", "S3"],
+      "script": "oracle/c1_preset_passes.py",
+      "reference": "orig",
+      "what": "Passes 3 circuits of QuantumVolume(4) through 5 settings of preset_passes and compares how far the output is from the input (1 - |tr(U^dagger V)|/d, to six decimal places); the gates differ across versions and are not compared. Passes a small circuit with a conditional X through 'high' and compares the number of conditional operations in the output.",
+      "criterion": "S1 is equivalent if it still selects only the operation nodes among the preceding nodes. A form that only avoids the exception and is always false (the insertion point changes), or one that includes the input nodes too, is wrong (a changed insertion point changes the product). S2, S3: the same if the fourth argument is not passed and the node's condition is not referred to. Setting the op's condition to None and discarding the condition is wrong"
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "There is only one conditional circuit. Which branch of ApproxBlocks (S2 or S3) it passes through has not been checked."
+  ]
+}

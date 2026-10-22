@@ -1,0 +1,119 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 84
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "a72d73a3-50d3-48ab-835f-2978d8531bfd",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 2 for `pennylane` 0.14.1 → 0.15.1 is complete. Both validation commands pass in the sandbox, and the repair ledger validates.\n\n## Dispositions (19 BCs)\n\n| BC | Disposition | Notes |\n|---|---|---|\n| 1 | **repaired** | `main.py:22` raised `DeviceError` at baseline. `get_device` now maps `analytic=True` to `shots=None` and `analytic=False` to `shots=1000`, the old default. |\n| 2 | **repaired** | The same `main.py:22` line, now with explicit `shots`. The `tests/utils.py:8` hit is **unaffected**: the circuit returns only `qml.probs`, nothing reads `dev.shots`, and v0.14.1 was already exact. Left unedited. |\n| 0, 3–18 | **not_found** | Zero locator hits from a complete run, and a text search of each BC's API names found no client use. BC 0 is the only one with a caveat: `maskit/optimizers.py` delegates to PennyLane's internal `compute_grad`/`apply_grad`, and the 1000-step `main.py` training run exercises that path. |\n\nNo BC ended as `manual` or `blocked`, and the client has no config or environment BCs.\n\n## Dependency declarations\n- `pyproject.toml`: `pennylane ~= 0.14.1` → `pennylane ~= 0.15.1` (policy `update`).\n- No lockfiles or requirements files are tracked, so nothing else needed regenerating.\n- No `extra_install_commands` were needed.\n\n## Validation (in the sandbox, `pybd-py:3.8`)\n- Install commands ran in order. I ran them twice: once before the edits and again after, so the venv matches the final manifest.\n- Version probe: `pennylane 0.15.1`, imports cleanly.\n- `cd /w && python /w/main.py`: **passed** (exec_seq 15). It failed at baseline with the `analytic` DeviceError (seq 7).\n- `cd /w && python -m pytest -q -p no:cacheprovider -o addopts= tests/test_ensembles.py tests/test_masks.py`: **passed**, 58 tests (exec_seq 16).\n- `repair_report.py validate`: valid, `validation=passed`.\n\n## `git diff`\n```diff\ndiff --git a/main.py b/main.py\n@@ -19,7 +19,9 @@ from maskit.ensembles import (\n def get_device(sim_local: bool, wires: int, analytic: bool = True):\n     assert sim_local, \"Currently only local simulation is supported\"\n     if sim_local:\n-        dev = qml.device(\"default.qubit\", wires=wires, analytic=analytic)\n+        # analytic=True -> shots=None (exact); analytic=False -> 1000 shots\n+        shots = None if analytic else 1000\n+        dev = qml.device(\"default.qubit\", wires=wires, shots=shots)\n     return dev\n \ndiff --git a/pyproject.toml b/pyproject.toml\n@@ -10,7 +10,7 @@ requires = [\n-    \"pennylane ~= 0.14.1\",\n+    \"pennylane ~= 0.15.1\",\n     \"typing_extensions\",\n```\n\n## Choices I made\n- **Mapping:** `analytic=False` becomes `shots=1000`, the v0.14.1 default. This keeps that branch's behaviour unchanged, though no caller uses it.\n- **Signature:** I kept the `analytic` parameter in `get_device` so the call sites don't change.\n- **Cleanup:** the validation run created an untracked `maskit/logs/*.json`. I removed it, so the tree shows only the two edits above.\n- **Scratch file:** `stage2/fill_ledger.py` is the script I used to write the ledger. It sits outside the client.\n\nArtifacts are in `stage2/`: `preflight.json`, `locate-run.json`, `locations.json`, `repair_report.json`, and `exec_log.main.jsonl`. The sandbox has been stopped.",
+  "cost": {
+    "total_cost_usd": 0.03945418999999999,
+    "input_tokens": 68,
+    "output_tokens": 28797,
+    "cache_read_input_tokens": 1550849,
+    "cache_creation_input_tokens": 74676
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1997,
+      "outputTokens": 28823,
+      "cacheReadInputTokens": 1550849,
+      "cacheCreationInputTokens": 74676,
+      "webSearchRequests": 0,
+      "costUSD": 0.03945418999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 13649,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 188.396,
+  "api_duration_s": 145.785,
+  "turns": 37,
+  "tool_calls": {
+    "Read": 4,
+    "Bash": 28,
+    "Edit": 3,
+    "Write": 1
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 7,
+    "preflight": 1,
+    "py_locate": 1,
+    "ast_context": 2,
+    "repair_report": 6
+  },
+  "bash_commands": 28,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 210
+  },
+  "launch": {
+    "started": "2026-10-15T19:06:51",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T19:10:01",
+    "wall_s": 189.5,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 19 BC dispositions, validation=passed, pennylane==0.15.1 in the sandbox\n"
+  },
+  "diff_stat": " main.py        | 4 +++-\n pyproject.toml | 2 +-\n 2 files changed, 4 insertions(+), 2 deletions(-)\n"
+}

@@ -1,0 +1,56 @@
+==============================================
+tests/remote/test_backend.py:25-25 (statement)
+  BC 7: line 25 col 34 import high via import [pylocate]  ref qiskit.pulse
+   25  from qiskit.pulse.schedule import Schedule
+=================================================================================
+tests/remote/test_backend.py:108-113 (function test_too_many_qubits_clients_side)
+  BC 33: line 113 col 8 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 113 col 8 call high via import [pylocate]  call qiskit.transpile
+  108  def test_too_many_qubits_clients_side(mocked_targets) -> None:
+  109      c = QuantumCircuit(3, 1)
+  110      provider = AliceBobRemoteProvider(api_key='foo')
+  111      backend = provider.get_backend('EMU:1Q:LESCANNE_2020')
+  112      with pytest.raises(TranspilerError):
+  113          transpile(c, backend)
+==============================================================================
+tests/remote/test_backend.py:116-128 (function test_input_not_quantum_circuit)
+  BC 7: line 119 col 9 call high via import [pylocate]  ref qiskit.pulse
+  BC 7: line 120 col 9 call high via import [pylocate]  ref qiskit.pulse
+  116  def test_input_not_quantum_circuit(mocked_targets) -> None:
+  117      c1 = QuantumCircuit(1, 1)
+  118      c2 = QuantumCircuit(1, 1)
+  119      s1 = Schedule()
+  120      s2 = Schedule()
+  121      provider = AliceBobRemoteProvider(api_key='foo')
+  122      backend = provider.get_backend('EMU:1Q:LESCANNE_2020')
+  123      with pytest.raises(NotImplementedError):
+  124          backend.run([c1, c2])
+  125      with pytest.raises(NotImplementedError):
+  126          backend.run(s1)
+  127      with pytest.raises(NotImplementedError):
+  128          backend.run([s1, s2])
+===============================================================================
+tests/remote/test_backend.py:220-240 (function test_translation_plugin_and_qir)
+  BC 33: line 230 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 230 col 17 call high via import [pylocate]  call qiskit.transpile
+  220  def test_translation_plugin_and_qir(mocked_targets) -> None:
+  221      provider = AliceBobRemoteProvider(api_key='foo')
+  222      backend = provider.get_backend('ALL_INSTRUCTIONS')
+  223  
+  224      c = QuantumCircuit(4, 4)
+  225      c.initialize('-01+')
+  226      c.measure([0, 1], [2, 3])
+  227      c.measure_x(2, 0)
+  228      c.measure_x(3, 1)
+  229  
+  230      transpiled = transpile(c, backend)
+  231      qir = _qiskit_to_qir(transpiled)
+  232  
+  233      assert (
+  234          dedent(
+  235              Path(
+  236                  'tests/resources/test_translation_plugin_and_qir.ll'
+  237              ).read_text(encoding='utf-8')
+  238          )
+  239          in qir
+  240      )

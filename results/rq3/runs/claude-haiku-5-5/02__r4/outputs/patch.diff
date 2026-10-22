@@ -1,0 +1,68 @@
+diff --git a/qvar.py b/qvar.py
+index 3e1e6eb..2560f64 100644
+--- a/qvar.py
++++ b/qvar.py
+@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
+ 
+ from qiskit_algorithms import EstimationProblem
+ from qiskit_algorithms import AmplitudeEstimation, FasterAmplitudeEstimation
+-from qiskit.primitives import Sampler
++from qiskit.primitives import StatevectorSampler
+ 
+ from qiskit.transpiler import CouplingMap, Layout
+ from qiskit.quantum_info import Statevector, state_fidelity, DensityMatrix
+@@ -100,8 +100,7 @@ def QVAR(U, var_index=None, ps_index=None, version='FAE', delta=0.0001, max_iter
+             var = 0
+             
+     elif version == 'AE':
+-        sampler = Sampler()
+-        sampler.set_options(backend=backend)
++        sampler = StatevectorSampler()
+         ae = AmplitudeEstimation(
+             num_eval_qubits=eval_qbits,  
+             sampler=sampler
+@@ -119,8 +118,7 @@ def QVAR(U, var_index=None, ps_index=None, version='FAE', delta=0.0001, max_iter
+             var = ae_result.estimation
+         
+     elif version == 'FAE':
+-        sampler = Sampler()
+-        sampler.set_options(backend=backend)
++        sampler = StatevectorSampler()
+         fae = FasterAmplitudeEstimation(
+             delta=delta, 
+             maxiter=max_iter,  
+diff --git a/requirements.txt b/requirements.txt
+index acb02aa..da13765 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -3,7 +3,7 @@
+ # platform: osx-arm64
+ numpy==1.26.4
+ pandas==2.1.4
+-qiskit==1.2.4
++qiskit==2.1.2
+ qiskit-aer==0.15.1
+ qiskit-algorithms==0.3.0
+ scikit-learn==1.5.2
+diff --git a/test_old_vs_new.py b/test_old_vs_new.py
+index 85149f5..2f52981 100644
+--- a/test_old_vs_new.py
++++ b/test_old_vs_new.py
+@@ -203,13 +203,13 @@ def test_noise_density_matrix():
+                 dm_new = QVAR(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], version='STATEVECTOR', n_h_gates=n, backend=GenericBackendV2(2*n+2, noise_info=True, seed=s*123))
+                 '''
+ 
+-                sv_old = QVAR_old(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], version='STATEVECTOR', n_h_gates=n, backend=GenericBackendV2(3*n+2, noise_info=False, seed=s*123, calibrate_instructions = None))
++                sv_old = QVAR_old(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], version='STATEVECTOR', n_h_gates=n, backend=GenericBackendV2(3*n+2, noise_info=False, seed=s*123))
+ 
+-                sv_new = QVAR(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], version='STATEVECTOR', n_h_gates=n, backend=GenericBackendV2(2*n+2, noise_info=False, seed=s*123, calibrate_instructions = None))
++                sv_new = QVAR(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], version='STATEVECTOR', n_h_gates=n, backend=GenericBackendV2(2*n+2, noise_info=False, seed=s*123))
+ 
+-                dm_old = QVAR_old(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], version='STATEVECTOR', n_h_gates=n, backend=GenericBackendV2(3*n+2, noise_info=True, seed=s*123, calibrate_instructions = None))
++                dm_old = QVAR_old(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], version='STATEVECTOR', n_h_gates=n, backend=GenericBackendV2(3*n+2, noise_info=True, seed=s*123))
+ 
+-                dm_new = QVAR(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], version='STATEVECTOR', n_h_gates=n, backend=GenericBackendV2(2*n+2, noise_info=True, seed=s*123, calibrate_instructions = None))
++                dm_new = QVAR(U, var_index=list(range(n)), ps_index=[U.num_qubits-1], version='STATEVECTOR', n_h_gates=n, backend=GenericBackendV2(2*n+2, noise_info=True, seed=s*123))
+ 
+ 
+                 #print("statevector\n"+str(sv_old))

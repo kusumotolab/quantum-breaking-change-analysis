@@ -1,0 +1,565 @@
+{
+  "schema_version": "py-1",
+  "handoff": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r1/stage1/handoff.json",
+  "handoff_sha256": "b53d0347449ea9e09267726503ffffd3e66e3a454a96ec41af146021a8477a78",
+  "bc_list_sha256": "fa6c45eb60363a7bf4cd703093f3eb947c3c0d538c41a398c736794e01db1520",
+  "pattern_file_sha256": "bf84874a9dbc7150e3922f60ded3a85bb7c38696ee5a3195d7dc46af9cfff629",
+  "preflight": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r1/stage2/preflight.json",
+  "preflight_sha256": "f97d0d0278c6faf9ae7a9011bd69258a0f68d7cb43f4a8feb51ec94b3557d7a2",
+  "locate_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r1/stage2/locate-run.json",
+  "locate_run_sha256": "b4be2d054c2fe983942078a4f0b95443e23a55240bd11e19910cf96d07a06d1f",
+  "supplemental_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r1/stage2/supplemental-run.json",
+  "supplemental_run_sha256": "acd8a5842c9f299fd47aa3bf572270e8ef4eebeeea55d21d1e02bb7e8be7793e",
+  "locations_sha256": "fb809d12b3c8da7613dd912924a8e9eed0db381a8a5980efb261f7287536c7b4",
+  "target_client_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r1/workspace",
+  "package_name": "qiskit",
+  "new_version": "2.5.0",
+  "state_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r1/stage2",
+  "entries": [
+    {
+      "bc_id": 0,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "No qiskit.pulse, pulse_drawer or pulse calibration use in the client."
+    },
+    {
+      "bc_id": 1,
+      "status": "not_found",
+      "hit_count": 1,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "BackendV1 / qiskit.providers.models not used. The supplemental text hit in src/sat_to_qubo.py:3 is a URL path segment (.../sat/models/...), not an import."
+    },
+    {
+      "bc_id": 2,
+      "status": "manual",
+      "hit_count": 2,
+      "changed_files": [],
+      "evidence": [
+        "src/tests/tests.py:751-754 (test_def): qobj = assemble(...); qobj.to_dict()"
+      ],
+      "notes": "Qobj is removed in 2.x with no replacement in the BC. test_def is the only use and is not in the declared validation commands. It fails under 2.5.0 at the assemble import (ImportError, confirmed in sandbox). Not rewritten: a rewrite that drops the Qobj step would weaken the test. Needs a decision on what the test should check."
+    },
+    {
+      "bc_id": 3,
+      "status": "manual",
+      "hit_count": 4,
+      "changed_files": [],
+      "evidence": [
+        "src/tests/tests.py:741 'from qiskit import assemble' and :751 'assemble(transpiled_qc, backend)'",
+        "sandbox: 'from qiskit import assemble' -> ImportError on qiskit 2.5.0"
+      ],
+      "notes": "Same site as BC 2. The locator missed it because the BC target list has qiskit.compiler.assemble but not the top-level qiskit.assemble alias; the supplemental text scan found it. No migration in the BC; left for a decision, not edited."
+    },
+    {
+      "bc_id": 4,
+      "status": "not_found",
+      "hit_count": 3,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "qiskit.compiler.schedule / sequence not used; the text hits are the word 'sequence' in src/problems/tsp.py and a notebook output."
+    },
+    {
+      "bc_id": 5,
+      "status": "not_found",
+      "hit_count": 1,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "qiskit.result.mitigation and its mitigators are not used. The only 'mitigation' hit is a comment in recommender_engine.py:1050."
+    },
+    {
+      "bc_id": 6,
+      "status": "manual",
+      "hit_count": 98,
+      "changed_files": [
+        "src/algorithms/VQE/VQE.py",
+        "src/problems/factorization.py"
+      ],
+      "evidence": [
+        "locator: src/algorithms/VQE/VQE.py:3 import, :25 default arg Estimator()",
+        "locator: src/problems/factorization.py:16 import (name never used in the file)",
+        "locator: src/algorithms/GAS/Grover_Adaptive_Search.ipynb cell 0 line 7 import, cell 5 line 118 GroverOptimizer(..., sampler=Sampler())",
+        "sandbox before repair: 'import VQE' -> ImportError: cannot import name 'Estimator' from 'qiskit.primitives'",
+        "qiskit 2.5.0 source: StatevectorEstimator.run(pubs, *, precision=None); precision is the stddev of the sampled value (rng.normal(ev, precision))"
+      ],
+      "notes": "Repaired: VQE.py imports StatevectorEstimator and cost_func_vqe runs a V2 pub [(circuit, hamiltonian, theta)] with precision=1/sqrt(1000) and reads .data.evs. The shots->precision mapping is my derivation (standard error of a sampled expectation), not an upstream migration note; review it. factorization.py imports StatevectorSampler instead (the BC's mapping; the name is unused in the file). Verified in sandbox: import VQE passes; cost_func_vqe returns a value near 1.0 at theta=0 on TwoLocal with ZZ (precision noise included); factorization imports. NOT repaired: the GAS notebook GroverOptimizer(sampler=Sampler()). qiskit_optimization is not installed in the environment and GitHub access is refused in Stage 2, so whether it accepts a V2 sampler could not be verified. Left as manual."
+    },
+    {
+      "bc_id": 7,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "qiskit.primitives.utils init_circuit / init_observable / final_measurement_mapping not used."
+    },
+    {
+      "bc_id": 8,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "qiskit.circuit.add_control not used."
+    },
+    {
+      "bc_id": 9,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "qiskit.circuit.classicalfunction / classical_function / BooleanExpression not used."
+    },
+    {
+      "bc_id": 10,
+      "status": "unaffected",
+      "hit_count": 2,
+      "changed_files": [],
+      "evidence": [
+        "src/circuits_library.py:8 and src/problems/factorization.py:13 import PhaseOracle; no PhaseOracle( call and no synthesizer= or expression= use in the client"
+      ],
+      "notes": "Import-only; the changed constructor is never called, so no call site is affected."
+    },
+    {
+      "bc_id": 11,
+      "status": "unaffected",
+      "hit_count": 101,
+      "changed_files": [],
+      "evidence": [
+        "all transpile() calls in .py and .ipynb (locator + supplemental scan)",
+        "grep: inst_map, backend_properties, instruction_durations, timing_constraints appear nowhere in client code (only in notebook output text)",
+        "every transpile call takes at most 2 positionals (circuit, backend) plus seed_transpiler / layout_method / routing_method='sabre' / optimization_level / backend="
+      ],
+      "notes": "The locator hits (QAOA, VQE, grover, problems, recommender, tests, c2q-dataset, notebooks) all pass only supported arguments. Nothing to change."
+    },
+    {
+      "bc_id": 12,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "generate_preset_pass_manager is not called with the removed arguments; the only transpile-related call is transpile()."
+    },
+    {
+      "bc_id": 13,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "generate_routing_passmanager not used."
+    },
+    {
+      "bc_id": 14,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "generate_routing_passmanager not used."
+    },
+    {
+      "bc_id": 15,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "DenseLayout, VF2Layout, VF2PostLayout and UnitarySynthesis are not used."
+    },
+    {
+      "bc_id": 16,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "Target.from_configuration not used."
+    },
+    {
+      "bc_id": 17,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "Target calibration APIs (has_calibration, get_calibration, instruction_schedule_map) not used."
+    },
+    {
+      "bc_id": 18,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "QuantumCircuit.calibrations / has_calibration_for not used."
+    },
+    {
+      "bc_id": 19,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "QuantumCircuit internal helpers (cast, qbit_argument_conversion, ...) not used."
+    },
+    {
+      "bc_id": 20,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "Instruction.c_if not used."
+    },
+    {
+      "bc_id": 21,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "Instruction.condition_bits and Instruction.assemble not used; 'assemble' appears only in tests.py test_def (BC 3)."
+    },
+    {
+      "bc_id": 22,
+      "status": "unaffected",
+      "hit_count": 2,
+      "changed_files": [],
+      "evidence": [
+        "src/recommender/recommender_engine.py:391 and :405: .duration read on sxlist/ecrlist items, which come from ibm_device.target['sx'|'ecr'].items() (InstructionProperties, not circuit Instruction)"
+      ],
+      "notes": "The BC removes Instruction.duration on circuit instructions. Target InstructionProperties.duration is unaffected."
+    },
+    {
+      "bc_id": 23,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "DAGNode.sort_key not used."
+    },
+    {
+      "bc_id": 24,
+      "status": "unaffected",
+      "hit_count": 1,
+      "changed_files": [],
+      "evidence": [
+        "src/recommender/recommender_engine.py:474 ibm_device.configuration(); ibm_device comes from ibm_service.backend(device), not BasicSimulator"
+      ],
+      "notes": "BasicSimulator.configuration / run_experiment are not used; the IBM device object is outside this BC."
+    },
+    {
+      "bc_id": 25,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "BackendV2 pulse-channel members (drive_channel, measure_channel, ...) not used."
+    },
+    {
+      "bc_id": 26,
+      "status": "not_found",
+      "hit_count": 44,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "qiskit.providers.Provider / ProviderV1 not imported. 'Provider' hits are comments and IonQProvider; GenericBackendV2 (kept in 2.5.0) is imported from qiskit.providers.fake_provider."
+    },
+    {
+      "bc_id": 27,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "The removed V1 fake backends (FakeBackend, FakeQasmBackend, FakePulseBackend, Fake1Q) are not used. GenericBackendV2 is still present and is imported in recommender_engine.py and the unit test."
+    },
+    {
+      "bc_id": 28,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "qiskit.result.Result is not constructed in the client."
+    },
+    {
+      "bc_id": 29,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "No class in the client subclasses Bit or Register."
+    },
+    {
+      "bc_id": 30,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "measure_active not used."
+    },
+    {
+      "bc_id": 31,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "PadDelay and PadDynamicalDecoupling not used."
+    },
+    {
+      "bc_id": 32,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "ASAPSchedule, ALAPSchedule, DynamicalDecoupling, AlignMeasures not used."
+    },
+    {
+      "bc_id": 33,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "StochasticSwap not used."
+    },
+    {
+      "bc_id": 34,
+      "status": "unaffected",
+      "hit_count": 101,
+      "changed_files": [],
+      "evidence": [
+        "all transpile() calls in .py and .ipynb (locator + supplemental scan)",
+        "every routing_method value in the client is 'sabre' or absent; no 'stochastic' anywhere"
+      ],
+      "notes": "Same call sites as BC 11. Nothing to change."
+    },
+    {
+      "bc_id": 35,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "CXCancellation not used."
+    },
+    {
+      "bc_id": 36,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "Pulse-related transpiler passes and ConvertConditionsToIfOps not used."
+    },
+    {
+      "bc_id": 37,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "No Gate.control(...) calls in the client."
+    },
+    {
+      "bc_id": 38,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "UnitaryGate not used."
+    },
+    {
+      "bc_id": 39,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "qs_decomposition not used."
+    },
+    {
+      "bc_id": 40,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "VF2Layout / VF2PostLayout not used."
+    },
+    {
+      "bc_id": 41,
+      "status": "not_found",
+      "hit_count": 17,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "qiskit.qpy not used. The 'dump' hits are json.dump / pickle.dump."
+    },
+    {
+      "bc_id": 42,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "HalfAdderGate and ModularAdderGate not used."
+    },
+    {
+      "bc_id": 43,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of src (.py and notebooks) and supplemental scan over every file: no reference"
+      ],
+      "notes": "No PassManagerStagePlugin subclass."
+    },
+    {
+      "bc_id": 44,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "pyproject.toml:10 requires-python = \">=3.12,<3.14\"",
+        "sandbox python 3.12.15"
+      ],
+      "notes": "The client already excludes Python 3.9. Nothing to change."
+    },
+    {
+      "bc_id": 45,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [
+        "pyproject.toml",
+        "requirements.txt",
+        "requirements-core.txt",
+        "requirements-lock.txt"
+      ],
+      "evidence": [
+        "sandbox: numpy 2.4.6 (>= 2.0) installed from /locks/new.txt"
+      ],
+      "notes": "Dependency declarations: the policy-required change is qiskit==1.4.3 -> qiskit==2.5.0 in the 4 declarations preflight found. NOT changed (outside the qiskit declaration the policy requires): pyproject.toml:16 and requirements.txt:127 / requirements-core.txt:1 / requirements-lock.txt:127 pin numpy==1.26.4 for Python < 3.13. That pin cannot coexist with qiskit 2.5.0 (numpy >= 2.0) on Python 3.12. Decision needed from the user. requirements-lock.txt is a hand-kept pinned list, not a tool-generated lock; only the qiskit line was changed, the other pins there (qiskit-aer==0.16.0, etc.) were not regenerated."
+    },
+    {
+      "bc_id": 46,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep: no symengine use in the client",
+        "sandbox sympy 1.14.0 and python-dateutil installed"
+      ],
+      "notes": "sympy, symengine and python-dateutil are no longer hard requirements. The client imports none of symengine; nothing to change."
+    },
+    {
+      "bc_id": 47,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "sandbox: 64-bit x86_64 (struct 64, platform x86_64)"
+      ],
+      "notes": "32-bit platforms no longer supported. The validated environment is 64-bit x86_64; nothing to change for it."
+    },
+    {
+      "bc_id": 48,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "not exercised here: validation runs in a Linux x86_64 container"
+      ],
+      "notes": "macOS x86_64 tier downgrade concerns the upstream support tier only; no client change, and it is not checked in this sandbox."
+    },
+    {
+      "bc_id": 49,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "sandbox: ldd (Debian GLIBC 2.36)",
+        "qiskit 2.5.0 wheels installed without a source build"
+      ],
+      "notes": "glibc >= 2.28 is satisfied by the sandbox image. Machines with older glibc would need checking."
+    },
+    {
+      "bc_id": 50,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "install commands use prebuilt wheels (/locks/new.txt, /tools/wheelhouse); c2q-framework built from /w with setuptools"
+      ],
+      "notes": "No Rust toolchain is needed because qiskit is not built from source here. Nothing to change."
+    }
+  ],
+  "extra_install_commands": [],
+  "validation": {
+    "overall": "passed",
+    "commands": [
+      {
+        "command": "cd /w/src/algorithms/VQE && python -c \"import VQE\"",
+        "status": "passed",
+        "exec_seq": 20
+      },
+      {
+        "command": "cd /w && python -m pytest -q -p no:cacheprovider -o addopts= src/tests/unit/test_optional_dependency_fallbacks.py src/tests/unit/test_recommender_metadata_fallback.py",
+        "status": "passed",
+        "exec_seq": 21
+      }
+    ]
+  }
+}

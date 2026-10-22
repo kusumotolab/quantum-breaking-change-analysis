@@ -1,0 +1,203 @@
+{
+  "task_id": "07",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "1.1.2",
+  "new_version": "2.3.1",
+  "break_observed": "AttributeError: '_SingletonXGate' object has no attribute 'condition' (all 19 failures of pytest come from condition / c_if)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "zxpass/zxpass.py",
+      "before_lines": [186, 190, 191, 194, 198],
+      "before": "if gate.name not in _conditional_inner_gates or gate.name not in qiskit_gate_table:\n    return None\n...\ngate_type, _, _, num_params, *adjoint = qiskit_gate_table[gate.name]\nif len(node.op.params) != num_params:\n...\n    *[Fraction(param / np.pi) for param in node.op.params],",
+      "after": "if len(gate.blocks) > 1 and len(gate.blocks[1].data) > 0:\n    return None\nbody = gate.blocks[0]\nif len(body.data) != 1:\n    return None\ninner_inst = body.data[0]\ninner_name = inner_inst.operation.name\nif inner_name not in _conditional_inner_gates or inner_name not in qiskit_gate_table:\n    return None\n...\ngate_type, _, _, num_params, *adjoint = qiskit_gate_table[inner_name]\ninner_params = inner_inst.operation.params\nif len(inner_params) != num_params:\n...\n    *[Fraction(param / np.pi) for param in inner_params],",
+      "api": "qiskit.circuit.Instruction.condition / Instruction.c_if (how a conditional gate is represented)",
+      "change": "Qiskit 2.0 removed Instruction.condition and c_if, and a conditional operation can only be represented by IfElseOp (whose body circuit blocks[0] holds the gate inside)",
+      "required": true,
+      "is_test": false,
+      "behavioral": true
+    },
+    {
+      "id": "S2",
+      "file": "zxpass/zxpass.py",
+      "before_lines": [233],
+      "before": "if gate.name == \"measure\" and gate.condition is None:",
+      "after": "if gate.name == \"measure\":",
+      "api": "qiskit.circuit.Instruction.condition",
+      "change": "Instruction.condition was removed in Qiskit 2.0 (instruction.py of 2.3.1 has neither condition nor c_if)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "zxpass/zxpass.py",
+      "before_lines": [242],
+      "before": "if gate.name == \"reset\" and gate.condition is None:",
+      "after": "if gate.name == \"reset\":",
+      "api": "qiskit.circuit.Instruction.condition",
+      "change": "As S2",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S4",
+      "file": "zxpass/zxpass.py",
+      "before_lines": [24, 250],
+      "before": "from qiskit.circuit import Qubit, Instruction, Measure, Reset, ClassicalRegister\n...\nif gate.condition is not None:\n    converted = self._try_convert_conditional(node, qubit_to_index)",
+      "after": "from qiskit.circuit import (\n    Qubit, Instruction, Measure, Reset, ClassicalRegister, IfElseOp, QuantumCircuit,\n)\n...\nif isinstance(gate, IfElseOp):\n    converted = self._try_convert_conditional(node, qubit_to_index)\n    if converted is not None:\n        _ensure_circuit().add_gate(converted)\n        continue\n    if current_circuit is not None:\n        circuits_and_nodes.append(current_circuit)\n        current_circuit = None\n    circuits_and_nodes.append(node)\n    continue",
+      "api": "qiskit.circuit.Instruction.condition",
+      "change": "Whether an operation is conditional is decided by whether it is an IfElseOp, not by whether it has a condition",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S5",
+      "file": "zxpass/zxpass.py",
+      "before_lines": [256],
+      "before": "if gate.name not in qiskit_gate_table or gate.condition is not None:",
+      "after": "if gate.name not in qiskit_gate_table:",
+      "api": "qiskit.circuit.Instruction.condition",
+      "change": "As S2",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S6",
+      "file": "zxpass/zxpass.py",
+      "before_lines": [320, 321, 322],
+      "before": "creg = original_dag.cregs[gate.condition_register]\nqiskit_gate = qiskit_gate.c_if(creg, gate.condition_value)\ndag.apply_operation_back(qiskit_gate, (qubit,))",
+      "after": "body = QuantumCircuit(1)\nbody.append(qiskit_gate, [0])\ncreg = original_dag.cregs[gate.condition_register]\nif_op = IfElseOp((creg, gate.condition_value), body)\ndag.apply_operation_back(if_op, (qubit,), tuple(creg))",
+      "api": "qiskit.circuit.Instruction.c_if",
+      "change": "Instruction.c_if was removed in Qiskit 2.0. A conditional gate is made with IfElseOp(condition, true_body)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S7",
+      "file": "zxpass/zxpass.py",
+      "before_lines": [337, 338, 339, 340],
+      "before": "dag.cregs = original_dag.cregs\ndag.add_clbits(original_dag.clbits)\ndag.qregs = original_dag.qregs\ndag.add_qubits(original_dag.qubits)",
+      "after": "for qreg in original_dag.qregs.values():\n    dag.add_qreg(qreg)\nfor creg in original_dag.cregs.values():\n    dag.add_creg(creg)\n# Add any loose bits not owned by a register.\nregistered_qubits = {q for qreg in dag.qregs.values() for q in qreg}\nfor qubit in original_dag.qubits:\n    if qubit not in registered_qubits:\n        dag.add_qubits([qubit])\nregistered_clbits = {b for creg in dag.cregs.values() for b in creg}\nfor clbit in original_dag.clbits:\n    if clbit not in registered_clbits:\n        dag.add_clbits([clbit])",
+      "api": "qiskit.dagcircuit.DAGCircuit.cregs / DAGCircuit.qregs (assigning to the attributes)",
+      "change": "DAGCircuit became a Rust implementation, and cregs / qregs became read-only getters (plain attributes in dagcircuit.py of 1.1.2; only #[getter] in dag_circuit.rs of 2.3.1). Registers are added with add_qreg / add_creg",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S8",
+      "file": "test/test_zxpass.py",
+      "before_lines": [24, 199, 215],
+      "before": "from qiskit.circuit import QuantumCircuit, QuantumRegister, ClassicalRegister\n...\nqc.z(q[0]).c_if(c, 1)\n...\n    if node.op.condition is not None",
+      "after": "from qiskit.circuit import QuantumCircuit, QuantumRegister, ClassicalRegister, IfElseOp\n...\nwith qc.if_test((c, 1)):  # pylint: disable=not-context-manager\n    qc.z(q[0])\n...\n    if isinstance(node.op, IfElseOp)",
+      "api": "qiskit.circuit.Instruction.c_if / Instruction.condition",
+      "change": "As S2 and S6 (c_if and condition removed)",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S9",
+      "file": "test/test_zxpass.py",
+      "before_lines": [226, 244, 246],
+      "before": "qc.z(q[0]).c_if(c, 1)\n...\ncond_ops = [n for n in result_dag.topological_op_nodes() if n.op.condition is not None]\nassert len(cond_ops) == 1\nassert cond_ops[0].op.name == \"z\"",
+      "after": "with qc.if_test((c, 1)):  # pylint: disable=not-context-manager\n    qc.z(q[0])\n...\ncond_ops = [n for n in result_dag.topological_op_nodes() if isinstance(n.op, IfElseOp)]\nassert len(cond_ops) == 1\nassert cond_ops[0].op.condition == (c, 1)\nassert cond_ops[0].op.blocks[0].data[0].operation.name == \"z\"",
+      "api": "qiskit.circuit.Instruction.c_if / Instruction.condition",
+      "change": "As S8",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S10",
+      "file": "test/test_zxpass.py",
+      "before_lines": [256, 271, 273],
+      "before": "qc.x(q[0]).c_if(c, 1)\n...\ncond_ops = [n for n in result_dag.topological_op_nodes() if n.op.condition is not None]\n...\nassert cond_ops[0].op.name == \"x\"",
+      "after": "with qc.if_test((c, 1)):  # pylint: disable=not-context-manager\n    qc.x(q[0])\n...\ncond_ops = [n for n in result_dag.topological_op_nodes() if isinstance(n.op, IfElseOp)]\n...\nassert cond_ops[0].op.blocks[0].data[0].operation.name == \"x\"",
+      "api": "qiskit.circuit.Instruction.c_if / Instruction.condition",
+      "change": "As S8",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S11",
+      "file": "test/test_zxpass.py",
+      "before_lines": [283, 300, 302],
+      "before": "qc.s(q[0]).c_if(c, 2)\n...\ncond_ops = [n for n in result_dag.topological_op_nodes() if n.op.condition is not None]\n...\nassert cond_ops[0].op.name == \"s\"",
+      "after": "with qc.if_test((c, 2)):  # pylint: disable=not-context-manager\n    qc.s(q[0])\n...\ncond_ops = [n for n in result_dag.topological_op_nodes() if isinstance(n.op, IfElseOp)]\n...\nassert cond_ops[0].op.blocks[0].data[0].operation.name == \"s\"",
+      "api": "qiskit.circuit.Instruction.c_if / Instruction.condition",
+      "change": "As S8",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S12",
+      "file": "test/test_zxpass.py",
+      "before_lines": [311],
+      "before": "qc.h(q[0]).c_if(c, 0)",
+      "after": "with qc.if_test((c, 0)):  # pylint: disable=not-context-manager\n    qc.h(q[0])",
+      "api": "qiskit.circuit.Instruction.c_if",
+      "change": "As S6 (c_if removed)",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S13",
+      "file": "test/test_zxpass.py",
+      "before_lines": [328, 330],
+      "before": "qc.h(q[0]).c_if(c, 0)\n\nassert _run_zxpass(qc)",
+      "after": "with qc.if_test((c, 0)):  # pylint: disable=not-context-manager\n    qc.h(q[0])\n\nzxpass = ZXPass()\npass_manager = PassManager(zxpass)\nresult = pass_manager.run(qc)\n\ndag = qiskit.converters.circuit_to_dag(result)\nops = list(dag.topological_op_nodes())\nassert len(ops) == 1\nassert isinstance(ops[0].op, IfElseOp)",
+      "api": "qiskit.circuit.Instruction.c_if; qiskit.quantum_info.Statevector.from_instruction",
+      "change": "Besides the removal of c_if, IfElseOp has classical bits, which Statevector.from_instruction cannot handle (statevector.py of 2.3.1: \"Cannot apply instruction with classical bits\"). In 1.1.2 a gate with c_if had no classical bits; its condition was ignored and it was applied",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S14",
+      "file": "test/test_zxpass.py",
+      "before_lines": [352, 369],
+      "before": "qc.z(q[1]).c_if(c, 1)\n...\ncond_ops = [node for node in dag.topological_op_nodes() if node.op.condition is not None]",
+      "after": "with qc.if_test((c, 1)):  # pylint: disable=not-context-manager\n    qc.z(q[1])\n...\ncond_ops = [node for node in dag.topological_op_nodes() if isinstance(node.op, IfElseOp)]",
+      "api": "qiskit.circuit.Instruction.c_if / Instruction.condition",
+      "change": "As S8",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "requirements.txt",
+      "before": "qiskit~=1.1.0",
+      "after": "qiskit>=2.3"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "benchmarking/benchmarks_output.txt, benchmarking/Depth_compression_ratio.png",
+      "summary": "The output and figures of the benchmark run again in the new version. The numbers changed because Qiskit's transpile results changed a little across versions; not a migration of the code."
+    },
+    {
+      "file": "zxpass/zxpass.py (docstring and comments, the pylint directive of _recover_dag)",
+      "summary": "The docstring of _try_convert_conditional, the comments on lines 248-249, and # pylint: disable=too-many-locals,too-many-branches on _recover_dag. Documentation and static-check directives, with no effect on running."
+    },
+    {
+      "file": "test/test_zxpass.py (the comment on line 211)",
+      "summary": "Only rewords a comment to fit IfElseOp."
+    }
+  ]
+}

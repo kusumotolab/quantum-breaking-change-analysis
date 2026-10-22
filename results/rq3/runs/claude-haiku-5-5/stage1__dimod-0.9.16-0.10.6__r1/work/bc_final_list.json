@@ -1,0 +1,266 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "BC_description": "BinaryQuadraticModel.to_serializable() and BinaryQuadraticModel.from_serializable() are gone at 0.10.6. Both exist at 0.9.16 (dimod/binary_quadratic_model.py:237 and :347) and neither is defined on the 0.10.6 class (dimod/binary/binary_quadratic_model.py). The GitHub 0.10.12 release notes say they were 'removed in dimod 0.10.0' and reintroduced in 0.10.12. Inside 0.10.6, dimod/serialization/json.py:84 still calls BinaryQuadraticModel.from_serializable() for objects typed 'BinaryQuadraticModel', so decoding such JSON would hit a missing attribute; this was observed in source only, not executed.",
+      "Reference": [
+        "library 0.9.16:dimod/binary_quadratic_model.py:237 (to_serializable), :347 (from_serializable)",
+        "library 0.10.6:dimod/binary/binary_quadratic_model.py (class BinaryQuadraticModel, no such methods); 0.10.6:dimod/serialization/json.py:84",
+        "GitHub release 0.10.12 (https://github.com/dwavesystems/dimod/releases/tag/0.10.12): 'Reintroduce BinaryQuadraticModel.to_serializable() ... removed in dimod 0.10.0'"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "dimod.BinaryQuadraticModel", "member": "to_serializable", "uncertain": true},
+          {"fqn": "dimod.BinaryQuadraticModel", "member": "from_serializable", "uncertain": true},
+          {"fqn": "dimod.BQM", "member": "to_serializable", "uncertain": true},
+          {"fqn": "dimod.BQM", "member": "from_serializable", "uncertain": true},
+          {"fqn": "dimod.binary.binary_quadratic_model.BinaryQuadraticModel", "member": "to_serializable", "uncertain": true},
+          {"fqn": "dimod.binary.binary_quadratic_model.BinaryQuadraticModel", "member": "from_serializable", "uncertain": true},
+          {"fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel", "member": "to_serializable", "uncertain": true},
+          {"fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel", "member": "from_serializable", "uncertain": true}
+        ]
+      },
+      "Adaptation_method": "No upstream migration is documented for 0.10.6. The nearest 0.10.6 API is BinaryQuadraticModel.to_file() / from_file() (dimod/binary/binary_quadratic_model.py:1546, :994), but it writes a binary format rather than the dict that to_serializable() returned, so it is not a drop-in replacement and is not confirmed as one.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No official migration at 0.10.6. The client must decide what its serialized format should become (to_file/from_file binary format, or its own JSON). Upstream restored the JSON methods in 0.10.12, which is outside this range."
+    },
+    {
+      "Id": 1,
+      "BC_description": "BinaryQuadraticModel.iter_linear() is gone at 0.10.6. At 0.9.16 it is inherited from AdjDictBQM (dimod/bqm/adjdictbqm.py:471), which yields (variable, linear bias) pairs. The 0.10.6 BinaryQuadraticModel no longer inherits AdjDictBQM (see BC 2), and it does not define iter_linear. The GitHub 0.10.11 release notes list 'Add BinaryQuadraticModel.iter_linear() method', which confirms it was absent in between.",
+      "Reference": [
+        "library 0.9.16:dimod/bqm/adjdictbqm.py:471-476",
+        "library 0.10.6:dimod/binary/binary_quadratic_model.py (no iter_linear); 0.10.6:dimod/views/quadratic.py:283 (linear property)",
+        "GitHub release 0.10.11 (https://github.com/dwavesystems/dimod/releases/tag/0.10.11): 'Add BinaryQuadraticModel.iter_linear() method.'"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "dimod.BinaryQuadraticModel", "member": "iter_linear", "uncertain": true},
+          {"fqn": "dimod.BQM", "member": "iter_linear", "uncertain": true},
+          {"fqn": "dimod.binary.binary_quadratic_model.BinaryQuadraticModel", "member": "iter_linear", "uncertain": true},
+          {"fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel", "member": "iter_linear", "uncertain": true}
+        ]
+      },
+      "Adaptation_method": "Before: `for v, bias in bqm.iter_linear():`\nAfter: `for v, bias in bqm.linear.items():`\nEvidence: the 0.9.16 method yields (variable, linear bias) pairs; the 0.10.6 `linear` view (dimod/views/quadratic.py:283) is iterated with `.linear.items()` in tests/test_bqm.py:271, :277 and :1537.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 2,
+      "BC_description": "BinaryQuadraticModel no longer inherits its old bases. At 0.9.16 it is `class BinaryQuadraticModel(AdjDictBQM, Sized, Iterable, Container)` (dimod/binary_quadratic_model.py:58). At 0.10.6 it is `class BinaryQuadraticModel(QuadraticViewsMixin)` (dimod/binary/binary_quadratic_model.py:65). Client code that does isinstance(bqm, AdjDictBQM) gets False, and a client subclass loses the AdjDictBQM methods it inherited (iter_linear is one; see BC 1). The same class is exposed as dimod.BinaryQuadraticModel, dimod.BQM and through the compatibility module dimod.binary_quadratic_model.",
+      "Reference": [
+        "library 0.9.16:dimod/binary_quadratic_model.py:58",
+        "library 0.10.6:dimod/binary/binary_quadratic_model.py:65; 0.10.6:dimod/binary_quadratic_model.py (re-export shim)",
+        "library 0.10.0.dev4 / 0.10.0.dev5 changelogs (commit bodies 1bfa24a1, 43c5c57e): 'Reimplement BinaryQuadraticModel to use new C++ code'",
+        "scripts: work/scratch/bqm_effective.py output: old bases AdjDictBQM, Sized, Iterable, Container; new bases QuadraticViewsMixin"
+      ],
+      "bc_type": "base_class_removal",
+      "Changed_object": {
+        "type": "subclass",
+        "targets": [
+          {"fqn": "dimod.BinaryQuadraticModel", "member": null},
+          {"fqn": "dimod.BQM", "member": null},
+          {"fqn": "dimod.binary.binary_quadratic_model.BinaryQuadraticModel", "member": null},
+          {"fqn": "dimod.binary_quadratic_model.BinaryQuadraticModel", "member": null}
+        ]
+      },
+      "Adaptation_method": "No upstream migration is documented for code that relies on the AdjDictBQM base. The 0.10.0.dev8 deprecation note maps the AdjDictBQM class to BinaryQuadraticModel(dtype=object), which covers constructing AdjDictBQM objects, not isinstance checks or subclasses of BinaryQuadraticModel.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No upstream guidance for isinstance(x, AdjDictBQM) checks or for subclasses of BinaryQuadraticModel that used inherited AdjDictBQM behaviour. The fix depends on what the client does with the base."
+    },
+    {
+      "Id": 3,
+      "BC_description": "AdjArrayBQM and AdjMapBQM are dropped. Both are exported at 0.9.16 (dimod/bqm/__init__.py imports them, and dimod/__init__.py star-imports dimod.bqm, so dimod.AdjArrayBQM and dimod.AdjMapBQM resolve). At 0.10.6 dimod/bqm/__init__.py no longer imports them, and the dimod/bqm/adjarraybqm.* and adjmapbqm.* files are gone. The release that introduced this is 0.10.0.dev1 (changelog 'Drop AdjMapBQM and AdjArrayBQM #788', commit 89758ac5).",
+      "Reference": [
+        "library 0.9.16:dimod/bqm/__init__.py (imports AdjArrayBQM, AdjMapBQM); 0.10.6:dimod/bqm/__init__.py (no longer imports them)",
+        "library commits 8461baa7 'Remove AdjArrayBQM', ffb31b8a 'Remove AdjMapBQM'",
+        "library commit 89758ac5 'Update version 0.10.0.dev0 -> 0.10.0.dev1' body: 'Drop AdjMapBQM and AdjArrayBQM #788'"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "dimod.AdjArrayBQM", "member": null},
+          {"fqn": "dimod.AdjMapBQM", "member": null},
+          {"fqn": "dimod.bqm.AdjArrayBQM", "member": null},
+          {"fqn": "dimod.bqm.AdjMapBQM", "member": null},
+          {"fqn": "dimod.bqm.adjarraybqm", "member": null},
+          {"fqn": "dimod.bqm.adjmapbqm", "member": null}
+        ]
+      },
+      "Adaptation_method": "No replacement is documented for AdjArrayBQM or AdjMapBQM. The 0.10.0.dev8 deprecation note covers AdjVectorBQM and AdjDictBQM only (-> BinaryQuadraticModel with dtype=np.float64 / dtype=object). It does not cover these two.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Sources give no replacement for AdjArrayBQM or AdjMapBQM. The client's own use of them decides the fix."
+    },
+    {
+      "Id": 4,
+      "BC_description": "dimod.utilities.LockableDict is removed. It is defined at 0.9.16 (dimod/utilities.py:442), used by SampleSet.info, and absent at 0.10.6. SampleSet now stores info as a plain dict (dimod/sampleset.py:514). The upgrade note says 'Remove dimod.utils.LockableDict'; the module path in the note is wrong, and the source shows dimod.utilities. Introduced in 0.10.0.dev8.",
+      "Reference": [
+        "library 0.9.16:dimod/utilities.py:442 (class LockableDict)",
+        "library 0.10.6:dimod/sampleset.py:514 (self._info = dict(info))",
+        "library releasenotes/notes/deprecate-writeable-848e70cddeb43d67.yaml (upgrade: 'Remove dimod.utils.LockableDict and dimod.decorators.lockable_method')",
+        "GitHub release 0.10.0.dev8; library commits 9fd86aad 'Remove SampleSet.is_writeable functionality', 36e570a5 (merge)"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "dimod.utilities.LockableDict", "member": null}
+        ]
+      },
+      "Adaptation_method": "No replacement class is documented. SampleSet.info is a plain dict in 0.10.6.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No documented replacement for LockableDict. Uses that depend on its lock behaviour (is_writeable on info) need a per-site decision."
+    },
+    {
+      "Id": 5,
+      "BC_description": "dimod.decorators.lockable_method is removed. It is defined at 0.9.16 (dimod/decorators.py:423) and listed in that module's __all__. It is absent at 0.10.6. Introduced in 0.10.0.dev8, per the upgrade note in releasenotes/notes/deprecate-writeable-848e70cddeb43d67.yaml.",
+      "Reference": [
+        "library 0.9.16:dimod/decorators.py:423 (def lockable_method), :34 (__all__)",
+        "library releasenotes/notes/deprecate-writeable-848e70cddeb43d67.yaml",
+        "library commit 9fd86aad 'Remove SampleSet.is_writeable functionality'"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "dimod.decorators.lockable_method", "member": null}
+        ]
+      },
+      "Adaptation_method": "No replacement is documented.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No documented replacement. Clients that applied the decorator to their own classes must decide whether to drop it or re-implement the locking."
+    },
+    {
+      "Id": 6,
+      "BC_description": "SampleSet.is_writeable can no longer be set to False. At 0.9.16 the setter stores the flag (dimod/sampleset.py:897-904). At 0.10.6 the getter always returns True with a deprecation warning (dimod/sampleset.py:891-892), and the setter raises ValueError when given False (dimod/sampleset.py:897-899). Setting it to True is still accepted. Introduced in 0.10.0.dev8.",
+      "Reference": [
+        "library 0.9.16:dimod/sampleset.py:894-904",
+        "library 0.10.6:dimod/sampleset.py:891-899",
+        "library releasenotes/notes/deprecate-writeable-848e70cddeb43d67.yaml: 'SampleSet.is_writeable can no longer be set to False' and 'is deprecated and now always returns True'"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "write",
+        "targets": [
+          {"fqn": "dimod.sampleset.SampleSet", "member": "is_writeable", "uncertain": true},
+          {"fqn": "dimod.SampleSet", "member": "is_writeable", "uncertain": true}
+        ]
+      },
+      "Adaptation_method": "Before: `samples.is_writeable = False`\nAfter: delete the assignment. The flag is always True in 0.10.6 and cannot be set to False; code that needs a read-only SampleSet must enforce that itself.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 7,
+      "BC_description": "Variables.is_writeable (getter and setter) is removed. It is defined at 0.9.16 with a deprecation warning (dimod/variables.py:186-193) and is absent from the 0.10.6 Variables class (dimod/variables.py:73). The removal comes from commit 429609f5 'Remove deprecated features from Variables'.",
+      "Reference": [
+        "library 0.9.16:dimod/variables.py:186-193 (is_writeable getter/setter, DeprecationWarning)",
+        "library 0.10.6:dimod/variables.py:73 (class Variables(cyVariables, abc.Set, abc.Sequence)); no is_writeable",
+        "library commit 429609f5 'Remove deprecated features from Variables'"
+      ],
+      "bc_type": "field_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "dimod.variables.Variables", "member": "is_writeable", "uncertain": true}
+        ]
+      },
+      "Adaptation_method": "No replacement is documented.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No documented replacement. The 0.9.16 deprecation warning gives no alternative. A client that read or set Variables.is_writeable needs a per-site decision."
+    },
+    {
+      "Id": 8,
+      "BC_description": "Variables.relabel() is removed. It is defined at 0.9.16 (dimod/variables.py:277) with a DeprecationWarning that points to the private Variables._relabel(). At 0.10.6 only _relabel exists (dimod/cyvariables.pyx:149). The removal comes from commit 429609f5 'Remove deprecated features from Variables'. Variables.count() is not counted as removed: it is inherited from abc.Sequence at 0.10.6.",
+      "Reference": [
+        "library 0.9.16:dimod/variables.py:277-282 (relabel, DeprecationWarning 'use ._relabel() instead')",
+        "library 0.10.6:dimod/cyvariables.pyx:149 (_relabel only); 0.10.6:dimod/variables.py:73 (class bases)",
+        "library commit 429609f5 'Remove deprecated features from Variables'"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "dimod.variables.Variables", "member": "relabel", "uncertain": true}
+        ]
+      },
+      "Adaptation_method": "No public replacement. The only documented alternative at 0.9.16 was the private Variables._relabel(), which should not be used from client code.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Only private replacement exists. A client that relabels variables needs a decision on how to restructure, since dimod no longer offers a public relabel on Variables."
+    },
+    {
+      "Id": 9,
+      "BC_description": "The dimod.meta module is removed. At 0.9.16 it defines SamplerABCMeta (dimod/meta.py:22) and samplemixinmethod (dimod/meta.py:48). At 0.10.6 both are defined in dimod.core.sampler (dimod/core/sampler.py:118 and :144), and dimod/meta.py no longer exists. Introduced in 0.10.5.",
+      "Reference": [
+        "library 0.9.16:dimod/meta.py:22, :48; 0.9.16:dimod/core/sampler.py:113 (from dimod.meta import ...)",
+        "library 0.10.6:dimod/core/sampler.py:118, :144 (new home)",
+        "library releasenotes/notes/remove-dimod-meta-610179e374ab9058.yaml (upgrade: 'Remove dimod.meta namespace ... migrated to the dimod.core.sampler namespace')",
+        "GitHub release 0.10.5; library commit 8b396a85 'Remove the dimod.meta submodule'"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {"fqn": "dimod.meta", "member": null},
+          {"fqn": "dimod.meta.SamplerABCMeta", "member": null},
+          {"fqn": "dimod.meta.samplemixinmethod", "member": null}
+        ]
+      },
+      "Adaptation_method": "Before: `from dimod.meta import SamplerABCMeta, samplemixinmethod`\nAfter: `from dimod.core.sampler import SamplerABCMeta, samplemixinmethod`\nEvidence: both names are defined in dimod/core/sampler.py at 0.10.6, and the release note names that namespace as the new home.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 10,
+      "BC_description": "dwave-preprocessing is required at a new version range. At 0.9.16 setup.py install_requires has 'dwave-preprocessing>=0.2.0,<0.3.0' (setup.py:27). At 0.10.6 install_requires has 'dwave-preprocessing>=0.3,<0.4' (setup.py:74). A client that pins dwave-preprocessing 0.2.x cannot install dimod 0.10.6 alongside it. The dependency is also a hard requirement at 0.10.6 (0.10.5 release note: 'Promote dwave-preprocessing to a full dependency').",
+      "Reference": [
+        "library 0.9.16:setup.py:26-28 (install_requires); requirements.txt (dwave-preprocessing==0.2.0)",
+        "library 0.10.6:setup.py:71-75 (install_requires); requirements.txt (dwave-preprocessing==0.3.0)",
+        "library commits 97240918 'Make dwave-preprocessing a full dependency', 096e6d20 'Pin dwave-preprocessing version in requirements.txt'",
+        "library releasenotes/notes/preprocessing-full-dependency-2a62f62e36d5ace6.yaml"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Not locatable. The client's dwave-preprocessing pin must be checked against '>=0.3,<0.4' in the Stage-2 dependency policy and the install commands."
+    },
+    {
+      "Id": 11,
+      "BC_description": "The numpy requirement at 0.10.6 excludes 1.21.0 and 1.21.1 (setup.py install_requires: 'numpy>=1.17.3,<2.0.0,!=1.21.0,!=1.21.1'). The 0.9.16 range was 'numpy>=1.17.3,<2.0.0' (setup.py:26). The exclusion comes from commit 0961f4ef 'Remove support for numpy 1.21.0 and 1.21.1 due to typing bug'.",
+      "Reference": [
+        "library 0.9.16:setup.py:26",
+        "library 0.10.6:setup.py:73 (install_requires comment cites issue #901)",
+        "library commit 0961f4ef 'Remove support for numpy 1.21.0 and 1.21.1 due to typing bug'"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Not locatable. Clients pinned to numpy 1.21.0 or 1.21.1 cannot install dimod 0.10.6; the environment must use another numpy release in range."
+    },
+    {
+      "Id": 12,
+      "BC_description": "The minimum supported Python rises from 3.5 to 3.6. At 0.9.16 setup.py sets python_requires = '>=3.5' (setup.py:63). At 0.10.6 setup.cfg sets python_requires = >=3.6 (setup.cfg:42).",
+      "Reference": [
+        "library 0.9.16:setup.py:63",
+        "library 0.10.6:setup.cfg:42"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Not locatable. Clients that still run on Python 3.5 cannot install dimod 0.10.6; the Stage-2 environment must use Python 3.6 or later."
+    }
+  ]
+}

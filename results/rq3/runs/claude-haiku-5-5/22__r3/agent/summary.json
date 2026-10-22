@@ -1,0 +1,118 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 99
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "d34376ad-e49b-44b9-a632-55a4c6ef2150",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "irst: validation exposed a breaking change that Stage 1 did not record. I fixed it, but it is not in `bc_final_list.json`, so it has no ledger entry (see below).\n\n## Dispositions (`stage2/repair_report.json`)\n\n| BC | Change | Disposition | Notes |\n|---|---|---|---|\n| 0, 1, 2, 3, 4, 5, 6, 8, 9, 11–18 | various removed names and signatures | `not_found` | Locator complete with 0 hits, and a text sweep found no uses |\n| 7 | `Variables.index[v]` | `repaired` | `hybrid/utils.py:601`. The locator missed it because the receiver is untraced. The baseline `TypeError` confirmed it |\n| 10 | `BinaryQuadraticModel` extra kwargs | `unaffected` | 61 hits, all positional. I read each full call span |\n| 19 | `dimod.fix_variables` | `repaired` | `hybrid/decomposers.py:465` now calls `dwave.preprocessing.roof_duality(bqm, strict=...)`. The 469 hit is the BQM method, unaffected |\n| 20 | `dwave-preprocessing` pin | `environment_checked` | Declared in both manifests |\n| 21 | Python 3.5 | `environment_checked` | Sandbox runs 3.8.20; `python_requires` is `>=3.6` |\n| 22 | numpy 1.21.0/1.21.1 | `environment_checked` | Installed numpy is 1.21.2 |\n\n## Unlisted breaking change\n`BinaryQuadraticModel.remove_offset()` is gone in dimod 0.10.6, and it caused 23 of the baseline failures. I replaced the two calls (`hybrid/utils.py` lines 95 and 156) with `subbqm.offset = 0`. The 0.10.6 core method's body is `self.offset -= self.offset`, which zeroes the offset. I did not add it to the BC list, because Stage 2 must not re-mine. **Re-run Stage 1 to add it so it gets its own disposition.** Those two lines are noted under BC 7's entry in the ledger.\n\n## Dependency declarations (policy `update`)\n- `requirements.txt`: `dimod==0.9.16` → `dimod==0.10.6`; added `dwave-preprocessing==0.3.0`.\n- `setup.py`: `dimod>=0.8.11,<0.10` → `dimod>=0.8.11,<0.11`; added `dwave-preprocessing>=0.3,<0.4`.\n- No lockfile in the client. `extra_install_commands` is empty, since `dwave-preprocessing==0.3.0` was already in `/locks/new.txt`.\n- I did not change `.circleci/config.yml`, which has a dimod version matrix. It is CI config, not a manifest.\n\n## Git diff\n```diff\n--- a/hybrid/decomposers.py\n+++ b/hybrid/decomposers.py\n@@ -21,6 +21,7 @@\n import dimod\n from dimod.traversal import connected_components\n+from dwave.preprocessing import roof_duality\n import networkx as nx\n@@ -462,7 +463,7 @@\n-        fixed_vars = dimod.fix_variables(bqm, sampling_mode=self.sampling_mode)\n+        _, fixed_vars = roof_duality(bqm, strict=self.sampling_mode)\n--- a/hybrid/utils.py\n+++ b/hybrid/utils.py\n@@ -92,7 +92,7 @@\n     if not keep_offset:\n-        subbqm.remove_offset()\n+        subbqm.offset = 0\n@@ -153,7 +153,7 @@\n     # no point in having offset since we're fixing only variables on boundary\n-    subbqm.remove_offset()\n+    subbqm.offset = 0\n@@ -598,7 +598,7 @@\n-        mask = [variables.index[v] for v in ss.variables]\n+        mask = [variables.index(v) for v in ss.variables]\n--- a/requirements.txt\n+++ b/requirements.txt\n-dimod==0.9.16\n+dimod==0.10.6\n@@ -7,5 +7,6 @@\n dwave-networkx==0.8.9\n+dwave-preprocessing==0.3.0\n click\n--- a/setup.py\n+++ b/setup.py\n-                    'dimod>=0.8.11,<0.10', 'minorminer>=0.1.7', 'dwave-networkx>=0.6.6',\n+                    'dimod>=0.8.11,<0.11', 'dwave-preprocessing>=0.3,<0.4',\n+                    'minorminer>=0.1.7', 'dwave-networkx>=0.6.6',\n```\n`git status` also shows an untracked `dwave_hybrid.egg-info/`. The declared `uv pip install -e /w` created it, so I left it in place.\n\n## Validation\n- Install commands ran in the sandbox (seq 11–13). `version --dist dimod` reports `0.10.6`.\n- `cd /w && python -m pytest -q -p no:cacheprovider`: exit 0, **259 passed**, 151 warnings (exec_seq 16). The warnings are existing `to_networkx_graph()` deprecations, outside the BC list, and I did not change them.\n- The sandbox is stopped. The client changes are uncommitted in the working tree.\n\nReading steps I did not finish: none of the three validation or ledger checks was skipped.",
+  "cost": {
+    "total_cost_usd": 0.06936642,
+    "input_tokens": 66,
+    "output_tokens": 38804,
+    "cache_read_input_tokens": 1947316,
+    "cache_creation_input_tokens": 102052
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1906,
+      "outputTokens": 38831,
+      "cacheReadInputTokens": 1947316,
+      "cacheCreationInputTokens": 102052,
+      "webSearchRequests": 0,
+      "costUSD": 0.06936642,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 20816,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 238.437,
+  "api_duration_s": 196.542,
+  "turns": 42,
+  "tool_calls": {
+    "Read": 6,
+    "Bash": 27,
+    "Edit": 8
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 9,
+    "preflight": 1,
+    "py_locate": 1,
+    "ast_context": 3,
+    "repair_report": 3
+  },
+  "bash_commands": 27,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 254
+  },
+  "launch": {
+    "started": "2026-10-16T13:24:10",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T13:28:10",
+    "wall_s": 239.5,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 23 BC dispositions, validation=passed, dimod==0.10.6 in the sandbox\n"
+  },
+  "diff_stat": " hybrid/decomposers.py | 3 ++-\n hybrid/utils.py       | 6 +++---\n requirements.txt      | 3 ++-\n setup.py              | 3 ++-\n 4 files changed, 9 insertions(+), 6 deletions(-)\n"
+}

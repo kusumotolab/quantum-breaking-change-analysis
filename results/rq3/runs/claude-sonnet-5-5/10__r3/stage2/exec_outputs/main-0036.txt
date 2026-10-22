@@ -1,0 +1,167 @@
+        return self.durations.get(node.name, indices)
+
+    def run(self, dag: DAGCircuit):
+        """Run the padding pass on ``dag``.
+
+        Args:
+            dag: DAG to be checked.
+
+        Returns:
+            DAGCircuit: DAG with idle time filled with instructions.
+
+        Raises:
+            TranspilerError: When a particular node is not scheduled, likely some transform pass
+                is inserted before this node is called.
+        """
+        self._pre_runhook(dag)
+
+        node_start_time = self.property_set["node_start_time"].copy()
+
+        new_dag = DAGCircuit()
+        for qreg in dag.qregs.values():
+            new_dag.add_qreg(qreg)
+        for creg in dag.cregs.values():
+            new_dag.add_creg(creg)
+
+        # Update start time dictionary for the new_dag.
+        # This information may be used for further scheduling tasks,
+        # but this is immediately invalidated because node id is updated in the new_dag.
+        self.property_set["node_start_time"].clear()
+
+        new_dag.name = dag.name
+        new_dag.metadata = dag.metadata
+        new_dag._unit = self.property_set["time_unit"]
+        new_dag.global_phase = dag.global_phase
+
+        idle_after = dict.fromkeys(dag.qubits, 0)
+
+        # Compute fresh circuit duration from the node start time dictionary and op duration.
+        # Note that pre-scheduled duration may change within the alignment passes, i.e.
+        # if some instruction time t0 violating the hardware alignment constraint,
+        # the alignment pass may delay t0 and accordingly the circuit duration changes.
+        circuit_duration = 0
+        for node in dag.topological_op_nodes():
+            if node in node_start_time:
+                t0 = node_start_time[node]
+                dur = self.get_duration(node, dag)
+                t1 = t0 + dur
+                circuit_duration = max(circuit_duration, t1)
+
+                if isinstance(node.op, Delay):
+                    # The padding class considers a delay instruction as idle time
+                    # rather than instruction. Delay node is removed so that
+                    # we can extract non-delay predecessors.
+                    dag.remove_op_node(node)
+                    continue
+
+                for bit in node.qargs:
+                    # Fill idle time with some sequence
+                    if t0 - idle_after[bit] > 0 and self.__delay_supported(dag.find_bit(bit).index):
+                        # Find previous node on the wire, i.e. always the latest node on the wire
+                        prev_node = next(new_dag.predecessors(new_dag.output_map[bit]))
+
+    This class is called recursively by the transpiler pass, which is why it is separated.
+    See :class:`~qiskit.transpiler.passes.SolovayKitaev` for more information.
+    """
+
+    def __init__(
+        self,
+        basic_approximations: str | dict[str, np.ndarray] | list[GateSequence] | None = None,
+        *,
+        basis_gates: list[str | Gate] | None = None,
+        depth: int = 12,
+        check_input: bool = False,
+    ) -> None:
+        """
+
+        .. note::
+
+            If ``basic_approximations`` is passed as ``.npy`` file, pickle is used internally
+            to load the data. This is a potential security vulnerability and only trusted files
+            should be loaded.
+
+        Args:
+            basic_approximations: A specification of the basic SO(3) approximations in terms
+                of discrete gates. At each iteration of this algorithm, the remaining error is
+                approximated with the closest sequence of gates in this set.
+                If a ``str``, this specifies a filename from which to load the
+                approximation. If a ``dict``, then this contains
+                ``{gates: effective_SO3_matrix}`` pairs,
+                e.g. ``{"h t": np.array([[0, 0.7071, -0.7071], [0, -0.7071, -0.7071], [-1, 0, 0]]}``.
+                If a list, this contains the same information as the dict, but already converted to
+                :class:`.GateSequence` objects, which contain the SO(3) matrix and gates.
+
+                Either this parameter, or ``basis_gates`` and ``depth`` can be specified.
+            basis_gates: A list of discrete (i.e., non-parameterized) standard gates.
+                Defaults to ``["h", "t", "tdg"]``.
+            depth: The number of basis gate combinations to consider in the basis set. This
+                determines how fast (and if) the algorithm converges and should be chosen
+                sufficiently high.
+            check_input: If ``True``, perform intermediate steps checking whether the matrices
+                are of expected form.
+        """
+        if basic_approximations is None:
+            if basis_gates is not None:
+                basis_gates = normalize_gates(basis_gates)
+            self._sk = RustSolovayKitaevSynthesis(basis_gates, depth, None, check_input)
+
+        elif basis_gates is not None:
+            raise ValueError(
+                "Either basic_approximations or basis_gates + depth can be specified, not both."
+            )
+
+        # Fast Rust path to load the file
+        elif isinstance(basic_approximations, str) and basic_approximations[~3:] != ".npy":
+            self._sk = RustSolovayKitaevSynthesis.from_basic_approximations(
+                basic_approximations, True
+            )
+        else:
+            sequences = self.load_basic_approximations(basic_approximations)
+            self._sk = RustSolovayKitaevSynthesis.from_sequences(sequences, True)
+
+        self._depth = depth
+        self._check_input = check_input
+        self._basis_gates = basis_gates
+
+    @property
+    def depth(self) -> int:
+21:   SolovayKitaevSynthesis
+31:from qiskit.synthesis.discrete_basis.solovay_kitaev import SolovayKitaevDecomposition
+38:class SolovayKitaev(TransformationPass):
+79:            from qiskit.transpiler.passes.synthesis import SolovayKitaev
+88:            skd = SolovayKitaev(recursion_degree=2)
+116:            from qiskit.transpiler.passes import SolovayKitaev
+120:            skd = SolovayKitaev(recursion_degree=2, basis_gates=basis)
+123:        :class:`.SolovayKitaevDecomposition` and its
+124:        :meth:`~.SolovayKitaevDecomposition.save_basic_approximations` method can be used.
+128:            from qiskit.transpiler.passes import SolovayKitaev
+129:            from qiskit.synthesis import SolovayKitaevDecomposition
+133:            decomp = SolovayKitaevDecomposition(basis_gates=basis, depth=5)
+137:            decomp.save_basic_approximations(fname)
+140:            skd = SolovayKitaev(recursion_degree=2, basic_approximations=fname)
+157:        basic_approximations: str | dict[str, np.ndarray] | None = None,
+159:        basis_gates: list[str | Gate] | None = None,
+167:            basic_approximations: The basic approximations for the finding the best discrete
+172:                Note that if ``basic_approximations`` is passed, ``basis_gates`` and
+174:            basis_gates: The basis gates used to build the net of basic approximations.
+176:                ``basic_approximations`` is provided.
+178:                set if ``basic_approximations`` is provided.
+182:        self._sk = SolovayKitaevDecomposition(
+183:            basic_approximations, basis_gates=basis_gates, depth=depth
+188:        """Run the ``SolovayKitaev`` pass on `dag`.
+223:class SolovayKitaevSynthesis(UnitarySynthesisPlugin):
+235:    basic_approximations (str | dict):
+239:        the specified ``basis_gates`` and ``depth`` is generated.
+241:    basis_gates (list):
+243:        it defaults to ``["h", "t", "tdg"]``. If ``basic_approximations`` is not None,
+250:        If ``basic_approximations`` is not None, ``depth`` is required to correspond to the
+266:    _basis_gates = None
+306:    def supports_basis_gates(self):
+317:        """Run the SolovayKitaevSynthesis synthesis plugin on the given unitary."""
+320:        basis_gates = options.get("basis_gates", None)
+322:        basic_approximations = config.get("basic_approximations", None)
+327:        if (SolovayKitaevSynthesis._sk is None) or (
+328:            (basis_gates != SolovayKitaevSynthesis._basis_gates)
+329:            or (depth != SolovayKitaevSynthesis._depth)
+331:            SolovayKitaevSynthesis._basis_gates = basis_gates
+332:            SolovayKitaevSynthesis._depth = depth

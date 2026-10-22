@@ -1,0 +1,56 @@
+diff --git a/requirements.txt b/requirements.txt
+index 074e3fa..1a7db84 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -5,7 +5,7 @@ seaborn >= 0.12.2
+ numpy >= 1.23.5
+ scipy >= 1.10.1
+ cvxpy >= 1.3.2
+-qiskit ~= 0.44
++qiskit ~= 1.0
+ qiskit-aer ~= 0.12
+ qiskit_ibm_runtime ~= 0.12
+ qiskit-experiments ~= 0.5
+diff --git a/utility/backends.py b/utility/backends.py
+index 64ce6ad..a90f2a5 100644
+--- a/utility/backends.py
++++ b/utility/backends.py
+@@ -30,10 +30,11 @@ from typing import Dict, Tuple
+ from qiskit_ibm_runtime import QiskitRuntimeService, Session, Sampler, Options
+ from qiskit_aer.primitives import Sampler as AerSampler
+ from qiskit_aer.noise import NoiseModel
+-from qiskit.providers.fake_provider import (FakeBackendV2, FakeSherbrooke, FakeGuadalupeV2)
++from qiskit.providers import BackendV2
++from qiskit_ibm_runtime.fake_provider import FakeSherbrooke, FakeGuadalupeV2
+ 
+ # -------- CONSTANTS --------
+-FAKE_PROVIDERS: Dict[str, FakeBackendV2] = {
++FAKE_PROVIDERS: Dict[str, BackendV2] = {
+     'guadalupe': FakeGuadalupeV2(),
+     'brisbane': FakeSherbrooke(),
+     'kyoto': FakeSherbrooke(),
+diff --git a/utility/tomography.py b/utility/tomography.py
+index ae30e41..cbe1638 100644
+--- a/utility/tomography.py
++++ b/utility/tomography.py
+@@ -60,15 +60,16 @@ class TomographyReal:
+             np.ndarray: The tomography result states.
+         """
+ 
+-        measurements = [result for result_group in result_groups
+-                        for result in result_group.decompose()]
+-        quasi_dist = [m.quasi_dists[0] for m in measurements]
++        quasi_dist = [dist for result_group in result_groups
++                      for dist in result_group.quasi_dists]
++        metadata = [meta for result_group in result_groups
++                    for meta in result_group.metadata]
+         max_key = max(max(dist.keys()) for dist in quasi_dist)
+         _ = [dist.setdefault(i, 0) for dist in quasi_dist for i in range(max_key + 1)]
+         freq = np.array([dist[key] for dist in quasi_dist for key in range(max_key + 1)])
+         freq = np.reshape(freq, (len(quasi_dist), max_key+1))
+ 
+-        shot_data = np.array([meta['shots'] for meta in measurements[0].metadata]*len(observables))
++        shot_data = np.array([metadata[0]['shots']]*len(observables))
+         measurement_data = np.array([[{'Z': 0, 'X': 1, 'Y': 2}[char] for char in sublist]
+                                      for sublist in observables])
+         preparation_data = np.full((len(shot_data), 0), None)

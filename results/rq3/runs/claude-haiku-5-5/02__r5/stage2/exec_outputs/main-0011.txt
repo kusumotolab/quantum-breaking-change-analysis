@@ -1,0 +1,47 @@
+/venv/lib/python3.12/site-packages/qiskit/primitives/backend_sampler_v2.py
+144:    def run(
+164:    def _run(self, pubs: list[SamplerPub]) -> PrimitiveResult[SamplerPubResult]:
+179:    def _run_pubs(self, pubs: list[SamplerPub], shots: int) -> list[SamplerPubResult]:
+---
+29:from qiskit.transpiler import PassManager, PassManagerConfig
+30:from qiskit.transpiler.passes import Optimize1qGatesDecomposition
+497:            # those of the transpiled_circuit
+---
+26:from ..custom_types import Transpiler
+57:        transpiler: Transpiler | None = None,
+58:        transpiler_options: dict[str, Any] | None = None,
+66:            transpiler: An optional object with a `run` method allowing to transpile the circuits
+67:                that are produced within this algorithm. If set to `None`, these won't be transpiled.
+68:            transpiler_options: A dictionary of options to be passed to the transpiler's `run`
+79:        self._transpiler = transpiler
+80:        self._transpiler_options = transpiler_options if transpiler_options is not None else {}
+176:            # happen if the circuit gets transpiled, hence we're adding a safeguard-barrier
+180:        if self._transpiler is not None:
+181:            circuit = self._transpiler.run(circuit, **self._transpiler_options)
+---
+100:    def _cos_estimate(self, estimation_problem, k, shots):
+101-
+102-        if self._sampler is None:
+103-            warnings.warn(
+104-                "No sampler provided, defaulting to StatevectorSampler from qiskit.primitives"
+105-            )
+106-            self._sampler = StatevectorSampler()
+107-
+108-        circuit = self.construct_circuit(estimation_problem, k, measurement=True)
+109-
+110-        try:
+111-            pub = (circuit, None, shots)
+112-            job = self._sampler.run([pub])
+113-            result = job.result()[0]
+114-        except Exception as exc:
+115-            raise AlgorithmError("The job was not completed successfully. ") from exc
+116-
+117-        circuit_results = getattr(result.data, next(iter(result.data.keys())))
+118-        shots = result.metadata["shots"]
+119-
+120-        self._num_oracle_calls += (2 * k + 1) * shots
+121-
+122-        # sum over all probabilities where the objective qubits are 1
+123-        prob = 0
+124-        for bit, value in circuit_results.get_counts().items():
+125-            # check if it is a good state

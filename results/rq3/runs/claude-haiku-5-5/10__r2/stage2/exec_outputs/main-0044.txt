@@ -1,0 +1,41 @@
+    """
+
+    def run(self, dag):
+        """Run the ASAPSchedule pass on `dag`.
+
+        Args:
+            dag (DAGCircuit): DAG to schedule.
+
+        Returns:
+            DAGCircuit: A scheduled DAG.
+
+        Raises:
+            TranspilerError: if the circuit is not mapped on physical qubits.
+            TranspilerError: if conditional bit is added to non-supported instruction.
+        """
+
+        if self.property_set["time_unit"] == "stretch":
+            raise TranspilerError("Scheduling cannot run on circuits with stretch durations.")
+
+        node_durations = NodeDurations(
+            {node: self._get_node_duration(node, dag) for node in dag.topological_op_nodes()}
+        )
+        clbit_write_latency = self.property_set.get("clbit_write_latency", 0)
+        self.property_set["node_start_time"] = asap_schedule_analysis(
+            dag, clbit_write_latency, node_durations
+        )
+----
+1:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py:591:def generate_scheduling(instruction_durations, scheduling_method, timing_constraints, target=None):
+5:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-595-        instruction_durations (dict): The dictionary of instruction durations
+7:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-597-            ``'asap'``/``'as_soon_as_possible'`` or
+9:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-599-        timing_constraints (TimingConstraints): Hardware time alignment restrictions.
+10:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-600-        target (Target): The :class:`~.Target` object representing the backend
+22:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-612-            "alap": ALAPScheduleAnalysis,
+23:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-613-            "as_late_as_possible": ALAPScheduleAnalysis,
+24:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-614-            "asap": ASAPScheduleAnalysis,
+25:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-615-            "as_soon_as_possible": ASAPScheduleAnalysis,
+27:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-617-        scheduling.append(TimeUnitConversion(instruction_durations, target=target))
+29:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-619-            scheduling.append(scheduler[scheduling_method](instruction_durations, target=target))
+32:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-622-    elif instruction_durations:
+34:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-624-        def _contains_delay(property_set):
+40:/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/common.py-630-                TimeUnitConversion(instruction_durations, target=target), condition=_contains_delay

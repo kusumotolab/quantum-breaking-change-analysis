@@ -1,0 +1,116 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 144
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "0dc2ac44-3296-431b-85f3-a4722a153b64",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "rded (`149a785c…` and `53b8d653…`).\n\nDeliverables in `work/`: `bc_final_list.json`, `locator.json`, `locatorN.json`, `handoff.json`. `bc_candidate_list.json` is identical to the final list, since I refined the draft before copying it. Scratch scripts are `ast_api_diff.py` and `entry_points.py`.\n\n**How I checked it**\n- Changelog: the in-repo `.github/CHANGELOG.md` sections for 0.15.0 and 0.15.1. The clone has no `releasenotes/` directory and the tag diff touches no migration guide. I didn't query the GitHub release pages.\n- Commits: all 89 non-merge commits between the tags, scanned for breaking markers.\n- Source: an AST-only signature diff of `pennylane/` across the two tags (`git archive` plus `ast`, nothing imported or executed), then direct reads of the relevant source at both tags. Every BC cites a file and line.\n- I did not run the library or any tests.\n\n**The 23 BCs** (`*` = `RequireInfoFlag: true`)\n\n| Id | bc_type | Change |\n|---|---|---|\n| 0 | optional_param_removal | `analytic=` kw now raises `DeviceError` |\n| 1 | default_value_change | qubit devices default to `shots=None` (was 1000) |\n| 2 | — | `qml.sample` on an analytic device warns, then draws 1000 shots |\n| 3 | param_reordering | `QubitDevice.__init__`: `cache`/`analytic` swapped |\n| 4 | optional_param_addition | `QubitDevice` `expval`/`var`/`sample`/… gain `shot_range`/`bin_size`; subclass overrides break |\n| 5 | — | `qml.grad` returns the bare array when one argument is differentiable |\n| 6 | param_reordering | `GaussianState` `(r, V)` → `(V, r)`, plus the `gaussian_state` helper |\n| 7 * | — | `ExpvalCost(measure≠'expval')` raises |\n| 8 * | field_removal | `QNode.circuit` → `qtape`; `num_wires`, `model`, `ops`, … gone |\n| 9 * | method_removal | `QNode.print_applied`, `evaluate`, `evaluate_obs`, `set/get_trainable_args` |\n| 10 * | method_removal | `CircuitGraph.to_openqasm` (now on `QuantumTape`), `diagonalizing_gates`, `is_sampled`, `all_sampled` |\n| 11 * | required_param_removal | `CircuitGraph.__init__` signature |\n| 12 * | method_removal | `Operator.check_domain` / `do_check_domain` |\n| 13 | method_removal | `qml.enable_tape` / `disable_tape` / `tape_mode_active` |\n| 14 | alias_removal | `pennylane.qnodes` package |\n| 15 * | alias_removal | `pennylane.variable` (`Variable` gone entirely) |\n| 16 * | alias_removal | `Variable` re-exports from other modules |\n| 17 | alias_removal | `pennylane.tape` submodules moved or removed |\n| 18 * | alias_removal | names no longer bound in `pennylane.tape` |\n| 19 * | method_removal | template helpers `random_layer`, `strongly_entangling_layer`, `entangler` |\n| 20 * | method_removal | interface helpers `to_autograd`, `to_tf`, `to_torch`, … |\n| 21 * | — | four-term gradient coefficients change for CRX/CRY/CRZ/CRot |\n| 22 | alias_removal | `circuit_graph.OPENQASM_GATES` moved to `tape/tape.py` |\n\nThe 12 flagged BCs have no documented migration, so I recorded what is missing rather than inventing a Before → After.\n\n**Precision pass:** 10 `?` patterns kept, all on specific names. I dropped `?` from `output_dim`, which is a common attribute name on ML layers, and from `CircuitGraph.to_openqasm`, because `QuantumTape` has the same method and the `?` would flag every tape call.\n\n**Excluded, with reasons**\n- `QubitUnitary` 2-D check: the old code already rejected non-square input.\n- `imprimitive` default `CNOT` → `None`: the code still resolves `None` to `CNOT`.\n- Templates changed from functions to classes: the changelog says the user interface is unchanged, and the signature diff shows only an added `do_queue` default.\n- `QNode` `shots` reserved-name warning: a warning, not a change in results.\n- `draw(_qnode=…)` → `draw(qnode=…)`: a keyword rename that clients are unlikely to use.\n- `Device.analytic` setter removed: the attribute is now read-only.\n- Private or incidental names: `pennylane._queuing`, and re-exports such as `pennylane.measure.Tensor`.\n- `qchem` changes: a separate distribution, outside the `pennylane` import root.",
+  "cost": {
+    "total_cost_usd": 0.7484141899999999,
+    "input_tokens": 106,
+    "output_tokens": 146349,
+    "cache_read_input_tokens": 7162008,
+    "cache_creation_input_tokens": 250222
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1895,
+      "outputTokens": 146383,
+      "cacheReadInputTokens": 7162008,
+      "cacheCreationInputTokens": 250222,
+      "webSearchRequests": 0,
+      "costUSD": 0.7484141899999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 101997,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 663.75,
+  "api_duration_s": 662.07,
+  "turns": 62,
+  "tool_calls": {
+    "Read": 5,
+    "Bash": 45,
+    "Write": 2,
+    "Edit": 9
+  },
+  "script_calls": {
+    "handoff": 4,
+    "transform_targets": 5
+  },
+  "bash_commands": 45,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 590
+  },
+  "launch": {
+    "started": "2026-10-16T14:13:28",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T14:24:33",
+    "wall_s": 664.7,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"pennylane\",\n  \"import_roots\": [\n    \"pennylane\"\n  ],\n  \"old_version\": \"0.14.1\",\n  \"new_version\": \"0.15.1\",\n  \"bc_count\": 23,\n  \"pattern_count\": 93,\n  \"handoff_sha256\": \"b1d3adb4ce44d0b8cdc173cb4bbeb78713555ef7b2293c644d1413898edc8030\",\n  \"bc_list_sha256\": \"7bba602de0add3cca5308deab1e4e74ec6e99638f7ea7d8b0efa4b0dd0491193\",\n  \"pattern_file_sha256\": \"5f712d0659782adf3dd10f8df9f456fe9bf6cc3d0ec5d3d2221c96de19b95c6c\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__pennylane-0.14.1-0.15.1__r4/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__pennylane-0.14.1-0.15.1__r4/work/locatorN.json\"\n}\n"
+  }
+}

@@ -1,0 +1,281 @@
+=============================================================
+qiskit_alice_bob_provider/local/provider.py:31-31 (statement)
+  BC 26: line 31 col 40 import high via import [pylocate]  ref qiskit.providers.ProviderV1
+   31  from qiskit.providers import BackendV2, ProviderV1
+================================================================================
+qiskit_alice_bob_provider/local/provider.py:45-318 (class AliceBobLocalProvider)
+  BC 26: line 45 col 28 subclass high via import [pylocate]  ref qiskit.providers.ProviderV1
+   45  class AliceBobLocalProvider(ProviderV1):
+   46      """Class listing a number of preset backends simulating cat qubit based
+   47      quantum processors.
+   48  
+   49      Simulations will run locally on the machine where the backend is invoked.
+   50      """
+   51  
+   52      def __init__(self) -> None:
+   53          self._backend_builders: Dict[
+   54              str, Callable[..., ProcessorSimulator]
+   55          ] = {}
+   56          self._backend_builders['EMU:6Q:PHYSICAL_CATS'] = partial(
+   57              self.build_physical_backend,
+   58              n_qubits=6,
+   59              coupling_map=circular_map(6),
+   60              name='EMU:6Q:PHYSICAL_CATS',
+   61          )
+   62          self._backend_builders['EMU:40Q:PHYSICAL_CATS'] = partial(
+   63              self.build_physical_backend,
+   64              n_qubits=40,
+   65              coupling_map=rectangular_map(5, 8),
+   66              name='EMU:40Q:PHYSICAL_CATS',
+   67          )
+   68          self._backend_builders['EMU:40Q:LOGICAL_TARGET'] = partial(
+   69              self.build_logical_backend,
+   70              n_qubits=40,
+   71              distance=15,
+   72              kappa_1=100,
+   73              kappa_2=10_000_000,
+   74              average_nb_photons=19,
+   75              name='EMU:40Q:LOGICAL_TARGET',
+   76          )
+   77          self._backend_builders['EMU:40Q:LOGICAL_NOISELESS'] = partial(
+   78              self.build_logical_noiseless_backend,
+   79              n_qubits=40,
+   80              name='EMU:40Q:LOGICAL_NOISELESS',
+   81          )
+   82          self._backend_builders['EMU:15Q:LOGICAL_EARLY'] = partial(
+   83              self.build_logical_backend,
+   84              n_qubits=15,
+   85              distance=13,
+   86              kappa_1=100,
+   87              kappa_2=100_000,
+   88              average_nb_photons=7,
+   89              name='EMU:15Q:LOGICAL_EARLY',
+   90          )
+   91          self._backend_builders['EMU:1Q:LESCANNE_2020'] = partial(
+   92              self.build_from_serialized,
+   93              file_path=str(_PARENT_DIR / 'resources' / 'lescanne_2020.json'),
+   94              name='EMU:1Q:LESCANNE_2020',
+   95              average_nb_photons=4,
+   96          )
+   97  
+   98      def backends(self, name: Optional[str] = None) -> List[BackendV2]:
+   99          """Return a list of backends.
+  100  
+  101          Args:
+  102              name (str): if provided, only backends with this name will be
+  103                  returned (there should be only one such backend).
+  104  
+  105          Returns:
+  106              List[BackendV2]: the list of matching backends.
+  107          """
+  108          backends = [func() for func in self._backend_builders.values()]
+  109          if name:
+  110              return [backend for backend in backends if backend.name == name]
+  111          return backends
+  112  
+  113      # Overloads for specific backend types
+  114      @overload
+  115      def get_backend(
+  116          self,
+  117          name: Literal['EMU:6Q:PHYSICAL_CATS', 'EMU:40Q:PHYSICAL_CATS'],
+  118          *,
+  119          n_qubits: Optional[int] = None,
+  120          kappa_1: Optional[float] = None,
+  121          kappa_2: Optional[float] = None,
+  122          average_nb_photons: Optional[float] = None,
+  123          clock_cycle: Optional[float] = None,
+  124          coupling_map: Optional[List[Tuple[int, int]]] = None,
+  125      ) -> ProcessorSimulator:
+  126          """Get a physical cat backend."""
+  127  
+  128      @overload
+  129      def get_backend(
+  130          self,
+  131          name: Literal['EMU:40Q:LOGICAL_TARGET', 'EMU:15Q:LOGICAL_EARLY'],
+  132          *,
+  133          n_qubits: Optional[int] = None,
+  134          distance: Optional[int] = None,
+  135          kappa_1: Optional[float] = None,
+  136          kappa_2: Optional[float] = None,
+  137          average_nb_photons: Optional[float] = None,
+  138          clock_cycle: Optional[float] = None,
+  139      ) -> ProcessorSimulator:
+  140          """Get a logical cat backend."""
+  141  
+  142      @overload
+  143      def get_backend(
+  144          self,
+  145          name: Literal['EMU:40Q:LOGICAL_NOISELESS'],
+  146          *,
+  147          n_qubits: Optional[int] = None,
+  148          clock_cycle: Optional[float] = None,
+  149          **processor_kwargs,
+  150      ) -> ProcessorSimulator:
+  151          """Get a logical noiseless backend."""
+  152  
+  153      @overload
+  154      def get_backend(
+  155          self,
+  156          name: Literal['EMU:1Q:LESCANNE_2020'],
+  157          *,
+  158          clock_cycle: Optional[float] = None,
+  159          average_nb_photons: Optional[float] = None,
+  160      ) -> ProcessorSimulator:
+  161          """Get a serialized backend."""
+  162  
+  163      @overload
+  164      def get_backend(
+  165          self,
+  166          name: str,
+  167          **processor_kwargs,
+  168      ) -> ProcessorSimulator:
+  169          """Get any backend by name with arbitrary kwargs."""
+  170  
+  171      def get_backend(self, name: str, **processor_kwargs) -> ProcessorSimulator:
+  172          """Get a backend by name with optional processor-specific parameters.
+  173  
+  174          Args:
+  175              name: The name of the backend to retrieve
+  176              **processor_kwargs: Backend-specific parameters that will be passed
+  177                  to the appropriate builder method
+  178  
+  179          Returns:
+  180              ProcessorSimulator: The requested backend instance
+  181  
+  182          Raises:
+  183              KeyError: If the backend name is not found
+  184          """
+  185          return self._backend_builders[name](**processor_kwargs)
+  186  
+  187      def build_physical_backend(
+  188          self,
+  189          n_qubits: int = 5,
+  190          kappa_1: float = 100,
+  191          kappa_2: float = 10_000_000,
+  192          average_nb_photons: float = 16,
+  193          clock_cycle: float = 1e-9,
+  194          coupling_map: Optional[List[Tuple[int, int]]] = None,
+  195          name: Optional[str] = None,
+  196      ) -> ProcessorSimulator:
+  197          """Build a backend simulating a quantum processor made of physical cat
+  198          qubits.
+  199  
+  200          Please refer to the docstring of ``PhysicalCatProcessor`` to learn more
+  201          about the arguments.
+  202          """
+  203          return ProcessorSimulator(
+  204              processor=PhysicalCatProcessor(
+  205                  n_qubits=n_qubits,
+  206                  kappa_1=kappa_1,
+  207                  kappa_2=kappa_2,
+  208                  average_nb_photons=average_nb_photons,
+  209                  clock_cycle=clock_cycle,
+  210                  coupling_map=coupling_map,
+  211              ),
+  212              name=name,
+  213          )
+  214  
+  215      def build_logical_noiseless_backend(
+  216          self,
+  217          n_qubits: int = 40,
+  218          clock_cycle: float = 1e-9,
+  219          name: Optional[str] = None,
+  220          **processor_kwargs,
+  221      ) -> ProcessorSimulator:
+  222          return ProcessorSimulator(
+  223              processor=LogicalCatProcessor.create_noiseless(
+  224                  n_qubits=n_qubits,
+  225                  clock_cycle=clock_cycle,
+  226                  **processor_kwargs,
+  227              ),
+  228              translation_stage_plugin='sk_synthesis',
+  229              name=name,
+  230          )
+  231  
+  232      def build_custom_backend(
+  233          self,
+  234          backend_parameters: Optional[dict[str, Any]] = None,
+  235          noise_models: Optional[dict[str, NoiseFunction]] = None,
+  236          time_models: Optional[dict[str, TimeFunction]] = None,
+  237          default_1q_noise_model: Optional[NoiseFunction] = None,
+  238          default_1q_time_model: Optional[TimeFunction] = None,
+  239          validate_parameters: Callable[[dict[str, float]], bool] = lambda _: (
+  240              True
+  241          ),
+  242          name: Optional[str] = None,
+  243      ):
+  244          if backend_parameters is None:
+  245              backend_parameters = {
+  246                  'n_qubits': 15,
+  247                  'clock_cycle': 1e-9,
+  248                  'kappa_1': 100,
+  249                  'kappa_2': 10_000_000,
+  250                  'average_nb_photons': 16,
+  251              }
+  252          if noise_models is None:
+  253              noise_models = {}
+  254          if time_models is None:
+  255              time_models = {}
+  256          return ProcessorSimulator(
+  257              processor=CustomCat(
+  258                  backend_parameters=backend_parameters,
+  259                  noise_models=noise_models,
+  260                  time_models=time_models,
+  261                  default_1q_noise_model=default_1q_noise_model,
+  262                  default_1q_time_model=default_1q_time_model,
+  263                  validate_parameters=validate_parameters,
+  264              ),
+  265              translation_stage_plugin='sk_synthesis',
+  266              name=name,
+  267          )
+  268  
+  269      def build_logical_backend(
+  270          self,
+  271          n_qubits: int = 40,
+  272          distance: int = 15,
+  273          kappa_1: float = 100,
+  274          kappa_2: float = 10_000_000,
+  275          average_nb_photons: float = 19,
+  276          clock_cycle: float = 1e-9,
+  277          name: Optional[str] = None,
+  278      ) -> ProcessorSimulator:
+  279          """Build a backend simulating a logical quantum processor whose logical
+  280          qubits are made of physical cat qubits.
+  281  
+  282          Please refer to the docstring of ``LogicalCatProcessor`` to learn more
+  283          about the arguments.
+  284          """
+  285          return ProcessorSimulator(
+  286              processor=LogicalCatProcessor.create_noisy(
+  287                  n_qubits=n_qubits,
+  288                  distance=distance,
+  289                  kappa_1=kappa_1,
+  290                  kappa_2=kappa_2,
+  291                  average_nb_photons=average_nb_photons,
+  292                  clock_cycle=clock_cycle,
+  293              ),
+  294              translation_stage_plugin='sk_synthesis',
+  295              name=name,
+  296          )
+  297  
+  298      def build_from_serialized(
+  299          self,
+  300          file_path: str,
+  301          clock_cycle: float = 1e-9,
+  302          average_nb_photons: float = 16,
+  303          name: Optional[str] = None,
+  304      ) -> ProcessorSimulator:
+  305          """Build a backend simulating a cat qubit based quantum processor
+  306          described in a serialized format in a json file.
+  307  
+  308          See file ``lescanne_2020.json`` in this package as an example."""
+  309          with open(file_path, encoding='utf-8') as f:
+  310              serialized = SerializedProcessor.model_validate_json(f.read())
+  311          return ProcessorSimulator(
+  312              processor=InterpolatedCatProcessor(
+  313                  serialized_processor=serialized,
+  314                  clock_cycle=clock_cycle,
+  315                  alpha=np.sqrt(average_nb_photons),
+  316              ),
+  317              name=name,
+  318          )

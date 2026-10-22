@@ -1,0 +1,333 @@
+{
+  "schema_version": "py-1",
+  "handoff": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/13__r3/stage1/handoff.json",
+  "handoff_sha256": "25ed162dca89b285b670c1c039f471f3e7083b015f51b202dbaebe993a28e65f",
+  "bc_list_sha256": "a856e4c3db8241d46551d7d5caab7d1956bec7a5c77070df45c6dac91558de37",
+  "pattern_file_sha256": "9e926281e1617460e5fe2e70b70169674bff964fd84728a26586b5dda9015e25",
+  "preflight": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/13__r3/stage2/preflight.json",
+  "preflight_sha256": "46aeee352b7b1c388adad9828eecc3d30c96a5e7beb8c697fbb6f505b8926f1d",
+  "locate_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/13__r3/stage2/locate-run.json",
+  "locate_run_sha256": "8e9bad498265f39afe2b95d8ef43e892ddea8df8d9042559d56d3c3b747cc918",
+  "supplemental_run": null,
+  "supplemental_run_sha256": null,
+  "locations_sha256": "5c12c82bb4505947f01cd0607a1f77fed976f81897e267d0d1f45cbc67f7effb",
+  "target_client_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/13__r3/workspace",
+  "package_name": "cirq",
+  "new_version": "0.13.1",
+  "state_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/13__r3/stage2",
+  "entries": [
+    {
+      "bc_id": 0,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names",
+        "no _channel_/_has_channel_ hooks in client"
+      ],
+      "notes": "cirq.channel / cirq.has_channel not used by the client."
+    },
+    {
+      "bc_id": 1,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "SupportsChannel not used by the client."
+    },
+    {
+      "bc_id": 2,
+      "status": "repaired",
+      "hit_count": 1,
+      "changed_files": [
+        "paulicirq/utils/_cirq.py"
+      ],
+      "evidence": [
+        "locator hit paulicirq/utils/_cirq.py:15 (cirq.measurement_key(op)), confidence high",
+        "sandbox probe (cirq-core 0.13.1): cirq.measurement_key_name exists with signature (val, default); top-level cirq.measurement_key is not bound"
+      ],
+      "notes": "cirq.measurement_key(op) -> cirq.measurement_key_name(op); both return the key as str for a keyed op."
+    },
+    {
+      "bc_id": 3,
+      "status": "repaired",
+      "hit_count": 6,
+      "changed_files": [
+        "paulicirq/gates/hadamard_test_gate.py",
+        "paulicirq/gates/overlap_test_gate.py",
+        "paulicirq/gates/swap_test_gate.py"
+      ],
+      "evidence": [
+        "locator hits: hadamard_test_gate.py:4,82; overlap_test_gate.py:6,76; swap_test_gate.py:4,100",
+        "sandbox probe (cirq-core 0.13.1): cirq.Result exists, hasattr(cirq, 'TrialResult') is False"
+      ],
+      "notes": "from cirq import TrialResult -> from cirq import Result, and the run_result annotations changed to Result. The error string 'in the TrialResult' in overlap_test_gate.py:92 is message text, left unchanged."
+    },
+    {
+      "bc_id": 4,
+      "status": "manual",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names for the four class names",
+        "sandbox probe (cirq-core 0.13.1): StateVectorTrialResult has final_state_vector and no final_state"
+      ],
+      "notes": "The four wavefunction class names are not used by the client. The replacement's member final_state is gone, and the client reads it at paulicirq/linear_combinations.py:161 and tests/utils.py:66,68 and tests/gates_test/pauli_exp_gates_test.py:168,174,175,218. Failing: GateBlockTest.test_on, PauliWordExpGateTest.test_simulate. No located pattern covers this member and the BC does not list it (members were not diffed), so it is not edited here. Rename to final_state_vector is what cirq 0.13.1 exposes, but the change needs a decision and a Stage-1 BC entry."
+    },
+    {
+      "bc_id": 5,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "cirq.final_wavefunction not used by the client."
+    },
+    {
+      "bc_id": 6,
+      "status": "manual",
+      "hit_count": 1,
+      "changed_files": [
+        "paulicirq/utils/_tf.py"
+      ],
+      "evidence": [
+        "locator hit paulicirq/utils/_tf.py:72 (cirq.subwavefunction), confidence high",
+        "sandbox probe (cirq-core 0.13.1): cirq.sub_state_vector(state_vector, keep_indices, *, default, atol)",
+        "EntangledStateError is a subclass of ValueError (checked in sandbox)"
+      ],
+      "notes": "cirq.subwavefunction -> cirq.sub_state_vector applied (first argument is already positional). Remaining failure: tests/utils_test.py::SubstatesTest::test_entangled_state asserts the old message 'Input wavefunction could not be factored into pure state over indices [1]'; cirq 0.13.1 raises EntangledStateError 'Input state vector could not be factored ...'. The assertion text is not weakened or edited here: it needs the owner's decision."
+    },
+    {
+      "bc_id": 7,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "cirq.validate_normalized_state not used by the client."
+    },
+    {
+      "bc_id": 8,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "cirq.wavefunction_partial_trace_as_mixture not used by the client."
+    },
+    {
+      "bc_id": 9,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "cirq.has_mixture_channel / cirq.mixture_channel not used by the client."
+    },
+    {
+      "bc_id": 10,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "cirq.QFT not used by the client."
+    },
+    {
+      "bc_id": 11,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "plot_state_histogram not used by the client."
+    },
+    {
+      "bc_id": 12,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "cirq.vis.heatmap.relative_luminance not used by the client."
+    },
+    {
+      "bc_id": 13,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "CliffordTableau not used by the client."
+    },
+    {
+      "bc_id": 14,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "xmon_device_to_graph not used by the client."
+    },
+    {
+      "bc_id": 15,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "calculate_quantum_volume not used by the client."
+    },
+    {
+      "bc_id": 16,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "transform_qubits not used by the client."
+    },
+    {
+      "bc_id": 17,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "von_neumann_entropy not used by the client."
+    },
+    {
+      "bc_id": 18,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "cirq.Heatmap not used by the client."
+    },
+    {
+      "bc_id": 19,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names (two_qubit_op_factory, random_rotations_between_grid_interaction_layers_circuit)"
+      ],
+      "notes": "Client does not call the experiments helper whose default changed."
+    },
+    {
+      "bc_id": 20,
+      "status": "unaffected",
+      "hit_count": 86,
+      "changed_files": [],
+      "evidence": [
+        "locator: 86 hits on cirq.rx/ry/rz, all calls that construct gates",
+        "isinstance checks against XPowGate/YPowGate/ZPowGate (paulicirq/gates/universal_gate_set.py:8-10) still hold: Rx/Ry/Rz subclass them (BC evidence, common_gates.py:285)",
+        "no exact-type checks (type(g) is ..., type(g) == ...) on rotation gates found in client *.py"
+      ],
+      "notes": "The BC requires a change only for exact-type checks; none exist in the client. No declared-suite failure is attributed to this change."
+    },
+    {
+      "bc_id": 21,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "cirq.approx_eq not used by the client."
+    },
+    {
+      "bc_id": 22,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names (run / run_sweep / gate_set on cirq.google.Engine)"
+      ],
+      "notes": "No cirq.google Engine use; the gate_set matches are local names."
+    },
+    {
+      "bc_id": 23,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "is_native_xmon_gate / pack_results / unpack_results not used by the client."
+    },
+    {
+      "bc_id": 24,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names (.qubits reads found are on Operations and sets)"
+      ],
+      "notes": "No PauliString.qubits order dependence found; the .qubits reads are on operations and used as sets."
+    },
+    {
+      "bc_id": 25,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "No subclass of SimulatesIntermediateState in the client."
+    },
+    {
+      "bc_id": 26,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locator (complete run, 0 hits); textual search of client *.py found no use of the names"
+      ],
+      "notes": "CliffordState not used by the client."
+    },
+    {
+      "bc_id": 27,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "/venv built with uv venv --clear and the declared install commands (not an in-place upgrade)",
+        "sandbox.py version: cirq-core 0.13.1 at /venv/lib/python3.7/site-packages/cirq/__init__.py"
+      ],
+      "notes": "Environment built fresh; no cirq 0.8.2 install was upgraded in place."
+    }
+  ],
+  "extra_install_commands": [],
+  "validation": {
+    "overall": "failed",
+    "commands": [
+      {
+        "command": "cd /w && python -c \"import paulicirq.grad\"",
+        "status": "passed",
+        "exec_seq": 21
+      },
+      {
+        "command": "cd /w && python -m pytest -q -p no:cacheprovider -o addopts= tests/algorithms_test/pauliword_test.py tests/algorithms_test/qubit_reduce_test.py tests/gates_test/controlled_gates_test.py --deselect tests/gates_test/controlled_gates_test.py::test_gate_decomposition tests/gates_test/gate_block_test.py --deselect tests/gates_test/gate_block_test.py::test_op_tree_identical_with_simulator tests/gates_test/hadamard_test.py tests/gates_test/linear_combination_test.py tests/gates_test/overlap_test.py tests/gates_test/pauli_exp_gates_test.py tests/gates_test/random_gates_test.py tests/gates_test/swap_test.py tests/grad_test.py --deselect tests/grad_test.py::OperationGradTest::test_grad_3 --deselect tests/grad_test.py::test_lco_identical_with_simulator tests/pauli_test.py tests/utils_test.py --deselect tests/utils_test.py::SetTimeoutTest::test_didnt_timeout --deselect tests/utils_test.py::SetTimeoutTest::test_timed_out --deselect tests/utils_test.py::tester",
+        "status": "failed",
+        "exec_seq": 22
+      }
+    ]
+  }
+}

@@ -1,0 +1,221 @@
+.......FFF.F.......                                                      [100%]
+=================================== FAILURES ===================================
+___________________________ test_conditional_z_gate ____________________________
+
+    def test_conditional_z_gate() -> None:
+        """Test that a conditional Z gate is converted to a PyZX ConditionalGate and round-trips."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        qc.measure(q[0], c[0])
+        with qc.if_test((c, 1)):
+            qc.z(q[0])
+    
+        dag = qiskit.converters.circuit_to_dag(qc)
+        zxpass = ZXPass()
+        circuits_and_nodes = zxpass._dag_to_circuits_and_nodes(  # pylint: disable=protected-access
+            dag
+        )
+        # Both measure and conditional Z should be in the same PyZX circuit.
+        assert len(circuits_and_nodes) == 1
+        assert isinstance(circuits_and_nodes[0], zx.Circuit)
+        cond_gates = [g for g in circuits_and_nodes[0].gates if isinstance(g, ConditionalGate)]
+        assert len(cond_gates) == 1
+        assert cond_gates[0].condition_register == "c"
+        assert cond_gates[0].condition_value == 1
+    
+        # Round-trip: convert back to DAG and verify the conditional gate is preserved.
+        identity = ZXPass(optimize=lambda circ: circ)
+        result_dag = identity.run(dag)
+        cond_ops = [n for n in result_dag.topological_op_nodes() if isinstance(n.op, IfElseOp)]
+        assert len(cond_ops) == 1
+>       assert cond_ops[0].op.name == "z"
+E       AssertionError: assert 'if_else' == 'z'
+E         
+E         - z
+E         + if_else
+
+test/test_zxpass.py:248: AssertionError
+___________________________ test_conditional_x_gate ____________________________
+
+    def test_conditional_x_gate() -> None:
+        """Test that a conditional X gate is converted to a PyZX ConditionalGate and round-trips."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        qc.measure(q[0], c[0])
+        with qc.if_test((c, 1)):
+            qc.x(q[0])
+    
+        dag = qiskit.converters.circuit_to_dag(qc)
+        zxpass = ZXPass()
+        circuits_and_nodes = zxpass._dag_to_circuits_and_nodes(  # pylint: disable=protected-access
+            dag
+        )
+        assert len(circuits_and_nodes) == 1
+        assert isinstance(circuits_and_nodes[0], zx.Circuit)
+        cond_gates = [g for g in circuits_and_nodes[0].gates if isinstance(g, ConditionalGate)]
+        assert len(cond_gates) == 1
+    
+        # Round-trip.
+        identity = ZXPass(optimize=lambda circ: circ)
+        result_dag = identity.run(dag)
+        cond_ops = [n for n in result_dag.topological_op_nodes() if isinstance(n.op, IfElseOp)]
+        assert len(cond_ops) == 1
+>       assert cond_ops[0].op.name == "x"
+E       AssertionError: assert 'if_else' == 'x'
+E         
+E         - x
+E         + if_else
+
+test/test_zxpass.py:276: AssertionError
+___________________________ test_conditional_s_gate ____________________________
+
+    def test_conditional_s_gate() -> None:
+        """Test that a conditional S gate is converted to a PyZX ConditionalGate and round-trips."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(2, "c")
+        qc = QuantumCircuit(q, c)
+        qc.measure(q[0], c[0])
+        with qc.if_test((c, 2)):
+            qc.s(q[0])
+    
+        dag = qiskit.converters.circuit_to_dag(qc)
+        zxpass = ZXPass()
+        circuits_and_nodes = zxpass._dag_to_circuits_and_nodes(  # pylint: disable=protected-access
+            dag
+        )
+        assert len(circuits_and_nodes) == 1
+        cond_gates = [g for g in circuits_and_nodes[0].gates if isinstance(g, ConditionalGate)]
+        assert len(cond_gates) == 1
+        assert cond_gates[0].condition_register == "c"
+        assert cond_gates[0].condition_value == 2
+        assert cond_gates[0].register_size == 2
+    
+        # Round-trip.
+        identity = ZXPass(optimize=lambda circ: circ)
+        result_dag = identity.run(dag)
+        cond_ops = [n for n in result_dag.topological_op_nodes() if isinstance(n.op, IfElseOp)]
+        assert len(cond_ops) == 1
+>       assert cond_ops[0].op.name == "s"
+E       AssertionError: assert 'if_else' == 's'
+E         
+E         - s
+E         + if_else
+
+test/test_zxpass.py:306: AssertionError
+______________________ test_conditional_gate_passthrough _______________________
+
+    def test_conditional_gate_passthrough() -> None:
+        """Test a circuit with an unsupported conditional gate passes through."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        with qc.if_test((c, 0)):
+            qc.h(q[0])
+    
+>       assert _run_zxpass(qc)
+               ^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:336: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_zxpass.py:42: in _run_zxpass
+    return Statevector.from_instruction(qc).equiv(Statevector.from_instruction(zx_qc))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/quantum_info/states/statevector.py:841: in from_instruction
+    instruction = instruction.to_instruction()
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/circuit/quantumcircuit.py:3795: in to_instruction
+    return circuit_to_instruction(self, parameter_map, label=label)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+circuit = <qiskit.circuit.quantumcircuit.QuantumCircuit object at 0x768521abce60>
+parameter_map = None, equivalence_library = None, label = None
+
+    def circuit_to_instruction(circuit, parameter_map=None, equivalence_library=None, label=None):
+        """Build an :class:`~.circuit.Instruction` object from a :class:`.QuantumCircuit`.
+    
+        The instruction is anonymous (not tied to a named quantum register),
+        and so can be inserted into another circuit. The instruction will
+        have the same string name as the circuit.
+    
+        Args:
+            circuit (QuantumCircuit): the input circuit.
+            parameter_map (dict): For parameterized circuits, a mapping from
+               parameters in the circuit to parameters to be used in the instruction.
+               If None, existing circuit parameters will also parameterize the
+               instruction.
+            equivalence_library (EquivalenceLibrary): Optional equivalence library
+               where the converted instruction will be registered.
+            label (str): Optional instruction label.
+    
+        Raises:
+            QiskitError: if parameter_map is not compatible with circuit
+    
+        Return:
+            qiskit.circuit.Instruction: an instruction equivalent to the action of the
+            input circuit. Upon decomposition, this instruction will
+            yield the components comprising the original circuit.
+    
+        Example:
+            .. plot::
+                :include-source:
+                :nofigs:
+    
+                from qiskit import QuantumRegister, ClassicalRegister, QuantumCircuit
+                from qiskit.converters import circuit_to_instruction
+    
+                q = QuantumRegister(3, 'q')
+                c = ClassicalRegister(3, 'c')
+                circ = QuantumCircuit(q, c)
+                circ.h(q[0])
+                circ.cx(q[0], q[1])
+                circ.measure(q[0], c[0])
+                circ.rz(0.5, q[1])
+                circuit_to_instruction(circ)
+        """
+        # pylint: disable=cyclic-import
+        from qiskit.circuit.quantumcircuit import QuantumCircuit
+    
+        if circuit.num_input_vars:
+            # This could be supported by moving the `input` variables to be parameters of the
+            # instruction, but we don't really have a good representation of that yet, so safer to
+            # forbid it.
+            raise QiskitError("Circuits with 'input' variables cannot yet be converted to instructions")
+        if circuit.num_captured_vars:
+            raise QiskitError("Circuits that capture variables cannot be converted to instructions")
+        if circuit.num_declared_vars:
+            # This could very easily be supported in representations, since the variables are allocated
+            # and freed within the instruction itself.  The reason to initially forbid it is to avoid
+            # needing to support unrolling such instructions within the transpiler; we would potentially
+            # need to remap variables to unique names in the larger context, and we don't yet have a way
+            # to return that information from the transpiler.  We have to catch that in the transpiler
+            # as well since a user could manually make an instruction with such a definition, but
+            # forbidding it here means users get a more meaningful error at the point that the
+            # instruction actually gets created (since users often aren't aware that
+            # `QuantumCircuit.append(QuantumCircuit)` implicitly converts to an instruction).
+            raise QiskitError(
+                "Circuits with internal variables cannot yet be converted to instructions."
+                " You may be able to use `QuantumCircuit.compose` to inline this circuit into another."
+            )
+    
+        if circuit.has_control_flow_op():
+>           raise QiskitError(
+                "Circuits with control flow operations cannot be converted to an instruction."
+            )
+E           qiskit.exceptions.QiskitError: 'Circuits with control flow operations cannot be converted to an instruction.'
+
+/venv/lib/python3.12/site-packages/qiskit/converters/circuit_to_instruction.py:88: QiskitError
+=============================== warnings summary ===============================
+../venv/lib/python3.12/site-packages/pyzx/rewrite_rules/fuse_FE_rules.py:30
+  /venv/lib/python3.12/site-packages/pyzx/rewrite_rules/fuse_FE_rules.py:30: SyntaxWarning: invalid escape sequence '\m'
+    Let :math:`C_1` and :math:`C_2` be two circuits with respective noise models :math:`\mathcal{F}_1` and :math:`\mathcal{F}_2`.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED test/test_zxpass.py::test_conditional_z_gate - AssertionError: assert ...
+FAILED test/test_zxpass.py::test_conditional_x_gate - AssertionError: assert ...
+FAILED test/test_zxpass.py::test_conditional_s_gate - AssertionError: assert ...
+FAILED test/test_zxpass.py::test_conditional_gate_passthrough - qiskit.except...
+4 failed, 15 passed, 1 warning in 1.81s

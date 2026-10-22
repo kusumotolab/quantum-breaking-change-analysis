@@ -1,0 +1,131 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 41
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "477d8cec-2a1a-4fad-8129-3c127fe256da",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 2 is complete: both validation commands pass in the sandbox on dimod 0.8.4, and `repair_report.py validate` accepts the ledger (9 dispositions, validation=passed). Before the edits, 18 of 80 tests failed and the notebook crashed.\n\n## Dispositions\n- **BC 8 (`SampleSet.variable_labels`, reference samplers now return `SampleSet`): repaired.** The locator found one hit, at `model.py:223`. Two more `variable_labels` uses in `pyqubo/utils/solver.py` were missed because their receiver comes from `neal`. The tests and the notebook failed on them, so I fixed all three to use `.variables`.\n- **BCs 0–7: not_found.** The locator had no hits and a grep of the client found no use of these APIs. They cover embedding, `dimod.io`, BQM JSON/BSON methods, `Response.samples_matrix`/`data_vectors`, `SampleItemsView`, `assert_response_correct_energy`, `OrderedBinaryQuadraticModel` and `to_numpy_vectors` defaults.\n\n## Changes beyond the BC list\nTwo dimod 0.8.4 behaviour changes outside the BC list broke the tests, so I fixed them and recorded them in BC 8's notes:\n- **Key order:** `BinaryQuadraticModel.to_qubo` and `to_ising` return key pairs in a different orientation. `Model.to_qubo` and `Model.to_ising` now sort each key pair to match the compiled QUBO.\n- **Zero values:** `to_qubo` can return integer `0` for some values. `CompiledQubo._eval_if_not_float` now accepts `int` as well as `float`.\n\n## Dependency declarations\n`requirements.txt` and `setup.py` now say `dimod>=0.8.4`. The client has no lockfile. I left the `dwave-neal` declarations alone: `requirements.txt` pins `==0.4.2` while the lock installs 0.4.5, which `setup.py`'s `>=0.4.2` allows.\n\n## Validation\nThe final run followed the declared order: install commands, version probe (dimod 0.8.4, imports), then both validations.\n- Notebook `integer_partition.ipynb`: passed (exec 25).\n- pytest on the 11 listed test files: 80 passed (exec 26).\n\nThe sandbox is stopped. The full `git diff` is above. The ledger and logs are in `stage2/`.",
+  "cost": {
+    "total_cost_usd": 0.36812190000000006,
+    "input_tokens": 42,
+    "output_tokens": 11079,
+    "cache_read_input_tokens": 680979,
+    "cache_creation_input_tokens": 48334
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2041,
+      "outputTokens": 26,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0002171,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 42,
+      "outputTokens": 11079,
+      "cacheReadInputTokens": 680979,
+      "cacheCreationInputTokens": 48334,
+      "webSearchRequests": 0,
+      "costUSD": 0.36790480000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 2083,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 102.496,
+  "api_duration_s": 86.968,
+  "turns": 23,
+  "tool_calls": {
+    "Read": 2,
+    "Bash": 20
+  },
+  "script_calls": {
+    "preflight": 1,
+    "handoff": 1,
+    "sandbox": 10,
+    "py_locate": 1,
+    "ast_context": 1,
+    "repair_report": 3
+  },
+  "bash_commands": 20,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 98
+  },
+  "launch": {
+    "started": "2026-10-16T01:35:13",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T01:36:56",
+    "wall_s": 103.6,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 9 BC dispositions, validation=passed, dimod==0.8.4 in the sandbox\n"
+  },
+  "diff_stat": " pyqubo/core/compiled_qubo.py | 2 +-\n pyqubo/core/model.py         | 8 +++++++-\n pyqubo/utils/solver.py       | 4 ++--\n requirements.txt             | 2 +-\n setup.py                     | 2 +-\n 5 files changed, 12 insertions(+), 6 deletions(-)\n"
+}

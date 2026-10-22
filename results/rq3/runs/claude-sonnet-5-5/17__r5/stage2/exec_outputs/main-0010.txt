@@ -1,0 +1,41 @@
+            num_qubits=num_qubits,
+            reps=reps,
+            entanglement="linear",
+            su2_gates=["ry"],
+        )
+    
+        circuit = circuit.decompose()
+    
+        params = [np.random.random() * 2 * np.pi for _ in circuit.parameters]
+        circuit = circuit.assign_parameters(params)
+    
+        observables = PauliList(["Z" * num_qubits])
+    
+        partitioned_problem = partition_problem(
+            circuit=circuit, partition_labels=partition_labels, observables=observables
+        )
+        subcircuits = partitioned_problem.subcircuits
+        subobservables = partitioned_problem.subobservables
+        bases = partitioned_problem.bases
+    
+        subexperiments, coefficients = generate_cutting_experiments(
+            circuits=subcircuits, observables=subobservables, num_samples=np.inf
+        )
+        # Set up a Qiskit Aer Sampler primitive for each circuit partition
+        samplers = {
+            label: Sampler(run_options={"shots": 2 ** 12})
+            for label in subexperiments.keys()
+        }
+    
+        # Retrieve results from each partition's subexperiments
+        results = {
+            label: sampler.run(subexperiments[label]).result()
+            for label, sampler in samplers.items()
+        }
+    
+        sampler_exact = Sampler(run_options={"shots": None})
+        qc_meas = circuit.measure_all(inplace=False)
+        result_exact = sampler_exact.run(qc_meas).result()
+    
+>       exact_experiment = result_exact.experiments[0]
+E       AttributeError: 'SamplerResult' object has no attribute 'experiments'

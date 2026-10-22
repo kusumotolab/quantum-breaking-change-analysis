@@ -1,0 +1,362 @@
+=================================================================================
+src/recommender/recommender_engine.py:108-110 (function _make_all_to_all_backend)
+  BC 36: line 110 col 11 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  108  def _make_all_to_all_backend(device_qubits: int, basis_gates: list[str]) -> GenericBackendV2:
+  109      coupling_map = CouplingMap.from_full(device_qubits) if device_qubits > 1 else CouplingMap([])
+  110      return GenericBackendV2(device_qubits, basis_gates=basis_gates, coupling_map=coupling_map)
+==================================================
+src/recommender/recommender_engine.py:382-563 (if)
+  BC 36: line 475 col 22 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  BC 36: line 512 col 22 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  382          if ibm_service and device in available_devices:
+  383              ibm_device = ibm_service.backend(device)
+  384              # Fetch SX gate information
+  385              sxlist = list(ibm_device.target["sx"].items())
+  386              # Calculate mean SX error and duration (ignore None/NaN; use safe fallbacks)
+  387              sx_errorlist = []
+  388              sx_durationlist = []
+  389              for i in range(len(sxlist)):
+  390                  err = sxlist[i][1].error
+  391                  dur = sxlist[i][1].duration
+  392                  if err is not None and np.isfinite(err) and err < 1:
+  393                      sx_errorlist.append(err)
+  394                  if dur is not None and np.isfinite(dur):
+  395                      sx_durationlist.append(dur)
+  396              single_qubit_gate_error = mean(sx_errorlist) if sx_errorlist else 0.002  # fallback
+  397              single_qubit_gate_timing = mean(sx_durationlist) if sx_durationlist else 35e-9
+  398  
+  399              # Fetch ECR (two-qubit) information
+  400              ecrlist = list(ibm_device.target["ecr"].items())
+  401              ecr_errorlist = []
+  402              ecr_durationlist = []
+  403              for i in range(len(ecrlist)):
+  404                  err = ecrlist[i][1].error
+  405                  dur = ecrlist[i][1].duration
+  406                  if err is not None and np.isfinite(err) and err < 1:
+  407                      ecr_errorlist.append(err)
+  408                  if dur is not None and np.isfinite(dur):
+  409                      ecr_durationlist.append(dur)
+  410              two_qubit_gate_error = mean(ecr_errorlist) if ecr_errorlist else 0.03  # fallback
+  411              two_qubit_gate_timing = mean(ecr_durationlist) if ecr_durationlist else 300e-9
+  412  
+  413              # Fetch measurement information
+  414              measlist = list(ibm_device.target["measure"].items())
+  415              meas_errorlist = []
+  416              for i in range(len(measlist)):
+  417                  err = measlist[i][1].error
+  418                  if err is not None and np.isfinite(err) and err < 1:
+  419                      meas_errorlist.append(err)
+  420              measurement_error = mean(meas_errorlist) if meas_errorlist else 0.03  # fallback
+  421  
+  422              # --- Manual overrides for IBM devices ---
+  423              if device == "ibm_kyiv":
+  424                  single_qubit_gate_error = 2.786e-4
+  425                  two_qubit_gate_error = 1.179e-2
+  426                  measurement_error = 7.0e-3
+  427                  t1_relaxation_time = 257.84e-6
+  428                  t2_relaxation_time = 108.63e-6
+  429  
+  430              elif device == "ibm_sherbrooke":
+  431                  single_qubit_gate_error = 2.212e-4
+  432                  two_qubit_gate_error = 7.749e-3
+  433                  measurement_error = 1.29e-2
+  434                  t1_relaxation_time = 261.13e-6
+  435                  t2_relaxation_time = 168.22e-6
+  436  
+  437              elif device == "ibm_brisbane":
+  438                  single_qubit_gate_error = 2.482e-4
+  439                  two_qubit_gate_error = 7.689e-3
+  440                  measurement_error = 1.29e-2
+  441                  t1_relaxation_time = 220.89e-6
+  442                  t2_relaxation_time = 133.75e-6
+  443  
+  444              errors = _sanitize_errors(
+  445                  {
+  446                      "single_qubit": single_qubit_gate_error,
+  447                      "two_qubit": two_qubit_gate_error,
+  448                      "measurement": measurement_error,
+  449                  },
+  450                  device
+  451              )
+  452  
+  453  
+  454              single_qubit_gate_error = errors["single_qubit"]
+  455              two_qubit_gate_error = errors["two_qubit"]
+  456              measurement_error = errors["measurement"]
+  457  
+  458              t1_list = []
+  459              t2_list = []
+  460              # for i in range(0, 127):
+  461              #     t1_list.append(ibm_device.qubit_properties(i).t1)
+  462              #     t2_list.append(ibm_device.qubit_properties(i).t2)
+  463              for i in range(ibm_device.num_qubits):
+  464                  qp = ibm_device.qubit_properties(i)
+  465                  if qp is not None:
+  466                      t1_list.append(qp.t1)
+  467                      t2_list.append(qp.t2)
+  468              t1_relaxation_time = mean(t1_list)
+  469              t2_relaxation_time = mean(t2_list)
+  470  
+  471              # IBM fake backend
+  472              coupling_map = ibm_device.coupling_map
+  473              device_qubits = ibm_device.num_qubits
+  474              basis_gates = ibm_device.configuration().basis_gates
+  475              backend = GenericBackendV2(device_qubits, basis_gates=basis_gates, coupling_map=coupling_map)
+  476  
+  477              saved_dict = {
+  478                  "name": device,
+  479                  "coupling_map": list(coupling_map),
+  480                  "basis_gates": basis_gates,
+  481                  "device_qubits": device_qubits,
+  482                  "errors": {
+  483                      "single_qubit": single_qubit_gate_error,
+  484                      "two_qubit": two_qubit_gate_error,
+  485                      "measurement": measurement_error
+  486                  },
+  487                  "gate_timings": {
+  488                      "single_qubit": single_qubit_gate_timing,
+  489                      "two_qubit": two_qubit_gate_timing
+  490                  },
+  491                  "relaxation_times": {
+  492                      "t1": t1_relaxation_time,
+  493                      "t2": t2_relaxation_time
+  494                  },
+  495              }
+  496  
+  497              _save_saved_device_info(device, saved_dict)
+  498          else:
+  499              saved_dict = _load_saved_device_info(device)
+  500              if saved_dict is None:
+  501                  raise FileNotFoundError(
+  502                      f"Missing cached IBM calibration metadata for '{device}' at {_device_info_path(device)}. "
+  503                      "Use an IBM service session or install package data with device metadata."
+  504                  )
+  505  
+  506              if available_devices:
+  507                  device = device + " (unavailable)"
+  508  
+  509              coupling_map = saved_dict["coupling_map"]
+  510              basis_gates = saved_dict["basis_gates"]
+  511              device_qubits = saved_dict["device_qubits"]
+  512              backend = GenericBackendV2(device_qubits, basis_gates=basis_gates, coupling_map=coupling_map)
+  513              single_qubit_gate_error = saved_dict["errors"]["single_qubit"]
+  514              two_qubit_gate_error = saved_dict["errors"]["two_qubit"]
+  515              measurement_error = saved_dict["errors"]["measurement"]
+  516              single_qubit_gate_timing = saved_dict["gate_timings"]["single_qubit"]
+  517              two_qubit_gate_timing = saved_dict["gate_timings"]["two_qubit"]
+  518              t1_relaxation_time = saved_dict["relaxation_times"]["t1"]
+  519              t2_relaxation_time = saved_dict["relaxation_times"]["t2"]
+  520  
+  521              # --- Manual overrides for IBM devices ---
+  522              if device == "ibm_kyiv":
+  523                  single_qubit_gate_error = 2.786e-4
+  524                  two_qubit_gate_error = 1.179e-2
+  525                  measurement_error = 7.0e-3
+  526                  t1_relaxation_time = 257.84e-6
+  527                  t2_relaxation_time = 108.63e-6
+  528  
+  529              elif device == "ibm_sherbrooke":
+  530                  single_qubit_gate_error = 2.212e-4
+  531                  two_qubit_gate_error = 7.749e-3
+  532                  measurement_error = 1.29e-2
+  533                  t1_relaxation_time = 261.13e-6
+  534                  t2_relaxation_time = 168.22e-6
+  535  
+  536              elif device == "ibm_brisbane":
+  537                  single_qubit_gate_error = 2.482e-4
+  538                  two_qubit_gate_error = 7.689e-3
+  539                  measurement_error = 1.29e-2
+  540                  t1_relaxation_time = 220.89e-6
+  541                  t2_relaxation_time = 133.75e-6
+  542  
+  543              errors = _sanitize_errors(
+  544                  {
+  545                      "single_qubit": single_qubit_gate_error,
+  546                      "two_qubit": two_qubit_gate_error,
+  547                      "measurement": measurement_error,
+  548                  },
+  549                  device
+  550              )
+  551  
+  552  
+  553              errors = _sanitize_errors(
+  554                  {
+  555                      "single_qubit": single_qubit_gate_error,
+  556                      "two_qubit": two_qubit_gate_error,
+  557                      "measurement": measurement_error,
+  558                  },
+  559                  device
+  560              )
+  561              single_qubit_gate_error = errors["single_qubit"]
+  562              two_qubit_gate_error = errors["two_qubit"]
+  563              measurement_error = errors["measurement"]
+==================================================
+src/recommender/recommender_engine.py:565-584 (if)
+  BC 36: line 584 col 18 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  565      if device == "Rigetti Ankaa-2":
+  566          if available_devices and device not in available_devices:
+  567              device = device + " (unavailable)"
+  568          # Error rates for estimating the error
+  569          # Calibration json from the Braket Console:
+  570          # https://eu-north-1.console.aws.amazon.com/braket/home?region=eu-north-1#/devices/arn:aws:braket:us-west-1::device/qpu/rigetti/Ankaa-2
+  571          single_qubit_gate_error = 0.001931
+  572          two_qubit_gate_error = 0.11794
+  573          measurement_error = 0.06565
+  574          t1_relaxation_time = 13.012 * 10 ** (-6)
+  575          t2_relaxation_time = 11.999 * 10 ** (-6)
+  576          # Gate timings for estimating the time to execute a circuit
+  577          single_qubit_gate_timing = 40 * 10 ** (-9)
+  578          two_qubit_gate_timing = 70 * 10 ** (-9)
+  579  
+  580          # Rigetti Ankaa-2 84-qubit fake backend
+  581          coupling_map_path = os.path.join(dirname, 'coupling_maps/rigetti_ankaa2_coupling_map.npy')
+  582          coupling_map = CouplingMap(np.load(coupling_map_path))
+  583          device_qubits = 84
+  584          backend = GenericBackendV2(device_qubits, basis_gates=['rx', 'rz', 'cz', 'iswap'], coupling_map=coupling_map)
+==================================================
+src/recommender/recommender_engine.py:586-603 (if)
+  BC 36: line 603 col 18 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  586      if device == "Rigetti Ankaa-9Q-3":
+  587          if available_devices and device not in available_devices:
+  588              device = device + " (unavailable)"
+  589          # Error rates for estimating the error
+  590          single_qubit_gate_error = 0.001
+  591          two_qubit_gate_error = 0.008
+  592          measurement_error = 0.06565  # Not found, using the Rigetti Ankaa-2 measurement error instead
+  593          t1_relaxation_time = 21 * 10 ** (-6)
+  594          t2_relaxation_time = 24 * 10 ** (-6)
+  595          # Gate timings for estimating the time to execute a circuit
+  596          single_qubit_gate_timing = 40 * 10 ** (-9)  # Not found, using the Rigetti Ankaa-2 timing instead
+  597          two_qubit_gate_timing = 70 * 10 ** (-9)  # Not found, using the Rigetti Ankaa-2 timing instead
+  598  
+  599          # Rigetti Ankaa-9Q-3 9-qubit fake backend
+  600          coupling_map_path = os.path.join(dirname, 'coupling_maps/rigetti_ankaa_9q_3_coupling_map.npy')
+  601          coupling_map = CouplingMap(np.load(coupling_map_path))
+  602          device_qubits = 9
+  603          backend = GenericBackendV2(device_qubits, basis_gates=['rx', 'rz', 'cz', 'iswap'], coupling_map=coupling_map)
+==================================================
+src/recommender/recommender_engine.py:606-697 (if)
+  BC 36: line 619 col 22 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  BC 36: line 675 col 22 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  606          if device not in available_devices:
+  607              saved_dict = _load_saved_device_info(device)
+  608              if saved_dict is None:
+  609                  raise FileNotFoundError(
+  610                      f"Missing cached calibration metadata for '{device}' at {_device_info_path(device)}."
+  611                  )
+  612  
+  613              if available_devices:
+  614                  device = device + " (unavailable)"
+  615  
+  616              coupling_map = saved_dict["coupling_map"]
+  617              basis_gates = saved_dict["basis_gates"]
+  618              device_qubits = saved_dict["device_qubits"]
+  619              backend = GenericBackendV2(device_qubits, basis_gates=basis_gates, coupling_map=coupling_map)
+  620              single_qubit_gate_error = saved_dict["errors"]["single_qubit"]
+  621              two_qubit_gate_error = saved_dict["errors"]["two_qubit"]
+  622              measurement_error = saved_dict["errors"]["measurement"]
+  623  
+  624              errors = _sanitize_errors(
+  625                  {
+  626                      "single_qubit": single_qubit_gate_error,
+  627                      "two_qubit": two_qubit_gate_error,
+  628                      "measurement": measurement_error,
+  629                  },
+  630                  device
+  631              )
+  632              single_qubit_gate_error = errors["single_qubit"]
+  633              two_qubit_gate_error = errors["two_qubit"]
+  634              measurement_error = errors["measurement"]
+  635  
+  636              single_qubit_gate_timing = saved_dict["gate_timings"]["single_qubit"]
+  637              two_qubit_gate_timing = saved_dict["gate_timings"]["two_qubit"]
+  638              t1_relaxation_time = saved_dict["relaxation_times"]["t1"]
+  639              t2_relaxation_time = saved_dict["relaxation_times"]["t2"]
+  640          else:
+  641              aws_device = _get_aws_device("arn:aws:braket:eu-north-1::device/qpu/iqm/Garnet", device)
+  642  
+  643              single_qubit_gate_error = []
+  644              measurement_error = []
+  645              t1_relaxation_time = []
+  646              t2_relaxation_time = []
+  647  
+  648              for qubit in aws_device.properties.provider.properties["one_qubit"]:
+  649                  single_qubit_gate_error.append(
+  650                      1 - aws_device.properties.provider.properties["one_qubit"][qubit]["f1Q_simultaneous_RB"])
+  651                  t1_relaxation_time.append(aws_device.properties.provider.properties["one_qubit"][qubit]["T1"])
+  652                  t2_relaxation_time.append(aws_device.properties.provider.properties["one_qubit"][qubit]["T2"])
+  653                  measurement_error.append(1 - aws_device.properties.provider.properties["one_qubit"][qubit]["fRO"])
+  654              single_qubit_gate_error = mean(single_qubit_gate_error)
+  655              measurement_error = mean(measurement_error)
+  656              t1_relaxation_time = mean(t1_relaxation_time)
+  657              t2_relaxation_time = mean(t2_relaxation_time)
+  658  
+  659              two_qubit_gate_error = []
+  660              for qubit_pair in aws_device.properties.provider.properties["two_qubit"]:
+  661                  two_qubit_gate_error.append(1 - aws_device.properties.provider.properties["two_qubit"][qubit_pair][
+  662                      "f2Q_simultaneous_RB_Clifford"])
+  663              two_qubit_gate_error = mean(two_qubit_gate_error)
+  664  
+  665              # Gate timings for estimating the time to execute a circuit
+  666              # Gate timing calibration json not available, using:
+  667              # https://web.archive.org/web/20241126104255/https://aws.amazon.com/braket/quantum-computers/iqm/
+  668              single_qubit_gate_timing = 20 * 10 ** (-9)
+  669              two_qubit_gate_timing = 40 * 10 ** (-9)
+  670  
+  671              coupling_map_path = os.path.join(dirname, 'coupling_maps/iqm_garnet_coupling_map.npy')
+  672              coupling_map = CouplingMap(np.load(coupling_map_path))
+  673              device_qubits = 20
+  674              basis_gates = ['id', 'r', 'cz']
+  675              backend = GenericBackendV2(device_qubits, basis_gates=basis_gates, coupling_map=coupling_map)
+  676  
+  677              saved_dict = {
+  678                  "name": device,
+  679                  "coupling_map": list(coupling_map),
+  680                  "basis_gates": basis_gates,
+  681                  "device_qubits": device_qubits,
+  682                  "errors": {
+  683                      "single_qubit": single_qubit_gate_error,
+  684                      "two_qubit": two_qubit_gate_error,
+  685                      "measurement": measurement_error
+  686                  },
+  687                  "gate_timings": {
+  688                      "single_qubit": single_qubit_gate_timing,
+  689                      "two_qubit": two_qubit_gate_timing
+  690                  },
+  691                  "relaxation_times": {
+  692                      "t1": t1_relaxation_time,
+  693                      "t2": t2_relaxation_time
+  694                  },
+  695              }
+  696  
+  697              _save_saved_device_info(device, saved_dict)
+==================================================
+src/recommender/recommender_engine.py:699-710 (if)
+  BC 36: line 704 col 18 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  699      if device == "IQM Helmi":
+  700          # IQM Helmi 5-qubit fake backend
+  701          coupling_map_path = os.path.join(dirname, 'coupling_maps/iqm_helmi_coupling_map.npy')
+  702          coupling_map = CouplingMap(np.load(coupling_map_path))
+  703          device_qubits = 5
+  704          backend = GenericBackendV2(device_qubits, basis_gates=['id', 'r', 'cz'], coupling_map=coupling_map)
+  705          single_qubit_gate_error = 0.0038
+  706          two_qubit_gate_error = 0.039
+  707          single_qubit_gate_timing = 120 * 10 ** (-9)
+  708          two_qubit_gate_timing = 120 * 10 ** (-9)
+  709          t1_relaxation_time = 35.74 * 10 ** (-6)
+  710          t2_relaxation_time = 17.464 * 10 ** (-6)
+==================================================
+src/recommender/recommender_engine.py:984-995 (if)
+  BC 16: line 994 col 36 call high via import [pylocate]  call qiskit.transpile
+  984                  if (
+  985                      "Quantinuum" in device
+  986                      and hasattr(device_dict["backend"], "get_compiled_circuit")
+  987                      and qiskit_to_tk is not None
+  988                      and tk_to_qiskit is not None
+  989                  ):
+  990                      qc_tk = qiskit_to_tk(qc)
+  991                      compiled_qc = device_dict["backend"].get_compiled_circuit(qc_tk)
+  992                      qc_transpiled = tk_to_qiskit(compiled_qc)
+  993                  else:
+  994                      qc_transpiled = transpile(qc, device_dict["backend"], seed_transpiler=77, layout_method='sabre',
+  995                                                routing_method='sabre', optimization_level=3)

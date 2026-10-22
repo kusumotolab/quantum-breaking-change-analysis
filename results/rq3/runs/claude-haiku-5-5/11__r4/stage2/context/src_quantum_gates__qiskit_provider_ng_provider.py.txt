@@ -1,0 +1,61 @@
+=================================================================
+src/quantum_gates/_qiskit_provider/ng_provider.py:1-1 (statement)
+  BC 7: line 1 col 29 import high via import [pylocate]  ref qiskit.providers.ProviderV1
+    1  from qiskit.providers import ProviderV1
+=================================================================================
+src/quantum_gates/_qiskit_provider/ng_provider.py:8-61 (class NoisyGatesProvider)
+  BC 7: line 8 col 25 subclass high via import [pylocate]  ref qiskit.providers.ProviderV1
+    8  class NoisyGatesProvider(ProviderV1):
+    9      """Provider for backends for Noisy Gates model.
+   10      At the moment is possible to use a backend that work alongside with IBM real device
+   11      """
+   12  
+   13      def __init__(self, token=None):
+   14          """
+   15  
+   16          Args:
+   17              token (str): Token for the availability of real device from IBM. Defaults to None.
+   18          """
+   19          super().__init__()
+   20          self.token = token
+   21  
+   22          if token is not None:
+   23              self.qiskit_provider = QiskitRuntimeService(channel='ibm_quantum', token=self.token)
+   24          else:
+   25              print("Warning: Load fake backend because there was no token provided.")
+   26              self.qiskit_provider = FakeProviderForBackendV2()
+   27  
+   28      def backends(self):
+   29          return 
+   30  
+   31      def ibm_backends(self, **kwargs):
+   32          """Show the possible usable device from IBM
+   33  
+   34          Raises:
+   35              ValueError: If a token is not provided, it's not possibile to access to IBM device
+   36  
+   37          Returns:
+   38              List: List of available device from IBM
+   39          """
+   40          if self.token is None:
+   41              print("Warning: Load fake backend because there was no token provided.")
+   42          return self.qiskit_provider.backends()
+   43  
+   44      def get_ibm_backend(self, name_backend, **kwargs) -> NoisyGatesBackend:
+   45          """Choose one of the real device to simulare the features during the running process
+   46  
+   47          Args:
+   48              name_backend (str): Name of the device from IBM, real if it's provided a token, fake if there isn't a token
+   49                                  example: - if the device is real the name is 'ibm_sherbrooke'
+   50                                           - if the devise is fake the name is 'fake_sherbrooke'
+   51  
+   52          Raises:
+   53              ValueError: If a token is not provided, it's not possibile to access to IBM device 
+   54  
+   55          Returns:
+   56              NoisyGatesBackend: Return a noisy gates backend that use ibm_device as real device from IBM
+   57          """
+   58          assert self.token or name_backend.startswith("fake"), "Token is required to access to IBM device."
+   59          ibm_device = self.qiskit_provider.backend(name=name_backend)
+   60          backend = NoisyGatesBackend(device=ibm_device)
+   61          return backend

@@ -1,0 +1,374 @@
+diff --git a/paulicirq.egg-info/PKG-INFO b/paulicirq.egg-info/PKG-INFO
+new file mode 100644
+index 0000000..d71b1b3
+--- /dev/null
++++ b/paulicirq.egg-info/PKG-INFO
+@@ -0,0 +1,19 @@
++Metadata-Version: 2.1
++Name: paulicirq
++Version: 0.1.0
++Home-page: https://github.com/Psrit/paulicirq
++Author: psrit
++Author-email: xiaojx13@outlook.com
++Classifier: Environment :: Console
++Classifier: Intended Audience :: Developers
++Classifier: Intended Audience :: Education
++Classifier: Operating System :: Unix
++Classifier: Programming Language :: Python
++Classifier: Topic :: Software Development :: Libraries :: Python Modules
++Description-Content-Type: text/markdown
++
++# paulicirq
++
++This is a toolkit for developing quantum computing projects, which is based on [Cirq](https://github.com/quantumlib/Cirq), [OpenFermion](https://github.com/quantumlib/OpenFermion) and [TensorFlow Quantum](https://github.com/tensorflow/quantum).
++
++This package contains implementations for some quantum algorithms like overlap test, gates which may be used as building blocks in quantum circuits, and quantum layers that can get trained in TensorFlow Quantum models.
+diff --git a/paulicirq.egg-info/SOURCES.txt b/paulicirq.egg-info/SOURCES.txt
+new file mode 100644
+index 0000000..6825591
+--- /dev/null
++++ b/paulicirq.egg-info/SOURCES.txt
+@@ -0,0 +1,34 @@
++README.md
++setup.py
++paulicirq/__init__.py
++paulicirq/_version.py
++paulicirq/grad.py
++paulicirq/linear_combinations.py
++paulicirq/op_tree.py
++paulicirq/pauli.py
++paulicirq.egg-info/PKG-INFO
++paulicirq.egg-info/SOURCES.txt
++paulicirq.egg-info/dependency_links.txt
++paulicirq.egg-info/requires.txt
++paulicirq.egg-info/top_level.txt
++paulicirq/algorithms/__init__.py
++paulicirq/algorithms/pauliword.py
++paulicirq/algorithms/qubit_reduce.py
++paulicirq/gates/__init__.py
++paulicirq/gates/controlled_gates.py
++paulicirq/gates/gate_block.py
++paulicirq/gates/general_rotation.py
++paulicirq/gates/hadamard_test_gate.py
++paulicirq/gates/overlap_test_gate.py
++paulicirq/gates/pauli_exp_gates.py
++paulicirq/gates/random_gates.py
++paulicirq/gates/swap_test_gate.py
++paulicirq/gates/universal_gate_set.py
++paulicirq/layers/__init__.py
++paulicirq/layers/addpqc.py
++paulicirq/layers/swaptest.py
++paulicirq/utils/__init__.py
++paulicirq/utils/_cirq.py
++paulicirq/utils/_numpy.py
++paulicirq/utils/_python.py
++paulicirq/utils/_tf.py
+\ No newline at end of file
+diff --git a/paulicirq.egg-info/dependency_links.txt b/paulicirq.egg-info/dependency_links.txt
+new file mode 100644
+index 0000000..8b13789
+--- /dev/null
++++ b/paulicirq.egg-info/dependency_links.txt
+@@ -0,0 +1 @@
++
+diff --git a/paulicirq.egg-info/requires.txt b/paulicirq.egg-info/requires.txt
+new file mode 100644
+index 0000000..02c96ee
+--- /dev/null
++++ b/paulicirq.egg-info/requires.txt
+@@ -0,0 +1,4 @@
++cirq==0.5.0
++ddt
++openfermion>=0.10.0
++mpmath
+diff --git a/paulicirq.egg-info/top_level.txt b/paulicirq.egg-info/top_level.txt
+new file mode 100644
+index 0000000..70d809f
+--- /dev/null
++++ b/paulicirq.egg-info/top_level.txt
+@@ -0,0 +1 @@
++paulicirq
+diff --git a/paulicirq/gates/gate_block.py b/paulicirq/gates/gate_block.py
+index c09dc22..1c9aaed 100644
+--- a/paulicirq/gates/gate_block.py
++++ b/paulicirq/gates/gate_block.py
+@@ -30,9 +30,11 @@ class GateBlock(cirq.Gate):
+         return cirq.protocols.is_parameterized(_circuit)
+ 
+     # Necessary for parametrized gate when optimized in an ansatz:
+-    def _resolve_parameters_(self, param_resolver: cirq.ParamResolver) -> "GateBlock":
++    def _resolve_parameters_(
++        self, param_resolver: cirq.ParamResolver, recursive: bool = True
++    ) -> "GateBlock":
+         _resolved_op_generator = cirq.resolve_parameters(
+-            self._op_generator, param_resolver
++            self._op_generator, param_resolver, recursive
+         )
+ 
+         return GateBlock(_resolved_op_generator, **self._generator_kwargs)
+diff --git a/paulicirq/gates/general_rotation.py b/paulicirq/gates/general_rotation.py
+index 9bf6bad..3a75e5a 100644
+--- a/paulicirq/gates/general_rotation.py
++++ b/paulicirq/gates/general_rotation.py
+@@ -49,12 +49,12 @@ class General1BitRotation(cirq.SingleQubitGate):
+         yield cirq.rz(self.rad3).on(q)
+ 
+     def _resolve_parameters_(
+-        self, param_resolver: cirq.ParamResolver
++        self, param_resolver: cirq.ParamResolver, recursive: bool = True
+     ) -> "General1BitRotation":
+         return General1BitRotation(
+-            rad1=param_resolver.value_of(self.rad1),
+-            rad2=param_resolver.value_of(self.rad2),
+-            rad3=param_resolver.value_of(self.rad3)
++            rad1=param_resolver.value_of(self.rad1, recursive),
++            rad2=param_resolver.value_of(self.rad2, recursive),
++            rad3=param_resolver.value_of(self.rad3, recursive)
+         )
+ 
+     def _circuit_diagram_info_(
+diff --git a/paulicirq/gates/hadamard_test_gate.py b/paulicirq/gates/hadamard_test_gate.py
+index eac0413..179021e 100644
+--- a/paulicirq/gates/hadamard_test_gate.py
++++ b/paulicirq/gates/hadamard_test_gate.py
+@@ -1,7 +1,7 @@
+ import typing
+ 
+ import cirq
+-from cirq import TrialResult
++from cirq import Result
+ 
+ from paulicirq.utils import generate_auxiliary_qubit, get_all_measurement_keys
+ 
+@@ -79,7 +79,7 @@ def add_hadamard_test(
+ 
+ 
+ def inner_product_from_hadamard_test_result(
+-        run_result: TrialResult,
++        run_result: Result,
+         hadamard_measurement_key: str,
+         is_imaginary_part: bool
+ ) -> float:
+diff --git a/paulicirq/gates/overlap_test_gate.py b/paulicirq/gates/overlap_test_gate.py
+index 57c5dc5..d2c4e77 100644
+--- a/paulicirq/gates/overlap_test_gate.py
++++ b/paulicirq/gates/overlap_test_gate.py
+@@ -3,7 +3,7 @@ import typing
+ 
+ import numpy as np
+ import cirq
+-from cirq import TrialResult
++from cirq import Result
+ 
+ from paulicirq.utils import get_all_measurement_keys
+ 
+@@ -73,7 +73,7 @@ def add_overlap_test(
+ 
+ 
+ def inner_product_from_overlap_test_result(
+-        run_result: TrialResult,
++        run_result: Result,
+         overlap_measurement_key: str
+ ) -> float:
+     from collections import Counter
+diff --git a/paulicirq/gates/pauli_exp_gates.py b/paulicirq/gates/pauli_exp_gates.py
+index cb40363..3c373b3 100644
+--- a/paulicirq/gates/pauli_exp_gates.py
++++ b/paulicirq/gates/pauli_exp_gates.py
+@@ -59,9 +59,11 @@ class GlobalPhaseGate(cirq.SingleQubitGate, cirq.EigenGate):
+         yield cirq.X.on(qubits[0])
+ 
+     # Necessary for parametrized gate when optimized in an ansatz:
+-    def _resolve_parameters_(self, param_resolver: cirq.ParamResolver) -> "GlobalPhaseGate":
++    def _resolve_parameters_(
++        self, param_resolver: cirq.ParamResolver, recursive: bool = True
++    ) -> "GlobalPhaseGate":
+         return GlobalPhaseGate(
+-            rad=param_resolver.value_of(self.rad)
++            rad=param_resolver.value_of(self.rad, recursive)
+         )
+ 
+ 
+@@ -166,11 +168,13 @@ class TwoPauliExpGate(cirq.TwoQubitGate):
+             raise ValueError("invalid Pauli {}".format(pauli))
+ 
+     # Necessary for parametrized gate when optimized in an ansatz:
+-    def _resolve_parameters_(self, param_resolver: cirq.ParamResolver) -> "PauliWordExpGate":
++    def _resolve_parameters_(
++        self, param_resolver: cirq.ParamResolver, recursive: bool = True
++    ) -> "PauliWordExpGate":
+         return TwoPauliExpGate(
+             pauli0=self.pauli0,
+             pauli1=self.pauli1,
+-            rad=param_resolver.value_of(self.rad),
++            rad=param_resolver.value_of(self.rad, recursive),
+         )
+ 
+ 
+@@ -247,8 +251,10 @@ class PauliWordExpGate(cirq.Gate):
+                 )
+ 
+     # Necessary for parametrized gate when optimized in an ansatz:
+-    def _resolve_parameters_(self, param_resolver: cirq.ParamResolver) -> "PauliWordExpGate":
++    def _resolve_parameters_(
++        self, param_resolver: cirq.ParamResolver, recursive: bool = True
++    ) -> "PauliWordExpGate":
+         return PauliWordExpGate(
+-            coefficient=param_resolver.value_of(self.coefficient),
++            coefficient=param_resolver.value_of(self.coefficient, recursive),
+             pauli_word=self.pauli_word
+         )
+diff --git a/paulicirq/gates/swap_test_gate.py b/paulicirq/gates/swap_test_gate.py
+index 4028ded..fa81fed 100644
+--- a/paulicirq/gates/swap_test_gate.py
++++ b/paulicirq/gates/swap_test_gate.py
+@@ -1,7 +1,7 @@
+ import typing
+ 
+ import cirq
+-from cirq import TrialResult
++from cirq import Result
+ 
+ from paulicirq.utils import get_all_measurement_keys, generate_auxiliary_qubit
+ 
+@@ -97,7 +97,7 @@ def add_swap_test(
+ 
+ 
+ def inner_product_from_swap_test_result(
+-    run_result: TrialResult,
++    run_result: Result,
+     swap_measurement_key: str
+ ) -> float:
+     from collections import Counter
+diff --git a/paulicirq/linear_combinations.py b/paulicirq/linear_combinations.py
+index 5d03958..89f5bee 100644
+--- a/paulicirq/linear_combinations.py
++++ b/paulicirq/linear_combinations.py
+@@ -42,9 +42,10 @@ class LinearSymbolicDict(cirq.value.LinearDict[T]):
+     @staticmethod
+     def _resolve_parameters_of_term(
+             term: T,
+-            param_resolver: cirq.ParamResolverOrSimilarType
++            param_resolver: cirq.ParamResolverOrSimilarType,
++            recursive: bool = True
+     ) -> T:
+-        return cirq.resolve_parameters(term, param_resolver)
++        return cirq.resolve_parameters(term, param_resolver, recursive)
+ 
+     def _is_parameterized_(self) -> typing.Union[bool, type(NotImplemented)]:
+         for v, c in self._terms.items():
+@@ -60,15 +61,16 @@ class LinearSymbolicDict(cirq.value.LinearDict[T]):
+ 
+     def _resolve_parameters_(
+             self: TypeOfSelf,
+-            param_resolver: cirq.ParamResolverOrSimilarType
++            param_resolver: cirq.ParamResolverOrSimilarType,
++            recursive: bool = True
+     ) -> TypeOfSelf:
+         _resolved = type(self)({})
+ 
+         for v, c in self._terms.items():
+-            _c_resolved = resolve_scalar(c, param_resolver)
++            _c_resolved = resolve_scalar(c, param_resolver, recursive)
+ 
+             _resolved += type(self)({
+-                self._resolve_parameters_of_term(v, param_resolver):
++                self._resolve_parameters_of_term(v, param_resolver, recursive):
+                     _c_resolved
+             })
+ 
+@@ -95,10 +97,10 @@ class LinearCombinationOfMoments(LinearSymbolicDict[cirq.Moment]):
+         return False
+ 
+     @staticmethod
+-    def _resolve_parameters_of_term(term: cirq.Moment, param_resolver) \
++    def _resolve_parameters_of_term(term: cirq.Moment, param_resolver, recursive: bool = True) \
+             -> cirq.Moment:
+         _moment = cirq.Moment(
+-            cirq.resolve_parameters(op, param_resolver)
++            cirq.resolve_parameters(op, param_resolver, recursive)
+             for op in term.operations
+         )
+ 
+@@ -124,10 +126,10 @@ class LinearCombinationOfOperations(
+ 
+     @staticmethod
+     def _resolve_parameters_of_term(
+-            term: typing.Tuple[cirq.Operation], param_resolver
++            term: typing.Tuple[cirq.Operation], param_resolver, recursive: bool = True
+     ) -> typing.Tuple[cirq.Operation]:
+         _op_tuple = tuple(
+-            cirq.resolve_parameters(op, param_resolver)
++            cirq.resolve_parameters(op, param_resolver, recursive)
+             for op in term
+         )
+ 
+diff --git a/paulicirq/op_tree.py b/paulicirq/op_tree.py
+index b131aa8..4c20b31 100644
+--- a/paulicirq/op_tree.py
++++ b/paulicirq/op_tree.py
+@@ -39,14 +39,14 @@ class OpTreeGenerator(object):
+     def params(self) -> typing.Iterable[sympy.Symbol]:
+         pass
+ 
+-    def _resolve_parameters_(self, param_resolver: cirq.ParamResolver):
++    def _resolve_parameters_(self, param_resolver: cirq.ParamResolver, recursive: bool = True):
+         class _ParamResolvedGenerator(type(self)):
+             def __call__(_self, qubits, **kwargs) -> cirq.OP_TREE:
+                 _op_tree = self.__call__(qubits, **kwargs)
+                 _resolved_op_tree = cirq.transform_op_tree(
+                     _op_tree,
+                     op_transformation=(
+-                        lambda op: cirq.resolve_parameters(op, param_resolver)
++                        lambda op: cirq.resolve_parameters(op, param_resolver, recursive)
+                     )
+                 )
+ 
+diff --git a/paulicirq/utils/_cirq.py b/paulicirq/utils/_cirq.py
+index 5568596..9f653eb 100644
+--- a/paulicirq/utils/_cirq.py
++++ b/paulicirq/utils/_cirq.py
+@@ -12,7 +12,7 @@ def get_all_measurement_keys(circuit: cirq.Circuit) -> set:
+     for moment in circuit:
+         for op in moment:
+             if cirq.is_measurement(op):
+-                all_measurement_keys.add(cirq.measurement_key(op))
++                all_measurement_keys.add(cirq.measurement_key_name(op))
+ 
+     return all_measurement_keys
+ 
+@@ -128,9 +128,9 @@ def pauli_expansion_for_any_matrix(matrix: np.ndarray) -> cirq.LinearDict[str]:
+     return cirq.pauli_expansion(_HasUnitary(matrix))
+ 
+ 
+-def resolve_scalar(c, param_resolver: cirq.ParamResolverOrSimilarType):
++def resolve_scalar(c, param_resolver: cirq.ParamResolverOrSimilarType, recursive: bool = True):
+     try:
+-        _c_resolved = cirq.resolve_parameters(c, param_resolver)
++        _c_resolved = cirq.resolve_parameters(c, param_resolver, recursive)
+     except TypeError:
+         assert isinstance(c, sympy.Basic)
+         c = c.subs(cirq.ParamResolver(param_resolver).param_dict)
+diff --git a/requirements.txt b/requirements.txt
+index f64e791..2408bf4 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,4 +1,4 @@
+-cirq==0.8.2
++cirq==0.13.1
+ ddt>=1.4.1
+ openfermion>=0.10.0
+ mpmath
+diff --git a/setup.py b/setup.py
+index 36e1c82..b891604 100644
+--- a/setup.py
++++ b/setup.py
+@@ -17,7 +17,7 @@ description = "Toolkit for quantum computing based on Cirq."
+ long_description = open("README.md").read()
+ 
+ install_requires = [
+-    "cirq==0.5.0",
++    "cirq==0.13.1",
+     "ddt",
+     "openfermion>=0.10.0",
+     "mpmath"

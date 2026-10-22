@@ -1,0 +1,140 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 99
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "9f22694c-3cee-44f3-aa03-c44edf56c285",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done and `handoff.py validate` passed. Files are in `work/`: `bc_final_list.json` (90 BCs), `locator.json` (412 patterns), `locator2.json` (precision-reviewed), and `handoff.json` (with both commits). The library clone was only read, never modified.\n\n**Checks and handoff**\n- `handoff.py validate` passed (exit 0; `bc_count` 90, `pattern_count` 412). I used `--old-commit fa0491b…` and `--new-commit ee81e3e…`.\n- Every target name was checked against the source at 0.25.0 (the terra tag for 0.44.0) and 1.0.1 with a static resolver I wrote, including base-class and monkeypatch resolution. The resolver does not run imports.\n- Nine flagged entries are explained, not hidden:\n  - Seven are parameter-level removals where the function still exists at 1.0.1. I confirmed each by signature.\n  - Two are namespace or `__getattr__` mechanisms that exist at 0.25 but are not static bindings.\n- The range is the 0.45 and 1.0 release-note directories plus the root-level notes. The 0.25 notes are already in the old tag.\n\n**Choices and corrections**\n- **Dropped:** `deprecate_function` is still defined at 1.0.1 (as deprecated), so the note's removal claim does not hold. The flow-controller `append` removals do not apply, because those methods never existed at 0.25.\n- **Kept with a caveat:** `PrimitiveJob.submit` and `wait_for_final_state` are removed. At 0.25 the class derived from `JobV1`; at 1.0.1 it derives from `BasePrimitiveJob`.\n- **Precision pass:** I removed `?` from 16 generic member patterns (`i`, `iso`, `uc`, `header`, `index`, `append`, `replace`, `passes`, `submit`, `subgraph`, `draw`) and kept 31. I named the file `locator2.json` for the `locatorN` slot.\n- **Environment BCs:** five, covering the single `qiskit` distribution, dependency floors and the numpy<2 cap, platform and build floors, removed extras, and graphviz. For Stage 2, `probe_dist` should be `qiskit`, not `qiskit-terra`.\n\n**Not recorded**\n- The `qiskit.opflow` and `qiskit.algorithms` removals are recorded as module-level import BCs. The migration guides exist at 1.0.1, but I did not mine them beyond the release notes.\n- `QiskitTimelineStyle.link_interval_dt` is a dict key, not an API attribute, so it is not locatable.\n- `QasmSimulator.run` belongs to qiskit-aer, not this library.\n- VF2 threading, bit-interning limits and the `default` plugin-name reservation have no client-visible API change.\n\n**Gaps (`RequireInfoFlag` true on 11 BCs)**\n- Clifford subscript syntax (`cliff[i]`) is not located; only explicit dunder calls are.\n- The fake-provider removal lists every fake backend name from the 0.25 `backends` package, but the repair still has to scan for them.\n- The singleton write list covers `label`, `duration` and `unit` only.\n- Several BCs are behaviour-only with no signature to match (transpile barriers, `RemoveResetInZeroState`, `plot_histogram` input types, QPY default version, `Gate.control` definitions). These fire on every matching call and are for Stage 2 judgment.",
+  "cost": {
+    "total_cost_usd": 0.7351818750000001,
+    "input_tokens": 88,
+    "output_tokens": 153136,
+    "cache_read_input_tokens": 6284023,
+    "cache_creation_input_tokens": 265489
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1865,
+      "outputTokens": 153170,
+      "cacheReadInputTokens": 6284023,
+      "cacheCreationInputTokens": 265489,
+      "webSearchRequests": 0,
+      "costUSD": 0.7351818750000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 96882,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 704.634,
+  "api_duration_s": 677.019,
+  "turns": 46,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 41,
+    "bash": 1
+  },
+  "script_calls": {
+    "handoff": 3,
+    "transform_targets": 5
+  },
+  "bash_commands": 41,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 61,
+        "tool": "Bash",
+        "input": "awk '/^###/{ if ($0 ~ /\\/1\\.0\\//) {p=1; print} else p=0; next} p' scratch/breaking_notes.txt | cut -c1-380\nShow truncated 1.0 breaking-change note items",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 72,
+        "tool": "bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.1__r2 && awk '/^###/{ if ($0 ~ /\\/0\\.45\\//) p=1; else p=0; if (p) print; next} p' scratch/breaking_notes.txt | grep -v '^\\[upgrade\\] ' | grep -v '^\\[deprecations\\] ' | cut -c1-260\nShow 0.45 notes with non-generic",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 74,
+        "tool": "Bash",
+        "input": "awk '/^###/{ if ($0 ~ /\\/0\\.45\\//) p=1; else p=0; if (p) print; next} p' scratch/breaking_notes.txt | grep -v '^\\[upgrade\\] ' | grep -v '^\\[deprecations\\] ' | cut -c1-260\nShow 0.45 notes with non-generic section keys",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 523
+  },
+  "launch": {
+    "started": "2026-10-16T05:30:04",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T05:41:50",
+    "wall_s": 705.5,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"0.44.0\",\n  \"new_version\": \"1.0.1\",\n  \"bc_count\": 90,\n  \"pattern_count\": 412,\n  \"handoff_sha256\": \"2a053680d68626ecf8b6ea4ab7a016af4027a03d601f039abe2d8929de331e78\",\n  \"bc_list_sha256\": \"01fc4296937b3e54bd8159d9a1980c6d39c630d33e9cdbbda75acfd4b2eb7fa2\",\n  \"pattern_file_sha256\": \"883aed699ddc4f49a1f38736ca401409b8ac9918179e289913fdbb5ede726d04\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.1__r2/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.1__r2/work/locator2.json\"\n}\n"
+  }
+}

@@ -1,0 +1,110 @@
+def generate_scheduling(instruction_durations, scheduling_method, timing_constraints, target=None):
+    """Generate a post optimization scheduling :class:`~qiskit.transpiler.PassManager`
+
+    Args:
+        instruction_durations (dict): The dictionary of instruction durations
+        scheduling_method (str): The scheduling method to use, can either be
+            ``'asap'``/``'as_soon_as_possible'`` or
+            ``'alap'``/``'as_late_as_possible'``
+        timing_constraints (TimingConstraints): Hardware time alignment restrictions.
+        target (Target): The :class:`~.Target` object representing the backend
+
+    Returns:
+        PassManager: The scheduling pass manager
+
+    Raises:
+        TranspilerError: If the ``scheduling_method`` kwarg is not a valid value
+    """
+    scheduling = PassManager()
+    if scheduling_method:
+        # Do scheduling after unit conversion.
+        scheduler = {
+            "alap": ALAPScheduleAnalysis,
+            "as_late_as_possible": ALAPScheduleAnalysis,
+            "asap": ASAPScheduleAnalysis,
+            "as_soon_as_possible": ASAPScheduleAnalysis,
+        }
+        scheduling.append(TimeUnitConversion(instruction_durations, target=target))
+        try:
+            scheduling.append(scheduler[scheduling_method](instruction_durations, target=target))
+        except KeyError as ex:
+            raise TranspilerError(f"Invalid scheduling method {scheduling_method}.") from ex
+    elif instruction_durations:
+        # No scheduling. But do unit conversion for delays.
+        def _contains_delay(property_set):
+            return property_set["contains_delay"]
+
+        scheduling.append(ContainsInstruction("delay"))
+        scheduling.append(
+            ConditionalController(
+                TimeUnitConversion(instruction_durations, target=target), condition=_contains_delay
+            )
+        )
+    if (
+        timing_constraints.granularity != 1
+        or timing_constraints.min_length != 1
+        or timing_constraints.acquire_alignment != 1
+        or timing_constraints.pulse_alignment != 1
+    ):
+        # Run alignment analysis regardless of scheduling.
+
+        def _require_alignment(property_set):
+            return property_set["reschedule_required"]
+
+        scheduling.append(
+            InstructionDurationCheck(
+                acquire_alignment=timing_constraints.acquire_alignment,
+                pulse_alignment=timing_constraints.pulse_alignment,
+                target=target,
+            )
+        )
+        scheduling.append(
+            ConditionalController(
+                ConstrainedReschedule(
+                    acquire_alignment=timing_constraints.acquire_alignment,
+                    pulse_alignment=timing_constraints.pulse_alignment,
+                    target=target,
+                ),
+                condition=_require_alignment,
+            )
+        )
+60:    def __init__(
+61-        self,
+62-        fill_very_end: bool = True,
+63-        target: Target = None,
+64-        durations: InstructionDurations = None,
+65-    ):
+66-        """Create new padding delay pass.
+67-
+68-        Args:
+69-            fill_very_end: Set ``True`` to fill the end of circuit with delay.
+70-            target: The :class:`~.Target` representing the target backend.
+71-                If it is supplied and does not support delay instruction on a qubit,
+72-                padding passes do not pad any idle time of the qubit.
+73-            durations: The instruction durations. This is mostly for legacy applications without
+74-                a :class:`.Target`. The ``target`` argument should typically be used instead of
+75-                this and if both are specified ``target`` will supersede this argument.
+76-        """
+77-        super().__init__(target=target, durations=durations)
+78-        self.fill_very_end = fill_very_end
+79-
+80-    def _pad(
+81-        self,
+82-        dag: DAGCircuit,
+        target: Target = None,
+        durations: InstructionDurations = None,
+    ):
+        """BasePadding initializer.
+
+        Args:
+            target: The :class:`~.Target` representing the target backend.
+                If it supplied and it does not support delay instruction on a qubit,
+                padding passes do not pad any idle time of the qubit.
+            durations: The instruction durations. This is mostly for legacy applications without
+                a :class:`.Target`. The ``target`` argument should typically be used instead of
+                this and if both are specified ``target`` will supersede this argument.
+        """
+        super().__init__()
+        self.target = target
+        self.durations = durations
+

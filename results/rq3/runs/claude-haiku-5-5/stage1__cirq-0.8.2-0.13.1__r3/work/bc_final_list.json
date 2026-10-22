@@ -1,0 +1,760 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "BC_description": "cirq.channel and cirq.has_channel were removed in v0.13.0 (deprecated in v0.12.0 with deadline v0.13: 'cirq.channel -> cirq.kraus', 'cirq.has_channel -> cirq.has_kraus'). Source at v0.13.1 has no top-level binding for either name. Commit 033c604c ('Remove v0.13 deprecations', #4567, contained in v0.13.0) deleted both functions; their bodies were `return kraus(val, default=default)` and `return has_kraus(val, allow_decompose=allow_decompose)`. The same commit also removed the `_channel_` and `_has_channel_` hooks from GateOperation and the kraus protocol, so client classes that implement `_channel_` / `_has_channel_` are no longer consulted (they must implement `_kraus_` / `_has_kraus_`, which exist at v0.13.1 in cirq-core/cirq/protocols/kraus_protocol.py). The hook rename is not locatable by the AST locator and is recorded here only.",
+      "Reference": [
+        "release notes v0.12.0 (Objects marked deprecated: cirq.channel -> cirq.kraus, deadline v0.13; cirq.has_channel -> cirq.has_kraus)",
+        "release notes v0.13.0 (full change list, commit 033c604c Remove v0.13 deprecations #4567)",
+        "git commit 033c604c (in v0.13.0): cirq-core/cirq/protocols/kraus_protocol.py, cirq-core/cirq/__init__.py",
+        "v0.13.1 source: cirq-core/cirq/protocols/kraus_protocol.py:48 (_kraus_), :84 (_has_kraus_)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.channel",
+            "member": null
+          },
+          {
+            "fqn": "cirq.has_channel",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.channel(op)` / `cirq.has_channel(op)`. After: `cirq.kraus(op)` / `cirq.has_kraus(op)`. Both replacements are the bodies the removed functions delegated to in v0.12/v0.13 (commit 033c604c). For client classes that define `_channel_` or `_has_channel_`, rename the methods to `_kraus_` and `_has_kraus_`.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 1,
+      "BC_description": "cirq.SupportsChannel (the protocol class) was removed in v0.13.0. Deprecated in v0.12.0 as 'cirq.SupportChannel -> cirq.SupportKraus, deadline v0.13'; the v0.13 code uses the name cirq.SupportsKraus (cirq-core/cirq/__init__.py exports SupportsKraus, not SupportKraus). Commit 033c604c removed `class SupportsChannel(Protocol)` from cirq/protocols/kraus_protocol.py with the message 'use cirq.SupportsKraus instead'.",
+      "Reference": [
+        "release notes v0.12.0 (deprecation list: cirq.SupportChannel -> cirq.SupportKraus, deadline v0.13)",
+        "git commit 033c604c (in v0.13.0): cirq-core/cirq/protocols/kraus_protocol.py",
+        "v0.8.2 source: cirq/__init__.py exports SupportsChannel"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.SupportsChannel",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.SupportsChannel` (type annotations / isinstance on the protocol). After: `cirq.SupportsKraus`.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 2,
+      "BC_description": "cirq.measurement_key (the measurement-key protocol function) was removed in v0.13.1 (release notes v0.13.1: the measurement_key and measurement_keys protocols were removed; they were due in v0.13.0 but were missed). At v0.8.2 cirq.measurement_key(val, default) is defined in cirq/protocols/measurement_key_protocol.py:52 and is exported at top level. At v0.13.1 the protocol module defines measurement_key_name, measurement_key_names, measurement_key_obj and measurement_key_objs, and cirq.measurement_key is no longer bound. (The measurement_keys protocol is not in v0.8.2 and is not a 0.8.2-client concern.)",
+      "Reference": [
+        "release notes v0.13.1 (removes the measurement_key and measurement_keys protocols)",
+        "v0.8.2 source: cirq/protocols/measurement_key_protocol.py:52 (def measurement_key), cirq/__init__.py",
+        "v0.13.1 source: cirq-core/cirq/protocols/measurement_key_protocol.py:137 (def measurement_key_name), cirq-core/cirq/__init__.py (no measurement_key)",
+        "git commit 7d74e3cf (Flush missed v0.13 backlog items #4600, in v0.13.1)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.measurement_key",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.measurement_key(op)`. After: `cirq.measurement_key_name(op)`. The v0.8.2 function returned the value of `_measurement_key_`, and the v0.13.1 `measurement_key_name` returns the single key as str. Use `cirq.measurement_key_obj` if a MeasurementKey object is needed.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 3,
+      "BC_description": "cirq.TrialResult was removed in v0.11.0 ('TrialResult is now officially unsupported, use cirq.Result instead'). It was already deprecated in v0.9.0. At v0.8.2 it is a class in cirq/study/trial_result.py and is exported at top level. At v0.13.1 the class is cirq.Result (cirq-core/cirq/study/result.py:83) and no TrialResult name is bound. Old JSON files that contain TrialResult need the type name replaced by Result (release notes v0.11.0).",
+      "Reference": [
+        "release notes v0.11.0 (Removed objects that were deprecated: TrialResult -> Result, with the JSON search-and-replace note)",
+        "release notes v0.9.0 and v0.9.1 (TrialResult deprecated and the JSON fix)",
+        "v0.8.2 source: cirq/study/trial_result.py:73 (class TrialResult)",
+        "v0.13.1 source: cirq-core/cirq/study/result.py:83 (class Result)"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.TrialResult",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.TrialResult` (construction, isinstance checks, type annotations). After: `cirq.Result`. The release note gives this as a search-and-replace; the constructor and member API were not diffed here.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 4,
+      "BC_description": "Four wavefunction-era classes were removed in v0.10.0 (listed under 'Removed top level objects that were deprecated'): WaveFunctionSimulatorState, SimulatesIntermediateWaveFunction, WaveFunctionStepResult and WaveFunctionTrialResult. At v0.8.2 they are defined in cirq/sim/wave_function_simulator.py (lines 116, 30, 102, 137) and exported at top level. At v0.13.1 none of these names is bound. The v0.9.0 notes say the 'wavefunction' naming was replaced by 'state_vector' throughout, and v0.13.1 exports the state-vector counterparts StateVectorSimulatorState, SimulatesIntermediateState, StateVectorStepResult and StateVectorTrialResult.",
+      "Reference": [
+        "release notes v0.9.0 (wavefunction naming replaced by state_vector)",
+        "release notes v0.10.0 (Removed top level objects that were deprecated: SimulatesIntermediateWaveFunction, WaveFunctionSimulatorState, WaveFunctionStepResult, WaveFunctionTrialResult)",
+        "v0.8.2 source: cirq/sim/wave_function_simulator.py:30, :102, :116, :137",
+        "v0.13.1 source: cirq-core/cirq/__init__.py exports StateVectorSimulatorState, SimulatesIntermediateState, StateVectorStepResult, StateVectorTrialResult"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.WaveFunctionSimulatorState",
+            "member": null
+          },
+          {
+            "fqn": "cirq.SimulatesIntermediateWaveFunction",
+            "member": null
+          },
+          {
+            "fqn": "cirq.WaveFunctionStepResult",
+            "member": null
+          },
+          {
+            "fqn": "cirq.WaveFunctionTrialResult",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.WaveFunctionSimulatorState`, `cirq.SimulatesIntermediateWaveFunction`, `cirq.WaveFunctionStepResult`, `cirq.WaveFunctionTrialResult`. After: `cirq.StateVectorSimulatorState`, `cirq.SimulatesIntermediateState`, `cirq.StateVectorStepResult`, `cirq.StateVectorTrialResult`. The name mapping is from the release notes and v0.13.1 exports; the members and signatures of the replacements were not diffed against the removed classes.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Replacement member APIs and signatures are not diffed against the removed classes. The mapping is by naming convention from the v0.9.0 notes, not by a per-class migration guide."
+    },
+    {
+      "Id": 5,
+      "BC_description": "cirq.final_wavefunction was removed in v0.10.0 (listed as removed). At v0.8.2 it is cirq/sim/mux.py:102 and is exported at top level. At v0.13.1 the function is cirq.final_state_vector (cirq-core/cirq/sim/mux.py:104) with the same keyword-only parameters (initial_state=0, param_resolver, qubit_order, dtype=np.complex64, seed).",
+      "Reference": [
+        "release notes v0.10.0 (Removed top level objects that were deprecated: final_wavefunction)",
+        "v0.8.2 source: cirq/sim/mux.py:102",
+        "v0.13.1 source: cirq-core/cirq/sim/mux.py:104 (final_state_vector)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.final_wavefunction",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.final_wavefunction(circuit, ...)`. After: `cirq.final_state_vector(circuit, ...)`. The parameter lists match at both tags.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 6,
+      "BC_description": "cirq.subwavefunction was removed in v0.10.0 (listed as removed). At v0.8.2 it is cirq/linalg/transformations.py:375 with first parameter `wavefunction`. At v0.13.1 the function is cirq.sub_state_vector (cirq-core/cirq/linalg/transformations.py:393) with first parameter `state_vector`; keep_indices and the keyword-only default and atol are unchanged.",
+      "Reference": [
+        "release notes v0.10.0 (Removed top level objects that were deprecated: subwavefunction)",
+        "v0.8.2 source: cirq/linalg/transformations.py:375",
+        "v0.13.1 source: cirq-core/cirq/linalg/transformations.py:393 (sub_state_vector)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.subwavefunction",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.subwavefunction(wavefunction, keep_indices, default=..., atol=...)`. After: `cirq.sub_state_vector(state_vector, keep_indices, default=..., atol=...)`. Pass the first argument positionally, since its keyword name changed.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 7,
+      "BC_description": "cirq.validate_normalized_state was removed from the top level in v0.10.0 (listed as removed). At v0.8.2 it is cirq/qis/states.py:357, with parameters (state, *, qid_shape, dtype=np.complex64, atol). At v0.13.1 it is cirq.validate_normalized_state_vector (cirq-core/cirq/qis/states.py:864) with parameters (state_vector, *, qid_shape, dtype=None, atol). The first parameter is renamed and the default dtype changed from np.complex64 to None.",
+      "Reference": [
+        "release notes v0.10.0 (Removed top level objects that were deprecated: validate_normalized_state)",
+        "v0.8.2 source: cirq/qis/states.py:357",
+        "v0.13.1 source: cirq-core/cirq/qis/states.py:864 (validate_normalized_state_vector)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.validate_normalized_state",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.validate_normalized_state(state, qid_shape=...)`. After: `cirq.validate_normalized_state_vector(state_vector, qid_shape=...)`. Pass the state positionally.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The default dtype changed (np.complex64 at v0.8.2, None at v0.13.1). Whether a client depends on the default dtype is not determined by the sources and needs the call site."
+    },
+    {
+      "Id": 8,
+      "BC_description": "cirq.wavefunction_partial_trace_as_mixture was removed in v0.10.0 (listed as removed). At v0.8.2 it is cirq/linalg/transformations.py:320 with parameters (wavefunction, keep_indices, *, atol). At v0.13.1 it is cirq.partial_trace_of_state_vector_as_mixture (cirq-core/cirq/linalg/transformations.py:337) with parameters (state_vector, keep_indices, *, atol), so the shape is unchanged.",
+      "Reference": [
+        "release notes v0.10.0 (Removed top level objects that were deprecated: wavefunction_partial_trace_as_mixture)",
+        "release notes v0.10.0 (New top level objects: partial_trace_of_state_vector_as_mixture)",
+        "v0.8.2 source: cirq/linalg/transformations.py:320",
+        "v0.13.1 source: cirq-core/cirq/linalg/transformations.py:337"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.wavefunction_partial_trace_as_mixture",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.wavefunction_partial_trace_as_mixture(wf, keep_indices, atol=...)`. After: `cirq.partial_trace_of_state_vector_as_mixture(state_vector, keep_indices, atol=...)`.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 9,
+      "BC_description": "cirq.has_mixture_channel and cirq.mixture_channel were removed in v0.10.0 (listed as removed). At v0.8.2 both are in cirq/protocols/mixture_protocol.py (lines 164 and 119). mixture_channel falls back to the unitary representation when _mixture_ is missing, and has_mixture_channel does the same, while cirq.mixture and cirq.has_mixture do not. A direct replacement with the same semantics is not in the sources.",
+      "Reference": [
+        "release notes v0.10.0 (Removed top level objects that were deprecated: has_mixture_channel, mixture_channel)",
+        "v0.8.2 source: cirq/protocols/mixture_protocol.py:119 (mixture_channel), :164 (has_mixture_channel) and their docstrings"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.has_mixture_channel",
+            "member": null
+          },
+          {
+            "fqn": "cirq.mixture_channel",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No verified migration. The closest public functions are cirq.mixture and cirq.has_mixture, which do not fall back to unitary. Confirm the intent of the call site before choosing one.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No official replacement with the same unitary-fallback semantics is in the release notes or the v0.13.1 source. The fix depends on how the client uses the mixture channel."
+    },
+    {
+      "Id": 10,
+      "BC_description": "cirq.QFT was removed in v0.10.0 (listed as removed) and replaced by the lower-case cirq.qft. At v0.8.2 cirq.QFT is defined in cirq/ops/fourier_transform.py:171 with signature (*qubits, without_reverse=False, inverse=False). At v0.13.1 cirq.qft is defined in cirq-core/cirq/ops/fourier_transform.py:178 with signature (*qubits, without_reverse=False, inverse=False).",
+      "Reference": [
+        "release notes v0.10.0 (Removed top level objects that were deprecated: QFT; deprecated in v0.9.0 as cirq.QFT)",
+        "v0.8.2 source: cirq/ops/fourier_transform.py:171",
+        "v0.13.1 source: cirq-core/cirq/ops/fourier_transform.py:178 (qft)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.QFT",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.QFT(*qubits, ...)`. After: `cirq.qft(*qubits, ...)`. The signatures match at both tags.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 11,
+      "BC_description": "plot_state_histogram moved out of cirq.study.visualize in v0.11.0 (deprecation: 'cirq.study.visualize.plot_state_histogram was moved to cirq.vis.plot_state_histogram'). At v0.13.1 the module cirq/study/visualize.py no longer exists, and the top-level name cirq.plot_state_histogram is no longer bound. The function is at cirq.vis.plot_state_histogram (cirq-core/cirq/vis/state_histogram.py:52). At v0.8.2 the signature is plot_state_histogram(result: TrialResult) -> np.ndarray (cirq/study/visualize.py:22). At v0.13.1 it is plot_state_histogram(data: Result | Counter | Sequence, ax=None, *, tick_label, xlabel, ylabel, ...).",
+      "Reference": [
+        "release notes v0.11.0 (deprecations: cirq.study.visualize.plot_state_histogram was moved to cirq.vis.plot_state_histogram)",
+        "v0.8.2 source: cirq/study/visualize.py:22, cirq/__init__.py (exports plot_state_histogram)",
+        "v0.13.1 source: cirq-core/cirq/vis/__init__.py:22, cirq-core/cirq/vis/state_histogram.py:52"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.study.visualize",
+            "member": null
+          },
+          {
+            "fqn": "cirq.plot_state_histogram",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `from cirq.study.visualize import plot_state_histogram` or `cirq.plot_state_histogram(trial_result)`. After: `from cirq.vis import plot_state_histogram` and `plot_state_histogram(result)`, passing a cirq.Result rather than a TrialResult.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The return value at v0.13.1 was not diffed. v0.8.2 returns an np.ndarray, and the call site must be checked if it uses the return value. The new signature accepts Result/Counter/sequence data, not TrialResult."
+    },
+    {
+      "Id": 12,
+      "BC_description": "cirq.vis.heatmap.relative_luminance was moved in v0.11.0 to cirq.vis.relative_luminance (release notes: 'cirq.vis.heatmap.relative_luminance is now moved to cirq.vis.relative_luminance'). At v0.8.2 it is defined in cirq/vis/heatmap.py:46. At v0.13.1 cirq/vis/heatmap.py no longer defines it (it calls vis_utils.relative_luminance); the function is defined in cirq-core/cirq/vis/vis_utils.py:22 and exported from cirq.vis.",
+      "Reference": [
+        "release notes v0.11.0 (Removed objects that were deprecated: cirq.vis.heatmap.relative_luminance moved to cirq.vis.relative_luminance)",
+        "v0.8.2 source: cirq/vis/heatmap.py:46",
+        "v0.13.1 source: cirq-core/cirq/vis/__init__.py:25, cirq-core/cirq/vis/vis_utils.py:22"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.vis.heatmap.relative_luminance",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `from cirq.vis.heatmap import relative_luminance`. After: `from cirq.vis import relative_luminance`.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 13,
+      "BC_description": "cirq.sim.clifford.CliffordTableau was moved in v0.11.0 (deprecation: 'cirq.sim.clifford.CliffordTableau moved to a different package, you should use cirq.CliffordTableau instead'). At v0.8.2 cirq/sim/clifford/__init__.py exports CliffordTableau. At v0.13.1 cirq/sim/clifford/__init__.py does not export it; only the top-level cirq.CliffordTableau exists (cirq-core/cirq/__init__.py:365).",
+      "Reference": [
+        "release notes v0.11.0 (deprecations: cirq.sim.clifford.CliffordTableau -> cirq.CliffordTableau)",
+        "v0.8.2 source: cirq/sim/clifford/__init__.py:9",
+        "v0.13.1 source: cirq-core/cirq/sim/clifford/__init__.py (no CliffordTableau), cirq-core/cirq/__init__.py:365"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.sim.clifford.CliffordTableau",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `from cirq.sim.clifford import CliffordTableau`. After: `from cirq import CliffordTableau`.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 14,
+      "BC_description": "cirq.contrib.routing.xmon_device_to_graph was removed (deprecated in v0.11.0). At v0.8.2 it is cirq/contrib/routing/device.py:23 and takes an XmonDevice, returning gridqubits_to_graph_device(device.qubits). At v0.13.1 the name is not defined in cirq/contrib/routing; the replacement is gridqubits_to_graph_device(qubits) in cirq-core/cirq/contrib/routing/device.py:37, exported from cirq.contrib.routing. The v0.11.0 notes name the replacement as cirq.contrib.grid_qubits_to_graph_device, but that name is not in the v0.13.1 source.",
+      "Reference": [
+        "release notes v0.11.0 (deprecations: cirq.contrib.routing.xmon_device_to_graph -> cirq.contrib.grid_qubits_to_graph_device)",
+        "v0.8.2 source: cirq/contrib/routing/device.py:23-24",
+        "v0.13.1 source: cirq-core/cirq/contrib/routing/device.py:37 (gridqubits_to_graph_device), cirq-core/cirq/contrib/routing/__init__.py"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.contrib.routing.xmon_device_to_graph",
+            "member": null
+          },
+          {
+            "fqn": "cirq.contrib.routing.device.xmon_device_to_graph",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `xmon_device_to_graph(device)`. After: `gridqubits_to_graph_device(device.qubits)`. This is the body of the v0.8.2 function, so the result is the same for a device.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 15,
+      "BC_description": "calculate_quantum_volume lost its keyword parameter device_or_qubits (deprecated in v0.11.0: 'device_or_qubits ... use device_graph instead') and gained the required keyword-only parameter device_graph: nx.Graph. At v0.8.2 device_or_qubits (a cirq.google.XmonDevice or a list of GridQubit) is required (cirq/contrib/quantum_volume/quantum_volume.py:433). At v0.13.1 device_graph is required (cirq-core/cirq/contrib/quantum_volume/quantum_volume.py:433). Because the parameter is keyword-only, any call that passes device_or_qubits= fails with TypeError.",
+      "Reference": [
+        "release notes v0.11.0 (deprecations: cirq.contrib.quantum_volume parameter device_or_qubits -> device_graph)",
+        "v0.8.2 source: cirq/contrib/quantum_volume/quantum_volume.py:433, :482-485 (list -> gridqubits_to_graph_device, device -> xmon_device_to_graph)",
+        "v0.13.1 source: cirq-core/cirq/contrib/quantum_volume/quantum_volume.py:433-440"
+      ],
+      "bc_type": "required_param_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "cirq.contrib.quantum_volume.calculate_quantum_volume",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "keywords": [
+            "device_or_qubits"
+          ]
+        }
+      },
+      "Adaptation_method": "Before: `calculate_quantum_volume(..., device_or_qubits=dev_or_qubits, ...)`. After: `calculate_quantum_volume(..., device_graph=g, ...)` with g = `cirq.contrib.routing.gridqubits_to_graph_device(qubits)` when a list of qubits was passed, or `cirq.contrib.routing.gridqubits_to_graph_device(device.qubits)` when a device was passed. The second form matches the v0.8.2 body (xmon_device_to_graph).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 16,
+      "BC_description": "transform_qubits no longer accepts the func parameter (removed in v0.11.0: 'Removed support for the func parameter in Circuit.transform_qubits(), you now must use qubit_map instead'; the same change applies to Moment and Operation). At v0.8.2 Circuit.transform_qubits(func, *, new_device) (cirq/circuits/circuit.py:487), Moment.transform_qubits(func) (cirq/ops/moment.py:210) and Operation.transform_qubits(func) (cirq/ops/raw_types.py:429). At v0.13.1 the first parameter is qubit_map, typed Union[Dict, Callable] (cirq-core/cirq/circuits/circuit.py:1834, cirq-core/cirq/ops/moment.py:302, cirq-core/cirq/ops/raw_types.py:504). Positional calls still work, because the new type also accepts a callable. Only a keyword func= call breaks.",
+      "Reference": [
+        "release notes v0.11.0 (Removed objects that were deprecated: Circuit.transform_qubits func -> qubit_map)",
+        "release notes v0.10.0 (parameter deprecation: Circuit/Moment/Operation.transform_qubits use qubit_map instead of func)",
+        "v0.8.2 source: cirq/circuits/circuit.py:487, cirq/ops/moment.py:210, cirq/ops/raw_types.py:429",
+        "v0.13.1 source: cirq-core/cirq/circuits/circuit.py:1834, cirq-core/cirq/ops/moment.py:302, cirq-core/cirq/ops/raw_types.py:504"
+      ],
+      "bc_type": "required_param_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "cirq.Circuit",
+            "member": "transform_qubits",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.Moment",
+            "member": "transform_qubits",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.Operation",
+            "member": "transform_qubits",
+            "uncertain": true
+          }
+        ],
+        "argFilters": {
+          "keywords": [
+            "func"
+          ]
+        }
+      },
+      "Adaptation_method": "Before: `circuit.transform_qubits(func=f)`. After: `circuit.transform_qubits(qubit_map=f)`. The same rename applies to Moment and Operation. A dict qubit_map is also accepted.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 17,
+      "BC_description": "von_neumann_entropy no longer accepts the density_matrix parameter (removed in v0.11.0: 'Removed support for the density_matrix parameter in cirq.von_neumann_entropy you now must use state instead'). At v0.8.2 the signature is von_neumann_entropy(density_matrix: np.ndarray) (cirq/qis/measures.py:63). At v0.13.1 it is von_neumann_entropy(state, qid_shape=None, validate=True, atol=1e-7) (cirq-core/cirq/qis/measures.py:249). The positional argument still binds, so only a keyword density_matrix= call breaks.",
+      "Reference": [
+        "release notes v0.11.0 (Removed objects that were deprecated: density_matrix -> state for von_neumann_entropy)",
+        "release notes v0.10.0 (parameter deprecation: cirq.von_neumann_entropy use state instead of density_matrix)",
+        "v0.8.2 source: cirq/qis/measures.py:63",
+        "v0.13.1 source: cirq-core/cirq/qis/measures.py:249"
+      ],
+      "bc_type": "required_param_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "cirq.von_neumann_entropy",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "keywords": [
+            "density_matrix"
+          ]
+        }
+      },
+      "Adaptation_method": "Before: `cirq.von_neumann_entropy(density_matrix=rho)`. After: `cirq.von_neumann_entropy(state=rho)`, or pass rho positionally.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 18,
+      "BC_description": "cirq.Heatmap lost its setter and getter methods in v0.10.0 ('Heatmap is redesigned and configuration parameters are now passed via **kwargs instead of setter/getter functions'). At v0.8.2 cirq/vis/heatmap.py defines set_value_map, set_annotation_map, set_annotation_format, unset_annotation, set_url_map, unset_url_map, set_colorbar, unset_colorbar and set_colormap. At v0.13.1 cirq-core/cirq/vis/heatmap.py defines only __init__(value_map, **kwargs), update_config(**kwargs), plot() and a private helper set. The valid config keywords are title, annotation_map, annotation_text_kwargs, annotation_format, plot_colorbar, colorbar_position, colorbar_size, colorbar_pad, colorbar_options, collection_options, vmin and vmax (_validate_kwargs, heatmap.py:148). No url_map or colormap keyword is in that list.",
+      "Reference": [
+        "release notes v0.10.0 (Heatmap is redesigned and configuration parameters are now passed via **kwargs)",
+        "v0.8.2 source: cirq/vis/heatmap.py:76-189",
+        "v0.13.1 source: cirq-core/cirq/vis/heatmap.py:73-183 (__init__, update_config, _validate_kwargs)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "cirq.Heatmap",
+            "member": "set_value_map",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.Heatmap",
+            "member": "set_annotation_map",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.Heatmap",
+            "member": "set_annotation_format",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.Heatmap",
+            "member": "unset_annotation",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.Heatmap",
+            "member": "set_url_map",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.Heatmap",
+            "member": "unset_url_map",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.Heatmap",
+            "member": "set_colorbar",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.Heatmap",
+            "member": "unset_colorbar",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.Heatmap",
+            "member": "set_colormap",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.Heatmap(v).set_annotation_map(m).set_colorbar(position='right')`. After: `cirq.Heatmap(v, annotation_map=m, colorbar_position='right')` or `h.update_config(annotation_map=m, ...)`. set_value_map: construct a new Heatmap with the value map. set_annotation_format -> annotation_format; unset_colorbar -> plot_colorbar=False. For set_url_map, unset_url_map and set_colormap no keyword replacement exists in the v0.13.1 valid-kwargs list.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No config keyword replaces set_url_map/unset_url_map (url_map is absent from the v0.13.1 valid-kwargs list), nor set_colormap. Whether these were used, and what replaces them, depends on the client code. No upstream migration text was found."
+    },
+    {
+      "Id": 19,
+      "BC_description": "The default of two_qubit_op_factory in cirq.experiments random_rotations_between_grid_interaction_layers_circuit changed from google.SYC at v0.8.2 to ops.CZPowGate at v0.13.1 (release notes v0.10.0: 'the default value of the parameter two_qubit_op_factory ... changed to cirq.CZ instead of cirq.google.SYC'). The parameter is keyword-only, so only calls that omit it are affected. At v0.8.2 the function is at cirq/experiments/random_quantum_circuit_generation.py:146 (default `lambda a, b, _: google.SYC(a, b)`). At v0.13.1 it is at cirq-core/cirq/experiments/random_quantum_circuit_generation.py:548 (default `lambda a, b, _: ops.CZPowGate()(a, b)`). At v0.8.2 the function is exported only from cirq.experiments (cirq/experiments/__init__.py:37), not from the top level.",
+      "Reference": [
+        "release notes v0.10.0 (cirq.experiments changes: default two_qubit_op_factory changed to cirq.CZ instead of cirq.google.SYC)",
+        "v0.8.2 source: cirq/experiments/random_quantum_circuit_generation.py:146-152, cirq/experiments/__init__.py:37",
+        "v0.13.1 source: cirq-core/cirq/experiments/random_quantum_circuit_generation.py:548-554, cirq-core/cirq/experiments/__init__.py:65"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "cirq.experiments.random_rotations_between_grid_interaction_layers_circuit",
+            "member": null
+          },
+          {
+            "fqn": "cirq.experiments.random_quantum_circuit_generation.random_rotations_between_grid_interaction_layers_circuit",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "two_qubit_op_factory",
+              "position": null
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "Before: `random_rotations_between_grid_interaction_layers_circuit(qubits, depth, seed=...)` (SYC gates). After: pass the old gate explicitly to keep the behaviour: `random_rotations_between_grid_interaction_layers_circuit(qubits, depth, two_qubit_op_factory=lambda a, b, _: cirq_google.SYC(a, b), seed=...)`. cirq_google.SYC is exported at v0.13.1 (cirq-google/cirq_google/__init__.py:90).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 20,
+      "BC_description": "cirq.rx, cirq.ry and cirq.rz now return the new classes cirq.Rx, cirq.Ry and cirq.Rz (release notes v0.11.0: 'This should work in most cases, unless your code explicitly depends on the type of the return value'). At v0.8.2 they return XPowGate, YPowGate and ZPowGate (cirq/ops/common_gates.py:992-1004). At v0.13.1 rx returns Rx (cirq-core/cirq/ops/common_gates.py:1443), and Rx is a subclass of XPowGate (common_gates.py:285). isinstance checks against the parent class still pass, while exact-type checks such as `type(g) is cirq.XPowGate` do not.",
+      "Reference": [
+        "release notes v0.11.0 (cirq.rx, ry and rz are now returning a new class cirq.Rx, Ry and Rz)",
+        "v0.8.2 source: cirq/ops/common_gates.py:992-1004",
+        "v0.13.1 source: cirq-core/cirq/ops/common_gates.py:285 (class Rx(XPowGate)), :1443 (def rx)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "cirq.rx",
+            "member": null
+          },
+          {
+            "fqn": "cirq.ry",
+            "member": null
+          },
+          {
+            "fqn": "cirq.rz",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No change is needed for isinstance checks against cirq.XPowGate, cirq.YPowGate or cirq.ZPowGate, since the new classes subclass them. Exact-type checks (`type(g) is cirq.XPowGate`) must use isinstance instead. No upstream migration is needed beyond this.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Only call sites that check the exact type of the returned gate, or depend on repr or diagram output, are affected. Whether a client does this depends on the client code."
+    },
+    {
+      "Id": 21,
+      "BC_description": "cirq.approx_eq now raises AttributeError when symbolic evaluation cannot decide equality (release notes v0.9.0: 'cirq.approx_eq now raises an AttributeError if the symbolic evaluation can't unambiguously decide the equality, before it returned False'). At v0.8.2 cirq/protocols/approximate_equality_protocol.py contains no AttributeError. At v0.13.1 it raises AttributeError at line 106.",
+      "Reference": [
+        "release notes v0.9.0 (cirq.approx_eq now raises an AttributeError ...; issue #3195)",
+        "v0.8.2 source: cirq/protocols/approximate_equality_protocol.py (no AttributeError)",
+        "v0.13.1 source: cirq-core/cirq/protocols/approximate_equality_protocol.py:106"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "cirq.approx_eq",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `cirq.approx_eq(a, b)` returns False for undecidable symbolic values. After: the call raises AttributeError for those values. Resolve parameters to numbers before comparing. Do not catch and ignore the error.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Only calls with symbolic (parameterized) arguments whose equality cannot be decided are affected. The locator cannot tell those from numeric calls, so each call site needs review."
+    },
+    {
+      "Id": 22,
+      "BC_description": "cirq.google.Engine.run and run_sweep require gate_set (release notes v0.9.0: 'cirq.google.Engine methods run, run_sweep and create_program now raise ValueError if gate_set is not specified'). The parameter default is None at v0.8.2 (cirq/google/engine/engine.py:154, :211). At v0.13.1 the Engine class is cirq_google.Engine (cirq-google/cirq_google/engine/engine.py:189, :251), and run and run_sweep raise ValueError('No gate set provided') when gate_set is falsy (lines 233 and 299 in that file). The cirq.google name is still available at v0.13.1 through the deprecated submodule alias (cirq-core/cirq/__init__.py:624-626), so this change applies to code that uses cirq.google.Engine.",
+      "Reference": [
+        "release notes v0.9.0 (cirq.google.Engine run/run_sweep/create_program raise ValueError if gate_set is not specified; issue #3138)",
+        "v0.8.2 source: cirq/google/engine/engine.py:154, :211",
+        "v0.13.1 source: cirq-google/cirq_google/engine/engine.py:189, :233, :251, :299"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "cirq.google.Engine",
+            "member": "run",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.google.Engine",
+            "member": "run_sweep",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Pass gate_set= explicitly on every run and run_sweep call. The v0.13.1 type is Optional[Serializer]. No upstream example of the serializer to use was found in the sources.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The gate set/serializer to pass depends on the client's target device. The sources do not name a default for it. The create_program method was not checked at v0.13.1."
+    },
+    {
+      "Id": 23,
+      "BC_description": "is_native_xmon_gate, pack_results and unpack_results are no longer exported at the top level of cirq.google (release notes v0.9.0: 'now removed, they are still accessible but through the deprecated cirq.google.api.v1.programs module'). At v0.8.2 they are exported from cirq/google/__init__.py (lines 18, 20, 21). At v0.13.1 they are defined in cirq-google/cirq_google/api/v1/programs.py (lines 266, 181, 222) and are not exported from the cirq_google package root. The signatures match except for type annotations.",
+      "Reference": [
+        "release notes v0.9.0 (cirq.google.is_native_xmon_gate, cirq.google.is_native_xmon_op, cirq.google.pack_results, cirq.google.unpack_results removed; #3204)",
+        "v0.8.2 source: cirq/google/__init__.py:18-21, cirq/google/api/v1/programs.py:175, :217, :261",
+        "v0.13.1 source: cirq-google/cirq_google/api/v1/programs.py:181, :222, :266"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "cirq.google.is_native_xmon_gate",
+            "member": null
+          },
+          {
+            "fqn": "cirq.google.pack_results",
+            "member": null
+          },
+          {
+            "fqn": "cirq.google.unpack_results",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `from cirq.google import is_native_xmon_gate, pack_results, unpack_results`. After: `from cirq_google.api.v1.programs import is_native_xmon_gate, pack_results, unpack_results`.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 24,
+      "BC_description": "PauliString.qubits no longer returns its qubits sorted (commit d4717d89, #4446, 'Do not sort qubits by default in pauli_string', contained in v0.13.0; the v0.13.0 release notes do not list it under Breaking changes). At v0.8.2 it returns tuple(sorted(self.keys())). At v0.13.1 cirq-core/cirq/ops/pauli_string.py:327-328 returns tuple(self.keys()), so the order is insertion order. The return type is unchanged.",
+      "Reference": [
+        "git commit d4717d89 (#4446, in v0.13.0): cirq-core/cirq/ops/pauli_string.py",
+        "release notes v0.13.0 (full change list)",
+        "v0.8.2 source: cirq/ops/pauli_string.py (qubits property, sorted)",
+        "v0.13.1 source: cirq-core/cirq/ops/pauli_string.py:327-328"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "cirq.PauliString",
+            "member": "qubits",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `ps.qubits` (sorted). After, to keep the old order: `tuple(sorted(ps.qubits))`. This restores the v0.8.2 result, since qubits are the keys of the same mapping.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 25,
+      "BC_description": "SimulatesIntermediateState._simulator_iterator was renamed to _base_iterator and changed signature in v0.11.0 (release notes v0.11.0: 'When implementing a subclass of the Simulator class, _simulator_iterator won't work, you will have to use _base_iterator'). At v0.8.2 the hook is _simulator_iterator(self, circuit, param_resolver, qubit_order, initial_state) at cirq/sim/simulator.py:345 inside class SimulatesIntermediateState (line 258). At v0.13.1 the hook is _base_iterator(self, circuit, qubit_order, initial_state) at cirq-core/cirq/sim/simulator.py:587; the param_resolver argument is gone, and the caller resolves the circuit before calling it (simulator.py:585). No _simulator_iterator name remains in v0.13.1 simulator.py.",
+      "Reference": [
+        "release notes v0.11.0 (_simulator_iterator won't work for subclasses; use _base_iterator)",
+        "v0.8.2 source: cirq/sim/simulator.py:258, :345",
+        "v0.13.1 source: cirq-core/cirq/sim/simulator.py:585, :587"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "subclass",
+        "targets": [
+          {
+            "fqn": "cirq.SimulatesIntermediateState",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `def _simulator_iterator(self, circuit, param_resolver, qubit_order, initial_state)`. After: `def _base_iterator(self, circuit, qubit_order, initial_state)`. The circuit passed in is already resolved, so do not use param_resolver.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 26,
+      "BC_description": "CliffordState.stabilizers, CliffordState.destabilizers and CliffordState.perform_measurement (v0.8.2) are gone at v0.13.1. The release notes v0.11.0 say these were removed from CliffordSimulator, and that perform_measurement was renamed apply_measurement in CliffordSimulator. In the v0.8.2 source the three methods are defined on class CliffordState (cirq/sim/clifford/clifford_simulator.py:259 onwards: stabilizers at :314, destabilizers at :319, perform_measurement at :418), not on CliffordSimulator (:48-185). At v0.13.1 class CliffordState (cirq/sim/clifford/clifford_simulator.py:184) has no stabilizers, destabilizers or perform_measurement. CliffordSimulator.apply_measurement exists instead (:251), with signature (op, measurements, prng, collapse_state_vector=True), which is different from perform_measurement(qubits, prng, collapse_wavefunction=True). The stabilizers are on cirq.CliffordTableau (cirq-core/cirq/qis/clifford_tableau.py:331, :336).",
+      "Reference": [
+        "release notes v0.11.0 (stabilizers and destabilizers removed from CliffordSimulator; perform_measurement renamed to apply_measurement in CliffordSimulator)",
+        "v0.8.2 source: cirq/sim/clifford/clifford_simulator.py:259, :314, :319, :418",
+        "v0.13.1 source: cirq-core/cirq/sim/clifford/clifford_simulator.py:184, :251; cirq-core/cirq/qis/clifford_tableau.py:331, :336"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "cirq.CliffordState",
+            "member": "stabilizers",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.CliffordState",
+            "member": "destabilizers",
+            "uncertain": false
+          },
+          {
+            "fqn": "cirq.CliffordState",
+            "member": "perform_measurement",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "stabilizers / destabilizers: read them from a cirq.CliffordTableau (`tableau.stabilizers()`, `tableau.destabilizers()`). perform_measurement: no one-to-one replacement. CliffordSimulator.apply_measurement works on operations and a measurements dict, so it is not a drop-in.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The release notes and the v0.8.2 source disagree about which class owned these methods. No verified path from a CliffordState at v0.13.1 to its tableau was found, and no drop-in for perform_measurement exists. The fix depends on how the client uses the state."
+    },
+    {
+      "Id": 27,
+      "BC_description": "Installing over an older Cirq is not an upgrade. Release notes v0.11.0: 'pip install --upgrade cirq will not suffice to upgrade cirq - please run pip uninstall cirq before upgrading', because an older cirq install leaves cirq as an empty namespace package. The v0.11 split into cirq-core, cirq-google and the cirq metapackage is the reason. This is an environment requirement, not a locatable code change.",
+      "Reference": [
+        "release notes v0.11.0 (top warning and Breaking changes, first bullet)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "Run `pip uninstall cirq` before installing the new version, then reinstall with the new pins in the client's environment. This applies to the environment only.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    }
+  ]
+}

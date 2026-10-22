@@ -1,0 +1,194 @@
+{
+  "task_id": "17",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "0.43.0",
+  "new_version": "1.0.2",
+  "break_observed": "AttributeError: 'QuantumCircuit' object has no attribute 'qasm' (12 of 15 pytest tests fail; also bind_parameters, Bit.index, SamplerResult.experiments)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "app/model/response_cut_circuits.py",
+      "before_lines": [25, 44, 46],
+      "before": "from qiskit import qasm3\n...\nself.subcircuits = [circ.qasm() for circ in subcircuits]\nself.individual_subcircuits = [\n    circ.qasm() for circ in individual_subcircuits\n]",
+      "after": "from qiskit import qasm3, qasm2\n...\nself.subcircuits = [qasm2.dumps(circ) for circ in subcircuits]\nself.individual_subcircuits = [\n    qasm2.dumps(circ) for circ in individual_subcircuits\n]",
+      "api": "qiskit.circuit.QuantumCircuit.qasm",
+      "change": "QuantumCircuit.qasm() was removed in Qiskit 1.0 (quantumcircuit.py of 1.0.2 has no def qasm). It is replaced by qiskit.qasm2.dumps(circuit)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "app/model/response_gate_cut_circuits.py",
+      "before_lines": [24, 39],
+      "before": "from qiskit import qasm3\n...\n    circ.qasm() for circ in individual_subcircuits",
+      "after": "from qiskit import qasm3, qasm2\n...\n    qasm2.dumps(circ) for circ in individual_subcircuits",
+      "api": "qiskit.circuit.QuantumCircuit.qasm",
+      "change": "As S1",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "app/partition.py",
+      "before_lines": [42],
+      "before": "edge_vector.append(qarg.index)",
+      "after": "edge_vector.append(qarg._index)",
+      "api": "qiskit.circuit.Bit.index",
+      "change": "Bit.index (deprecated since 0.17) was removed in Qiskit 1.0 (bit.py of 1.0.2 keeps only the private _index). The public alternative is QuantumCircuit.find_bit(bit).index",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S4",
+      "file": "test/test_circuit_cutting.py",
+      "before_lines": [62, 63, 66],
+      "before": "\"max_subcircuit_width\": 4,\n\"circuit\": \"gASV+CAAAAAAAACMHXFpc2tpdC5jaXJjdWl0...\" (the base64 of a QuantumCircuit pickled with qiskit 0.43),\n...\n\"max_cuts\": 3,",
+      "after": "circuit = qasm3.loads(\n    'OPENQASM 3;\\ninclude \"stdgates.inc\";\\nbit[4] meas;\\nqubit[4] _all_qubits;\\n...'\n)\npickle_bytes = codecs.encode(pickle.dumps(circuit), \"base64\").decode()\n...\n\"max_subcircuit_width\": 3,\n\"circuit\": pickle_bytes,\n...\n\"max_cuts\": 2,",
+      "api": "qiskit.circuit.QuantumCircuit (its pickled representation)",
+      "change": "The internal representation of QuantumCircuit (the circuit data moved to Rust and so on) changed between 0.43 and 1.0, and a fixture of a circuit pickled with 0.43 cannot be loaded in 1.0.2 (as confirmed in the review of the benchmark)",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S5",
+      "file": "test/test_gate_cutting.py",
+      "before_lines": [39],
+      "before": "circuit = circuit.bind_parameters(params)",
+      "after": "circuit = circuit.assign_parameters(params)",
+      "api": "qiskit.circuit.QuantumCircuit.bind_parameters",
+      "change": "QuantumCircuit.bind_parameters was removed in Qiskit 1.0. It is replaced by assign_parameters",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S6",
+      "file": "test/test_gate_cutting.py",
+      "before_lines": [10, 137],
+      "before": "from qiskit import qasm3\n...\n\"circuit\": circuit.qasm(),",
+      "after": "from qiskit import qasm3, qasm2\n...\n\"circuit\": qasm2.dumps(circuit),",
+      "api": "qiskit.circuit.QuantumCircuit.qasm",
+      "change": "As S1",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S7",
+      "file": "test/test_partition.py",
+      "before_lines": [21],
+      "before": "circuit = circuit.bind_parameters(params)",
+      "after": "circuit = circuit.assign_parameters(params)",
+      "api": "qiskit.circuit.QuantumCircuit.bind_parameters",
+      "change": "As S5",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S8",
+      "file": "test/test_reconstruction.py",
+      "before_lines": [49],
+      "before": "circuit = circuit.bind_parameters(params)",
+      "after": "circuit = circuit.assign_parameters(params)",
+      "api": "qiskit.circuit.QuantumCircuit.bind_parameters",
+      "change": "As S5",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S9",
+      "file": "test/test_reconstruction.py",
+      "before_lines": [17, 67, 69],
+      "before": "from qiskit import QuantumCircuit, transpile\n...\ncuts[\"subcircuits\"] = [sc.qasm() for sc in cuts[\"subcircuits\"]]\n...\ncuts[\"individual_subcircuits\"] = [sc.qasm() for sc in individual_subcircuits]",
+      "after": "from qiskit import QuantumCircuit, transpile, qasm2\n...\ncuts[\"subcircuits\"] = [qasm2.dumps(sc) for sc in cuts[\"subcircuits\"]]\n...\ncuts[\"individual_subcircuits\"] = [qasm2.dumps(sc) for sc in individual_subcircuits]",
+      "api": "qiskit.circuit.QuantumCircuit.qasm",
+      "change": "As S1",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S10",
+      "file": "test/test_reconstruction.py",
+      "before_lines": [109],
+      "before": "\"circuit\": circuit.qasm(),",
+      "after": "\"circuit\": qasm2.dumps(circuit),",
+      "api": "qiskit.circuit.QuantumCircuit.qasm",
+      "change": "As S1",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S11",
+      "file": "test/test_reconstruction.py",
+      "before_lines": [133],
+      "before": "\"circuit\": circuit.qasm(),",
+      "after": "\"circuit\": qasm2.dumps(circuit),",
+      "api": "qiskit.circuit.QuantumCircuit.qasm",
+      "change": "As S1",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S12",
+      "file": "test/test_reconstruction_gate_cutting.py",
+      "before_lines": [51],
+      "before": "circuit = circuit.bind_parameters(params)",
+      "after": "circuit = circuit.assign_parameters(params)",
+      "api": "qiskit.circuit.QuantumCircuit.bind_parameters",
+      "change": "As S5",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    },
+    {
+      "id": "S13",
+      "file": "test/test_reconstruction_gate_cutting.py",
+      "before_lines": [81, 82, 83, 84],
+      "before": "exact_experiment = result_exact.experiments[0]\nexact_distribution = counts_to_array(\n    exact_experiment[\"quasi_dists\"],\n    exact_experiment[\"metadata\"][\"simulator_metadata\"][\"num_qubits\"],\n)",
+      "after": "exact_distribution = counts_to_array(\n    result_exact.quasi_dists[0],\n    result_exact.metadata[0][\"simulator_metadata\"][\"num_qubits\"],\n)",
+      "api": "qiskit.primitives.SamplerResult.experiments (BasePrimitiveResult.experiments)",
+      "change": "experiments (and decompose) of BasePrimitiveResult were removed in Qiskit 1.0 (they are in base_result.py of 0.24.0 and not in 1.0.2). The results are read directly from quasi_dists[i] and metadata[i]",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "requirements.txt",
+      "before": "qiskit==0.43.0, circuit-knitting-toolbox==0.5.0, qiskit_qasm3_import~=0.3.0",
+      "after": "qiskit==1.0.2, circuit-knitting-toolbox==0.7.1, qiskit_qasm3_import~=0.4.2, dill>=0.3.8 (added)"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [
+    {
+      "file": "app/utils.py",
+      "before_lines": [56],
+      "api": "qiskit.primitives.SamplerResult.experiments (BasePrimitiveResult.experiments)",
+      "summary": "sampler_result_to_array_dict uses sampler_result.experiments (removed in Qiskit 1.0; not in base_result.py of 1.0.2). Nothing in the repository calls this function, so the tests do not reveal it."
+    }
+  ],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "test/test_circuit_cutting.py (the order of the arguments of assertEqual)",
+      "summary": "Only swaps self.assertEqual(response.status_code, 200) to self.assertEqual(200, response.status_code). Formatting, not a migration."
+    },
+    {
+      "file": "test/test_circuit_cutting.py (the contents of the circuit and the inputs of the test)",
+      "summary": "With the fixture of S4 rebuilt, replaces the circuit with another GHZ circuit of 4 qubits, and changes max_subcircuit_width from 4 to 3 and max_cuts from 3 to 2. Responding to the fixture that cannot be loaded (S4) is a migration, but choosing a new circuit and inputs is not. S4 does not require these to match."
+    }
+  ]
+}

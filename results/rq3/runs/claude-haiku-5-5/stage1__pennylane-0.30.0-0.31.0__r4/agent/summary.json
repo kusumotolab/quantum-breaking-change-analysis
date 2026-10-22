@@ -1,0 +1,115 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 128
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "0d86b606-8e8f-4021-95c4-8c145c346419",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is complete. `handoff.py validate` passed. The four deliverables and the candidate list are in `work/`.\n\n**Scope:** Stage 1 only, using the library clone; no client was examined. I ran only read-only git commands and the skill's own scripts. I did not execute the library's code or its tests.\n\n**Result:** 19 breaking changes, compiled into 46 patterns. The handoff records both commits (`4b4e693…` and `18603e2…`), `precision_reviewed: true`, and the hashes.\n\n**Breaking changes (final ids)**\n\n| Id | Change | Type | Flag |\n|---|---|---|---|\n| 0 | `qml.draw` `show_matrices` default False→True | default_value_change | |\n| 1 | `Operator.data` / `Tensor.data` list→tuple | read | RequireInfo |\n| 2 | `ExecutionConfig.shots` removed | field_removal | |\n| 3 | `Device.preprocess` returns 3-tuple | call | |\n| 4 | Device subclass `preprocess` contract | subclass | |\n| 5 | `ParametrizedEvolution(...)` direct construction rejects param-count mismatch | call | |\n| 6 | `DiagonalQubitUnitary` decomposes to RZ/IsingZZ/MultiRZ | call | RequireInfo |\n| 7 | `qml.ops.qubit.CY` moved to `op_math` | alias_removal | |\n| 8 | `has_unitary_generator` membership changed | reference | RequireInfo |\n| 9 | `has_unitary_generator_types` removed | alias_removal | RequireInfo |\n| 10 | `qml.op_sum` removed → `qml.sum` | method_removal | |\n| 11 | `qml.grouping` removed → `qml.pauli` | alias_removal | |\n| 12 | `utils.sparse_hamiltonian` removed → `H.sparse_matrix` | method_removal | |\n| 13 | `pennylane.collections` removed | alias_removal | RequireInfo |\n| 14 | `qml.map` removed | method_removal | RequireInfo |\n| 15 | `qml.QNodeCollection` removed | class_removal | RequireInfo |\n| 16 | Jax `argnum` now raises → `argnums` (14 entry points) | call, `kw:argnum` | |\n| 17 | `stoch_pulse_grad` applied to a QNode raises | call | |\n| 18 | Dependency pins: `scipy<=1.10`, `autograd<=1.5`, lightning≥0.31 | environment | |\n\n**Precision pass:** I removed `?` from `Operator#data`, `Tensor#data` and `DiagonalQubitUnitary#decomposition`, because those are generic names on every operator. I kept `?` on `Device#preprocess`, because devices are often passed into untyped helpers. The `data` BC is flagged because concrete operator classes such as `RX` are not traced to `Operator`, so those uses need manual review at repair time.\n\n**Excluded after checking the source**\n- `ExpvalCost`, `LieAlgebraOptimizer`, `zyz_decomposition`/`xyx_decomposition`, `Operation.base_name` and `qml.math.reduced_dm` are deprecated but still present at 0.31, so they are not breaks.\n- Purity family: the changelog says state vectors are no longer supported, but 0.31 keeps a deprecated path with warnings. I dropped this candidate. Candidate Id 7 is in `bc_candidate_list.json`, so final ids are shifted by one after it.\n- `QubitDevice.statistics(observables=…)` is listed as removed in v0.31 by `deprecations.rst`, but I found no `observables` in the 0.30 function body, so I could not confirm it.\n- `molecular_hamiltonian` zero-imaginary-coefficient change: the signature is unchanged, and I could not confirm a client-visible break.\n- Jax `JVPTracer`→`Tracer` and the opt-in arithmetic-operator return from qchem: internal or opt-in.\n\n**Where evidence is missing:** Ids 1, 6, 8, 9, 13, 14 and 15 are flagged `RequireInfoFlag: true`. The sources give no code-level migration for `collections`, `qml.map` or `QNodeCollection`, and no replacement for the removed `has_unitary_generator` operators or `has_unitary_generator_types` (which is a set of names, not a list of classes). The sources also say nothing about what a client should do with the new `DiagonalQubitUnitary` gate types.\n\nFiles are in `work/`: `bc_candidate_list.json`, `bc_final_list.json`, `locator.json`, `locatorN.json`, `handoff.json`, and `changelog-0.31.0.md` (a copy of the release notes).",
+  "cost": {
+    "total_cost_usd": 0.5350058699999999,
+    "input_tokens": 88,
+    "output_tokens": 122699,
+    "cache_read_input_tokens": 5041208,
+    "cache_creation_input_tokens": 215338
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1871,
+      "outputTokens": 122733,
+      "cacheReadInputTokens": 5041208,
+      "cacheCreationInputTokens": 215338,
+      "webSearchRequests": 0,
+      "costUSD": 0.5350058699999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 87268,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 540.945,
+  "api_duration_s": 540.493,
+  "turns": 51,
+  "tool_calls": {
+    "Read": 6,
+    "Bash": 43,
+    "Write": 1
+  },
+  "script_calls": {
+    "handoff": 2,
+    "transform_targets": 3
+  },
+  "bash_commands": 43,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 496
+  },
+  "launch": {
+    "started": "2026-10-16T17:22:11",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T17:31:13",
+    "wall_s": 541.9,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"pennylane\",\n  \"import_roots\": [\n    \"pennylane\"\n  ],\n  \"old_version\": \"0.30.0\",\n  \"new_version\": \"0.31.0\",\n  \"bc_count\": 19,\n  \"pattern_count\": 46,\n  \"handoff_sha256\": \"4522e70c4351dbc5a4d5dbe54a4ba14ca7709f71b78ac793049dc1b9f0e7661f\",\n  \"bc_list_sha256\": \"439df8c99d64b5b71919a1bebfa4b2645e820f14a2288192c980add7f66fd9e4\",\n  \"pattern_file_sha256\": \"46325c55251949248ba53b8285d6e28938bc573a6323ef6fdb5b0cedcbf4d099\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__pennylane-0.30.0-0.31.0__r4/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__pennylane-0.30.0-0.31.0__r4/work/locatorN.json\"\n}\n"
+  }
+}

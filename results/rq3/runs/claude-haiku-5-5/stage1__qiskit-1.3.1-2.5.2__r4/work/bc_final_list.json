@@ -1,0 +1,1524 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "BC_description": "BackendV1 model removed in 2.0 (deprecated in 1.2). BackendV1, BackendV2Converter and the qiskit.providers.backend_compat and qiskit.providers.models modules are gone. Verified: qiskit/providers/backend.py at 1.3.1 defines BackendV1 and qiskit/providers/__init__.py imports BackendV1, BackendV2Converter and convert_to_target; at 2.5.2 no BackendV1 symbol exists in qiskit/*.py and backend_compat.py and models/ are absent.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-backend-v1-et-al-cccd8f6b71a97ffc.yaml (2.0.0)",
+        "source 1.3.1: qiskit/providers/backend.py, qiskit/providers/backend_compat.py, qiskit/providers/models/",
+        "source 2.5.2: qiskit/providers/ has no backend_compat.py or models/; grep 'BackendV1' in qiskit/*.py returns nothing"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.providers.BackendV1",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.backend.BackendV1",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.BackendV2Converter",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.backend_compat",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.models",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No mechanical replacement in the sources. Port BackendV1 subclasses to qiskit.providers.BackendV2 (the 2.0 notes state BackendV2 superseded BackendV1). BackendV2Converter and convert_to_target have no 2.x counterpart in the tree.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No official Before->After exists in the sources. The fix depends on how the client subclassed or used BackendV1 (configuration(), properties(), run()). Stage 2 must read each use."
+    },
+    {
+      "Id": 1,
+      "BC_description": "Qobj workflow and assemble removed in 2.0 (assemble deprecated in 1.2). Removed: qiskit.compiler.assemble, the top-level qiskit.assemble (exported in 1.3.1 qiskit/__init__.py), the qiskit.assembler package, the qiskit.qobj package, and Instruction.assemble. Verified at 2.5.2: qiskit/assembler/ and qiskit/qobj/ are absent; qiskit/compiler/__init__.py exports only transpile; 'def assemble' appears nowhere in qiskit/*.py.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-assemble-2d5d9cea4ca504f5.yaml (2.0.0)",
+        "source 1.3.1: qiskit/__init__.py line 130 (transpile, assemble, schedule, sequence); qiskit/compiler/__init__.py imports assemble; qiskit/assembler/, qiskit/qobj/",
+        "source 2.5.2: qiskit/assembler/ and qiskit/qobj/ absent; qiskit/compiler/__init__.py exports transpile only"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.assemble",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.assemble",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.assembler",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.qobj",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.Instruction",
+            "member": "assemble",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.instruction.Instruction",
+            "member": "assemble",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qobj = assemble(circuits, backend=b); b.run(qobj). After: no Qobj. Transpile the circuits for the backend and pass them to the backend directly: tqc = transpile(qc, backend=b); b.run(tqc). The 2.0 note says transpilation and the primitives pipeline handle circuits directly, so the Qobj step is not needed.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The note states the Qobj step is unnecessary but gives no line-for-line Before->After for the BackendV1 run path; the replacement depends on how the client built and ran its Qobj (assemble(schedules=...) included)."
+    },
+    {
+      "Id": 2,
+      "BC_description": "Primitive V1 implementations and their utilities removed in 2.0 (deprecated in 1.2). Removed names: Estimator, Sampler, BackendEstimator, BackendSampler (classes and their modules estimator.py, sampler.py, backend_estimator.py, backend_sampler.py), the non-versioned aliases BaseEstimator and BaseSampler, and the utility functions init_circuit, init_observable and final_measurement_mapping in qiskit/primitives/utils.py. Versioned BaseEstimatorV1/BaseSamplerV1 remain. Verified: 1.3.1 qiskit/primitives/__init__.py exports these names; 2.5.2 it does not and the modules are absent.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-v1-primitive-impl-65ef9518013a1778.yaml (2.0.0)",
+        "source 1.3.1: qiskit/primitives/__init__.py (Estimator, Sampler, BackendEstimator, BackendSampler, BaseEstimator, BaseSampler); qiskit/primitives/utils.py defines init_circuit, init_observable, final_measurement_mapping",
+        "source 2.5.2: qiskit/primitives/estimator.py, sampler.py, backend_estimator.py, backend_sampler.py absent; utils.py has no init_circuit/init_observable/final_measurement_mapping; BaseEstimatorV2.run(pubs, *, precision) at qiskit/primitives/base/base_estimator.py:79"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.primitives.Estimator",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.estimator",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.Sampler",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.sampler",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.BackendEstimator",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.backend_estimator",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.BackendSampler",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.backend_sampler",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.BaseEstimator",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.BaseSampler",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.utils.init_circuit",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.utils.init_observable",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.primitives.utils.final_measurement_mapping",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from qiskit.primitives import Estimator; est = Estimator(); est.run([qc], [obs], [params]). After (V2, PUB-based): from qiskit.primitives import StatevectorEstimator; est = StatevectorEstimator(); est.run([(qc, obs, params)]). BackendEstimator -> BackendEstimatorV2, BackendSampler -> BackendSamplerV2, Sampler -> StatevectorSampler (names from the 2.0 note). init_circuit -> QuantumCircuit.initialize; init_observable -> SparsePauliOp constructor; final_measurement_mapping -> QuantumCircuit.layout with SparsePauliOp.apply_layout (note).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The V2 run() takes PUBs (verified), so the call shape and the result type (PrimitiveResult, not the V1 result) change. The mapping of V1 options such as run_options and the replacement for final_measurement_mapping need the client's usage; the note gives no full migration for them."
+    },
+    {
+      "Id": 3,
+      "BC_description": "Qiskit Pulse removed in 2.0 (deprecated in 1.3). Removed: the qiskit.pulse package, qiskit.scheduler, the compiler schedule and sequence functions (also re-exported at top level in 1.3.1 qiskit/__init__.py), qiskit.visualization.pulse_drawer (an alias of qiskit.visualization.pulse_v2.draw in 1.3.1) and the pulse_v2 module. Verified: qiskit/pulse/, qiskit/scheduler/, qiskit/compiler/schedule.py and sequencer.py, qiskit/visualization/pulse_v2/ are present at 1.3.1 and absent at 2.5.2.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-pulse-eb43f66499092489.yaml (2.0.0)",
+        "releasenotes/notes/2.0/remove-schedule-sequence-a6249577da8d1c86.yaml (2.0.0)",
+        "releasenotes/notes/2.0/remove-pulse-qpy-07a96673c8f10e38.yaml (2.0.0)",
+        "source 1.3.1: qiskit/__init__.py line 130; qiskit/compiler/__init__.py; qiskit/visualization/__init__.py line 276",
+        "source 2.5.2: qiskit/pulse, qiskit/scheduler, qiskit/visualization/pulse_v2 absent; qiskit/compiler/__init__.py exports transpile only"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.pulse",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.scheduler",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.schedule",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.sequence",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.schedule",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.sequence",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.visualization.pulse_drawer",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.visualization.pulse_v2",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No replacement in Qiskit 2.x. The 2.0 note says pulse migration to Qiskit Dynamics was put on hold, and that pulse users can stay on Qiskit versions before 2.0.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Pulse-based client code has no 2.x equivalent in the sources. The fix is a design decision for the client (for example moving to another pulse stack), not a mechanical edit. Stage 2 must record it as manual."
+    },
+    {
+      "Id": 4,
+      "BC_description": "Pulse-calibration transpiler passes removed in 2.0. Removed: PulseGates, ValidatePulseGates, RXCalibrationBuilder, RZXCalibrationBuilder, RZXCalibrationBuilderNoEcho, EchoRZXWeylDecomposition, the rzx_templates function, and the qiskit.transpiler.passes.calibration package. Verified: exported by qiskit/transpiler/passes/__init__.py at 1.3.1; none of the class or function definitions remain at 2.5.2 and the calibration package is absent.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-pulse-calibrations-4486dc101b76ec51.yaml (2.0.0)",
+        "source 1.3.1: qiskit/transpiler/passes/__init__.py lines 89-127, 275-277; qiskit/transpiler/passes/calibration/",
+        "source 2.5.2: no definitions of these names in qiskit/*.py; calibration/ absent"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.passes.PulseGates",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.ValidatePulseGates",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.RXCalibrationBuilder",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.RZXCalibrationBuilder",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.RZXCalibrationBuilderNoEcho",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.EchoRZXWeylDecomposition",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.rzx_templates",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.calibration",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No replacement. These passes only existed to translate gates into pulse calibrations.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No replacement is provided. Whether the client needs pulse-level calibrations must be decided by the client, so Stage 2 records these as manual."
+    },
+    {
+      "Id": 5,
+      "BC_description": "QuantumCircuit calibration API removed in 2.0. Removed: the calibrations property, add_calibration and has_calibration_for. Verified: 1.3.1 qiskit/circuit/quantumcircuit.py defines calibrations (line 1347), has_calibration_for (1379) and add_calibration (6510); none of these is defined at 2.5.2.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-pulse-calibrations-4486dc101b76ec51.yaml (2.0.0)",
+        "source 1.3.1: qiskit/circuit/quantumcircuit.py lines 1347, 1379, 6510",
+        "source 2.5.2: no definitions in qiskit/circuit/quantumcircuit.py"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.QuantumCircuit",
+            "member": "calibrations",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.QuantumCircuit",
+            "member": "add_calibration",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.QuantumCircuit",
+            "member": "has_calibration_for",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.quantumcircuit.QuantumCircuit",
+            "member": "calibrations",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.quantumcircuit.QuantumCircuit",
+            "member": "add_calibration",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.quantumcircuit.QuantumCircuit",
+            "member": "has_calibration_for",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "No replacement. Remove the calibration usage; the 2.0 note says calibrations were removed with Pulse.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No replacement exists. Whether the client's calibrations were needed for anything other than pulse-level scheduling is a client decision."
+    },
+    {
+      "Id": 6,
+      "BC_description": "Calibration and pulse-channel members removed from Target and BackendV2 in 2.0. Removed: Target.has_calibration, get_calibration, instruction_schedule_map, update_from_instruction_schedule_map; BackendV2.instruction_schedule_map, drive_channel, measure_channel, acquire_channel, control_channel. Verified: all defined in 1.3.1 (qiskit/transpiler/target.py lines 466, 624, 655, 684; qiskit/providers/backend.py lines 490, 535, 551, 567, 583); none at 2.5.2.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-pulse-eb43f66499092489.yaml (2.0.0)",
+        "releasenotes/notes/2.0/remove-pulse-calibrations-4486dc101b76ec51.yaml (2.0.0)",
+        "source 1.3.1: qiskit/transpiler/target.py; qiskit/providers/backend.py",
+        "source 2.5.2: no definitions of these members in qiskit/transpiler/target.py or qiskit/providers/backend.py"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.Target",
+            "member": "has_calibration",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.transpiler.Target",
+            "member": "get_calibration",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.transpiler.Target",
+            "member": "instruction_schedule_map",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.transpiler.Target",
+            "member": "update_from_instruction_schedule_map",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.transpiler.target.Target",
+            "member": "has_calibration",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.transpiler.target.Target",
+            "member": "get_calibration",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.transpiler.target.Target",
+            "member": "instruction_schedule_map",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.transpiler.target.Target",
+            "member": "update_from_instruction_schedule_map",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.BackendV2",
+            "member": "instruction_schedule_map",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.BackendV2",
+            "member": "drive_channel",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.BackendV2",
+            "member": "measure_channel",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.BackendV2",
+            "member": "acquire_channel",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.BackendV2",
+            "member": "control_channel",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.backend.BackendV2",
+            "member": "instruction_schedule_map",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.backend.BackendV2",
+            "member": "drive_channel",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.backend.BackendV2",
+            "member": "measure_channel",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.backend.BackendV2",
+            "member": "acquire_channel",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.backend.BackendV2",
+            "member": "control_channel",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "No replacement. Pulse-channel and calibration lookups have no 2.x equivalent; Target.instruction_durations-style data (durations, errors) remains on Target.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No official Before->After is in the sources. Each call site must be checked: a read of Target or BackendV2 pulse data needs the client's own replacement, and the 2.0 notes do not give one."
+    },
+    {
+      "Id": 7,
+      "BC_description": "GenericBackendV2 pulse arguments removed in 2.0. The calibrate_instructions argument (deprecated since 1.x via deprecate_pulse_arg) and the pulse channel information are gone. Verified: 1.3.1 generic_backend_v2.py line 531 takes calibrate_instructions; 2.5.2 GenericBackendV2.__init__ takes (num_qubits, basis_gates, *, coupling_map, control_flow, dtm, dt, seed, noise_info) with no calibrate_instructions.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-pulse-generic-backendv2-738ad9f7ab64b8fd.yaml (2.0.0)",
+        "source 1.3.1: qiskit/providers/fake_provider/generic_backend_v2.py lines 523-531",
+        "source 2.5.2: qiskit/providers/fake_provider/generic_backend_v2.py __init__"
+      ],
+      "bc_type": "optional_param_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.providers.fake_provider.GenericBackendV2",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.generic_backend_v2.GenericBackendV2",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: GenericBackendV2(num_qubits, ..., calibrate_instructions=...). After: drop calibrate_instructions and any pulse-channel arguments; keep GenericBackendV2(num_qubits, basis_gates=..., coupling_map=...) with the remaining keywords.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 8,
+      "BC_description": "Instruction condition and duration API removed in 2.0 (deprecated in 1.3). Removed: Instruction.c_if, condition_bits, condition (property), duration, unit (and the duration/unit constructor arguments). Verified: 1.3.1 qiskit/circuit/instruction.py defines condition (lines 180-186) and c_if/condition_bits are defined in 9 and 1 files respectively; at 2.5.2 'def c_if', 'def condition_bits', 'def condition' and 'def duration' no longer appear in qiskit/*.py.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-deadweight-5d68e3fa42fc19bd.yaml (2.0.0)",
+        "source 1.3.1: qiskit/circuit/instruction.py lines 178-186 (condition property)",
+        "source 2.5.2: no definitions of c_if, condition_bits, condition or duration in qiskit/*.py"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.Instruction",
+            "member": "c_if",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.Instruction",
+            "member": "condition_bits",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.Instruction",
+            "member": "condition",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.Instruction",
+            "member": "duration",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.Instruction",
+            "member": "unit",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.instruction.Instruction",
+            "member": "c_if",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.instruction.Instruction",
+            "member": "condition_bits",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.instruction.Instruction",
+            "member": "condition",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.instruction.Instruction",
+            "member": "duration",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.instruction.Instruction",
+            "member": "unit",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.Gate",
+            "member": "c_if",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.Gate",
+            "member": "condition_bits",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.Gate",
+            "member": "condition",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.Gate",
+            "member": "duration",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.Gate",
+            "member": "unit",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qc.x(0).c_if(0, 1). After: with qc.if_test((qc.clbits[0], True)): qc.x(0). Duration: set InstructionProperties.duration on the backend Target (the unit is seconds), as the 2.0 note says. The if_test form is the one in the note; qc.if_test exists at 2.5.2 (quantumcircuit.py).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 9,
+      "BC_description": "qiskit.circuit.add_control module removed in 2.0. The internal add_control function moved to qiskit/circuit/_add_control.py and is no longer importable from qiskit.circuit.add_control. Verified: 1.3.1 has qiskit/circuit/add_control.py (def add_control at line 27); 2.5.2 has qiskit/circuit/_add_control.py only, and Gate.control calls it from there.",
+      "Reference": [
+        "releasenotes/notes/2.0/private-add_control-2367872c0f7136c4.yaml (2.0.0)",
+        "source 1.3.1: qiskit/circuit/add_control.py line 27; qiskit/circuit/gate.py line 140",
+        "source 2.5.2: qiskit/circuit/_add_control.py line 50; qiskit/circuit/gate.py line 156"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.add_control",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: add_control(SomeGate(...), num_ctrl_qubits, label, ctrl_state). After: SomeGate(...).control(num_ctrl_qubits, label, ctrl_state), using Gate.control (2.5.2 gate.py line 120, signature (num_ctrl_qubits, label, ctrl_state, annotated)). The 2.0 note states this replacement.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 10,
+      "BC_description": "classical_function module removed in 2.0 (it depended on tweedledum). Verified: 1.3.1 has qiskit/circuit/classicalfunction/ (def classical_function, ClassicalFunction); 2.5.2 has no qiskit/circuit/classicalfunction/ package. The 2.0 note names PhaseOracleGate and BitFlipOracleGate as alternatives. Note: BooleanExpression is not removed; it lives at qiskit/synthesis/boolean/boolean_expression.py at 2.5.2 and bit_flip_oracle.py imports it from there.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove_classical_function-7d9057bc5c77d268.yaml (2.0.0)",
+        "releasenotes/notes/2.0/boolean_expression_update-39c19edbbe71ba0d.yaml (2.0.0)",
+        "source 1.3.1: qiskit/circuit/classicalfunction/",
+        "source 2.5.2: qiskit/circuit/classicalfunction/ absent; qiskit/circuit/library/bit_flip_oracle.py imports BooleanExpression from qiskit/synthesis/boolean/"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.classicalfunction",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Use qiskit.circuit.library.PhaseOracleGate (or BitFlipOracleGate) to build circuits from boolean expressions, as the 2.0 note says.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The replacements differ in output: the note says BitFlipOracleGate acts on one additional qubit and PhaseOracle may synthesize less efficiently. The client's circuit layout must be checked; no one-line swap is safe."
+    },
+    {
+      "Id": 11,
+      "BC_description": "PhaseOracle constructor changed in 2.0: the synthesizer parameter is removed, so var_order moves from position 2 to position 1 (positional callers are silently rebound), and expression accepts only a str or BooleanExpression (ClassicalElement is no longer accepted). Verified: 1.3.1 __init__(expression, synthesizer=None, var_order=None); 2.5.2 __init__(expression, var_order=None). PhaseOracle itself was deprecated in 2.2 per the release notes.",
+      "Reference": [
+        "releasenotes/notes/2.0/boolean_expression_update-39c19edbbe71ba0d.yaml (2.0.0)",
+        "releasenotes/notes/2.2/deprecate-circuit-libraries-d39877bc0e962f05.yaml (2.2.0, deprecation of PhaseOracle)",
+        "source 1.3.1: qiskit/circuit/library/phase_oracle.py line 51",
+        "source 2.5.2: qiskit/circuit/library/phase_oracle.py line 61"
+      ],
+      "bc_type": "optional_param_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.PhaseOracle",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.phase_oracle.PhaseOracle",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: PhaseOracle(expr, synthesizer=s, var_order=v). After: PhaseOracle(expr, var_order=v) for the default synthesizer. A call that passed a synthesizer positionally now passes it as var_order and must be rewritten. Deprecated in 2.2: PhaseOracleGate is the replacement named in the release notes.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No replacement exists for a custom synthesizer. The sources do not show how a custom synthesizer maps onto PhaseOracleGate, so each such call must be decided by the client."
+    },
+    {
+      "Id": 12,
+      "BC_description": "transpile and generate_preset_pass_manager lost loose-constraint keyword arguments in 2.0: inst_map, backend_properties, instruction_durations and timing_constraints. Verified: 1.3.1 transpile (qiskit/compiler/transpiler.py line 70) and generate_preset_pass_manager (qiskit/transpiler/preset_passmanagers/generate_preset_pass_manager.py line 74) take all four; 2.5.2 signatures take none of them. Both functions have no **kwargs, so passing a removed keyword raises TypeError. Positional callers are silently rebound because parameters after basis_gates moved.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-deprecated-transpile-args-d6e212a659eec7cb.yaml (2.0.0)",
+        "releasenotes/notes/2.0/remove-backend-props-transpiler-64aa771784084313.yaml (2.0.0)",
+        "releasenotes/notes/2.0/remove-pulse-calibrations-4486dc101b76ec51.yaml (2.0.0) (inst_map)",
+        "source 1.3.1: qiskit/compiler/transpiler.py lines 70-100; qiskit/transpiler/preset_passmanagers/generate_preset_pass_manager.py lines 74-90",
+        "source 2.5.2: qiskit/compiler/transpiler.py line 38; qiskit/transpiler/preset_passmanagers/generate_preset_pass_manager.py line 59"
+      ],
+      "bc_type": "optional_param_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.transpile",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.transpile",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.transpiler.transpile",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.generate_preset_pass_manager",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.preset_passmanagers.generate_preset_pass_manager",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: transpile(qc, backend, instruction_durations=d, timing_constraints=t). After: build a Target with Target.from_configuration(basis_gates=..., num_qubits=..., coupling_map=..., instruction_durations=d, timing_constraints=t) and pass target=... (2.5.2 target.py line 784 accepts instruction_durations and timing_constraints). backend_properties: the 2.0 note says per-instruction errors and durations go on a Target via Target.add_instruction(InstructionProperties(...)). inst_map has no replacement (pulse).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "For backend_properties and inst_map the sources give no direct mapping: the client must rebuild the error and duration data as a Target, and inst_map (pulse) has no 2.x replacement. Positional arguments after basis_gates must be re-checked, since they shifted."
+    },
+    {
+      "Id": 13,
+      "BC_description": "generate_routing_passmanager changed in 2.0: backend_properties was removed and the seed_transpiler default changed from None to -1 (VF2PostLayout randomization turned off by default). Verified: 1.3.1 signature (routing_pass, target, coupling_map, vf2_call_limit, backend_properties, seed_transpiler=None, ...) in qiskit/transpiler/preset_passmanagers/common.py line 278; 2.5.2 signature (routing_pass, target, coupling_map, vf2_call_limit, seed_transpiler=-1, ...) at common.py line 295. seed_transpiler sits at position 5 in the old signature.",
+      "Reference": [
+        "releasenotes/notes/2.0/vf2-order-3ef2b4ca5ebd0588.yaml (2.0.0)",
+        "releasenotes/notes/2.0/remove-backend-props-transpiler-64aa771784084313.yaml (2.0.0)",
+        "source 1.3.1: qiskit/transpiler/preset_passmanagers/common.py line 278",
+        "source 2.5.2: qiskit/transpiler/preset_passmanagers/common.py line 295"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.preset_passmanagers.common.generate_routing_passmanager",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "seed_transpiler",
+              "position": 5
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "To keep the old behaviour, pass seed_transpiler=None explicitly: generate_routing_passmanager(..., seed_transpiler=None). The note says this restores the previous behaviour.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 14,
+      "BC_description": "Layout-pass backend property parameters removed in 2.0. DenseLayout lost backend_prop (1.3.1 __init__(coupling_map, backend_prop, target); 2.5.2 __init__(coupling_map, target), verified at dense_layout.py line 40), so a positional target argument now lands on the wrong slot. The 2.0 note also lists VF2Layout properties, VF2PostLayout properties and coupling_map, and UnitarySynthesis backend_props.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-backend-props-transpiler-64aa771784084313.yaml (2.0.0)",
+        "source 1.3.1: qiskit/transpiler/passes/layout/dense_layout.py line 39",
+        "source 2.5.2: qiskit/transpiler/passes/layout/dense_layout.py line 40"
+      ],
+      "bc_type": "optional_param_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.passes.DenseLayout",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.layout.dense_layout.DenseLayout",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: DenseLayout(cmap, backend_prop=props) or DenseLayout(cmap, props, target). After: DenseLayout(cmap, target=target), with the error data moved onto the Target (2.0 note).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Only DenseLayout was verified against source. VF2Layout, VF2PostLayout and UnitarySynthesis parameter removals come from the release note alone and were not checked in their signatures, so their targets are not in this list."
+    },
+    {
+      "Id": 15,
+      "BC_description": "StochasticSwap pass and the 'stochastic' routing stage removed in 2.0 (deprecated in 1.3). Verified: 1.3.1 qiskit/transpiler/passes/routing/stochastic_swap.py defines StochasticSwap and builtin_plugins.py defines StochasticSwapPassManager (routing plugin 'stochastic'); at 2.5.2 the module is absent and builtin_plugins.py has no StochasticSwap plugin.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-stochastic-swap-88e2d6be4c0d5713.yaml (2.0.0)",
+        "source 1.3.1: qiskit/transpiler/passes/routing/stochastic_swap.py; qiskit/transpiler/preset_passmanagers/builtin_plugins.py line 300",
+        "source 2.5.2: qiskit/transpiler/passes/routing/stochastic_swap.py absent; no 'stochastic' plugin in builtin_plugins.py"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.passes.routing.stochastic_swap",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: transpile(qc, routing_method='stochastic', ...). After: transpile(qc, routing_method='sabre', ...), as the note shows.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 16,
+      "BC_description": "CXCancellation pass removed in 2.0 (deprecated in favour of InverseCancellation). Verified: 1.3.1 qiskit/transpiler/passes/optimization/cx_cancellation.py exists and passes/__init__.py exports it; the module is absent at 2.5.2 and inverse_cancellation.py exists.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove_cxcancellation_11937-1d225c4331b7b4e2.yaml (2.0.0)",
+        "source 1.3.1: qiskit/transpiler/passes/optimization/cx_cancellation.py; qiskit/transpiler/passes/__init__.py line 78",
+        "source 2.5.2: qiskit/transpiler/passes/optimization/inverse_cancellation.py present; cx_cancellation.py absent"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.passes.CXCancellation",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.optimization.cx_cancellation",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: CXCancellation(). After: InverseCancellation([CXGate()]) (from qiskit.transpiler.passes and qiskit.circuit.library). The 2.0 note says the two are semantically equivalent.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 17,
+      "BC_description": "Legacy scheduling and padding passes removed in 2.0: ASAPSchedule, ALAPSchedule, DynamicalDecoupling and AlignMeasures. Verified: 1.3.1 exports them from qiskit/transpiler/passes/__init__.py (lines 126-129); the defining modules (scheduling/dynamical_decoupling.py, scheduling/alignments/align_measures.py) are absent at 2.5.2. The 2.0 note names ASAPScheduleAnalysis, ALAPScheduleAnalysis, PadDynamicalDecoupling and ConstrainedReschedule as replacements; all four exist at 2.5.2.",
+      "Reference": [
+        "releasenotes/notes/2.0/drop-legacy-scheduling-passes-ee1d593c41fe95c6.yaml (2.0.0)",
+        "source 1.3.1: qiskit/transpiler/passes/__init__.py lines 126-129; qiskit/transpiler/passes/scheduling/dynamical_decoupling.py; qiskit/transpiler/passes/scheduling/alignments/align_measures.py",
+        "source 2.5.2: qiskit/transpiler/passes/scheduling/scheduling/asap.py and alap.py, padding/dynamical_decoupling.py, alignments/reschedule.py"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.passes.ASAPSchedule",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.ALAPSchedule",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.DynamicalDecoupling",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.AlignMeasures",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.scheduling.dynamical_decoupling",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.scheduling.alignments.align_measures",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "ASAPSchedule -> ASAPScheduleAnalysis, ALAPSchedule -> ALAPScheduleAnalysis, DynamicalDecoupling -> PadDynamicalDecoupling, AlignMeasures -> ConstrainedReschedule (names from the 2.0 note, all verified present at 2.5.2).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The replacements are analysis-and-padding pairs, not drop-in classes: the 2.0 note says the ALAP/ASAP analysis passes need TimeUnitConversion to run first, and PadDynamicalDecoupling needs durations or a Target. The pipeline must be rebuilt by the client; the note gives no full pipeline."
+    },
+    {
+      "Id": 18,
+      "BC_description": "Provider and ProviderV1 abstract base classes removed in 2.0 (deprecated since 1.1). Verified: 1.3.1 qiskit/providers/provider.py defines Provider and ProviderV1 and both are exported from qiskit/providers/__init__.py; 2.5.2 has no provider.py and no Provider or ProviderV1 symbol in qiskit/providers/__init__.py.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove_provider_abc-87b611c223311a40.yaml (2.0.0)",
+        "source 1.3.1: qiskit/providers/provider.py; qiskit/providers/__init__.py lines 784-785",
+        "source 2.5.2: qiskit/providers/provider.py absent; qiskit/providers/__init__.py has no Provider import"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.providers.Provider",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.ProviderV1",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.provider",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: class MyProvider(ProviderV1). After: drop the base class and keep the provider as a plain class. Implement get_backend(name=None, **kwargs) yourself, as the 2.0 note suggests. Do not copy the note's example verbatim: it refers to an undefined name 'backends' and raises QiskitBackendNotFoundError without importing it.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 19,
+      "BC_description": "deprecate_function and deprecate_arguments removed from qiskit.utils in 2.0 (deprecated since 0.24). Verified: 1.3.1 qiskit/utils/deprecation.py defines them (lines 208 and 280) and qiskit/utils/__init__.py exports them; 2.5.2 exports deprecate_func and deprecate_arg instead.",
+      "Reference": [
+        "releasenotes/notes/2.0/deprecate_arguments_and_deprecate_function-5e19f6f049fa489c.yaml (2.0.0)",
+        "source 1.3.1: qiskit/utils/deprecation.py lines 208, 280; qiskit/utils/__init__.py lines 26-28, 61",
+        "source 2.5.2: qiskit/utils/deprecation.py lines 24 and 105; qiskit/utils/__init__.py lines 25-26, 60"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.utils.deprecate_function",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.utils.deprecate_arguments",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.utils.deprecation.deprecate_function",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.utils.deprecation.deprecate_arguments",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: @deprecate_function(...) and @deprecate_arguments(...). After: @deprecate_func(...) and @deprecate_arg(...) (the replacements named in the 2.0 note; both verified in 2.5.2 qiskit/utils/deprecation.py).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 20,
+      "BC_description": "BasicSimulator.configuration() and BasicSimulator.run_experiment() removed in 2.0 (deprecated in 1.3 and 1.2). Verified: 1.3.1 qiskit/providers/basic_provider/basic_simulator.py defines both (lines 224 and 596); 2.5.2 defines neither.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-backend-configuration-basic-simulator-cac1c2783a5a4e25.yaml (2.0.0)",
+        "source 1.3.1: qiskit/providers/basic_provider/basic_simulator.py lines 224, 596",
+        "source 2.5.2: qiskit/providers/basic_provider/basic_simulator.py has no configuration or run_experiment"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.providers.basic_provider.BasicSimulator",
+            "member": "configuration",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.providers.basic_provider.BasicSimulator",
+            "member": "run_experiment",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.providers.basic_provider.basic_simulator.BasicSimulator",
+            "member": "configuration",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.providers.basic_provider.basic_simulator.BasicSimulator",
+            "member": "run_experiment",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: backend.configuration(). After: read the elements from backend.target (or from the Target instance), as the 2.0 note says.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 21,
+      "BC_description": "All V1 fake backends removed in 2.0. Only GenericBackendV2 remains in qiskit.providers.fake_provider. Verified: 1.3.1 fake_provider/__init__.py exports FakeBackend, FakeQasmBackend, FakePulseBackend, FakeOpenPulse2Q, FakeOpenPulse3Q, Fake1Q, Fake5QV1, Fake20QV1, Fake7QPulseV1, Fake27QPulseV1 and Fake127QPulseV1; 2.5.2 fake_provider/ contains only __init__.py and generic_backend_v2.py. The list is the full 1.3.1 export set of the V1 family.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-fake-v1-backends-b66bc47886702904.yaml (2.0.0)",
+        "source 1.3.1: qiskit/providers/fake_provider/__init__.py lines 94-105",
+        "source 2.5.2: qiskit/providers/fake_provider/__init__.py exports GenericBackendV2 only"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.providers.fake_provider.FakeBackend",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.FakeQasmBackend",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.FakePulseBackend",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.FakeOpenPulse2Q",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.FakeOpenPulse3Q",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.Fake1Q",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.Fake5QV1",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.Fake20QV1",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.Fake7QPulseV1",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.Fake27QPulseV1",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.providers.fake_provider.Fake127QPulseV1",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Use GenericBackendV2 (qiskit.providers.fake_provider), which the 2.0 note says replaces the V1 fakes in tests and implements a simulated BackendV2.run.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "GenericBackendV2 is generic: it does not reproduce the calibration data or the topology of the named V1 devices. Tests that depended on those specific devices need a client-side decision."
+    },
+    {
+      "Id": 22,
+      "BC_description": "qiskit.result.mitigation module removed in 2.0 (deprecated in 1.3): LocalReadoutMitigator, CorrelatedReadoutMitigator and their utilities. Verified: 1.3.1 qiskit/result/__init__.py exports both classes (lines 57-58, 72) from qiskit/result/mitigation/; 2.5.2 has no qiskit/result/mitigation/.",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-result-mitigators-e9b97fb2f9349b1c.yaml (2.0.0)",
+        "source 1.3.1: qiskit/result/__init__.py lines 57-58, 72; qiskit/result/mitigation/",
+        "source 2.5.2: qiskit/result/mitigation/ absent"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.result.mitigation",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.result.LocalReadoutMitigator",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.result.CorrelatedReadoutMitigator",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No Qiskit replacement. The 2.0 note points to the mthree package (qiskit-addon-mthree) as the replacement.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The replacement lives outside this library. Porting the mitigation calls to mthree is not verified against mthree's API here."
+    },
+    {
+      "Id": 23,
+      "BC_description": "Internal QuantumCircuit helpers removed in 2.0 (deprecated in 1.2): cast, qbit_argument_conversion, cbit_argument_conversion, cls_instances and cls_prefix. Verified: 1.3.1 defines them in qiskit/circuit/quantumcircuit.py (lines 1474, 1492, 2364, 2385, 2420).",
+      "Reference": [
+        "releasenotes/notes/2.0/remove-circuit-cruft-30740668cf2f04e0.yaml (2.0.0)",
+        "source 1.3.1: qiskit/circuit/quantumcircuit.py lines 1474, 1492, 2364, 2385, 2420"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.QuantumCircuit",
+            "member": "cast",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.QuantumCircuit",
+            "member": "qbit_argument_conversion",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.QuantumCircuit",
+            "member": "cbit_argument_conversion",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.QuantumCircuit",
+            "member": "cls_instances",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.QuantumCircuit",
+            "member": "cls_prefix",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.quantumcircuit.QuantumCircuit",
+            "member": "cast",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.quantumcircuit.QuantumCircuit",
+            "member": "qbit_argument_conversion",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.quantumcircuit.QuantumCircuit",
+            "member": "cbit_argument_conversion",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.quantumcircuit.QuantumCircuit",
+            "member": "cls_instances",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.circuit.quantumcircuit.QuantumCircuit",
+            "member": "cls_prefix",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "No replacement: the 2.0 note says these were internal helpers with no public replacement.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No replacement is provided. A client that called these helpers must inline the logic itself; the sources do not say what the correct inlined form is."
+    },
+    {
+      "Id": 24,
+      "BC_description": "DAGCircuit.control_flow_op_nodes now always returns a list (2.0). In 1.3.1 the Rust method returns Option<Vec> and yields None when there are no control-flow nodes; at 2.5.2 it returns Vec. Verified in crates/circuit/src/dag_circuit.rs: line 3714 (1.3.1, Option) and line 3662 (2.5.2, Vec).",
+      "Reference": [
+        "releasenotes/notes/2.0/control-flow-op-nodes-ceece8c398bd30ee.yaml (2.0.0)",
+        "source 1.3.1: crates/circuit/src/dag_circuit.rs line 3714 (returns Option<Vec<...>>)",
+        "source 2.5.2: crates/circuit/src/dag_circuit.rs line 3662 (returns Vec<...>)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "control_flow_op_nodes",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: nodes = dag.control_flow_op_nodes(); if nodes is None: .... After: nodes = dag.control_flow_op_nodes(); if not nodes: ... works on both 1.x and 2.x (the note's form).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 25,
+      "BC_description": "QuantumCircuit.measure_active names its classical register 'meas' instead of 'measure' (2.0). Verified: 1.3.1 quantumcircuit.py line ~3945 calls _create_creg(..., 'measure'); 2.5.2 quantumcircuit.py calls _create_creg(..., 'meas').",
+      "Reference": [
+        "releasenotes/notes/2.0/closes_12345-2356fd2d919e3f4a.yaml (2.0.0)",
+        "source 1.3.1: qiskit/circuit/quantumcircuit.py measure_active (line 3925 onward), register name 'measure'",
+        "source 2.5.2: qiskit/circuit/quantumcircuit.py measure_active (line 4586 onward), register name 'meas'"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.QuantumCircuit",
+            "member": "measure_active",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.quantumcircuit.QuantumCircuit",
+            "member": "measure_active",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Where code looks up the register by name 'measure' after measure_active(), use 'meas' (the name the 2.0 note gives).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 26,
+      "BC_description": "BlueprintCircuit.copy_empty_like now returns a plain QuantumCircuit (2.0), not a BlueprintCircuit. Verified: 1.3.1 blueprintcircuit.py copy_empty_like (line 265) returns a blueprint copy; 2.5.2 blueprintcircuit.py line 281 is annotated -> QuantumCircuit and builds QuantumCircuit(*self.qregs, *self.cregs, name=..., global_phase=...). copy() still returns BlueprintCircuit (2.5.2 blueprintcircuit.py line 302).",
+      "Reference": [
+        "releasenotes/notes/2.0/fix-blueprint-copy-empty-a35d6b01cf1edf62.yaml (2.0.0)",
+        "source 1.3.1: qiskit/circuit/library/blueprintcircuit.py line 265",
+        "source 2.5.2: qiskit/circuit/library/blueprintcircuit.py line 281 (returns QuantumCircuit)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.BlueprintCircuit",
+            "member": "copy_empty_like",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.blueprintcircuit.BlueprintCircuit",
+            "member": "copy_empty_like",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Where the blueprint type is needed, call copy() (still returns BlueprintCircuit, per the note). Where only an empty circuit of the same size is needed, the QuantumCircuit result is the 2.x contract.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 27,
+      "BC_description": "QuantumCircuit.draw default idle_wires changed in 2.0: from None (True) to 'auto', which hides idle wires only when the circuit has a layout. Verified: 1.3.1 quantumcircuit.py draw has idle_wires at position 9 with default None, and visualization config default True (circuit_visualization.py line 207); 2.5.2 default is None and config default 'auto' (circuit_visualization.py line 231), with 'auto' resolved at lines 250-252.",
+      "Reference": [
+        "releasenotes/notes/2.0/closes_12361-d3ea2c442a4a74a7.yaml (2.0.0)",
+        "source 1.3.1: qiskit/visualization/circuit/circuit_visualization.py lines 207, 223-224",
+        "source 2.5.2: qiskit/visualization/circuit/circuit_visualization.py lines 231, 248-254"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.QuantumCircuit",
+            "member": "draw",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.quantumcircuit.QuantumCircuit",
+            "member": "draw",
+            "uncertain": false
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "idle_wires",
+              "position": 9
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "To keep the old output, pass idle_wires=True explicitly. Use idle_wires='auto' to get the new behaviour.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 28,
+      "BC_description": "circuit_drawer default idle_wires changed in 2.0, the same change as BC 27 on the function form: default None resolves to 'auto' (hides idle wires only when a layout is set). Verified: 1.3.1 circuit_visualization.py line 207 (config default True); 2.5.2 line 231 (config default 'auto'). circuit_drawer is exported from qiskit.visualization at both tags.",
+      "Reference": [
+        "releasenotes/notes/2.0/closes_12361-d3ea2c442a4a74a7.yaml (2.0.0)",
+        "source 1.3.1: qiskit/visualization/circuit/circuit_visualization.py lines 67, 207, 223-224",
+        "source 2.5.2: qiskit/visualization/circuit/circuit_visualization.py lines 67, 231, 248-254; qiskit/visualization/__init__.py line 274"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.visualization.circuit_drawer",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.visualization.circuit.circuit_visualization.circuit_drawer",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "idle_wires",
+              "position": 10
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "To keep the old output, pass idle_wires=True explicitly.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 29,
+      "BC_description": "ProductFormula atomic_evolution has a new signature in 2.0. A custom atomic_evolution is now Callable[[QuantumCircuit, Pauli | SparsePauliOp, float], None]: it appends the evolution to the given circuit and returns None. In 1.3.1 it took (pauli, time) and returned a circuit; the 1.3.1 two-argument form was already deprecated via deprecate_arg (since 1.2). Verified at 2.5.2 product_formula.py lines 44-64 (ProductFormula.__init__), with LieTrotter, SuzukiTrotter and QDrift as subclasses that take atomic_evolution.",
+      "Reference": [
+        "releasenotes/notes/2.0/fixes_13858-2dacfc0431c1a6ea.yaml (2.0.0)",
+        "source 1.3.1: qiskit/synthesis/evolution/product_formula.py lines 44-66 (deprecate_arg for the two-argument callable)",
+        "source 2.5.2: qiskit/synthesis/evolution/product_formula.py lines 44-64"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.synthesis.evolution.ProductFormula",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.synthesis.evolution.product_formula.ProductFormula",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.synthesis.evolution.LieTrotter",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.synthesis.evolution.SuzukiTrotter",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.synthesis.evolution.QDrift",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: def my_evo(pauli, time): return circuit. After: def my_evo(circuit, pauli, time): circuit.append(...) (the evolution is appended to circuit; the return value is None). Pass it as atomic_evolution=my_evo.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 30,
+      "BC_description": "QPY write path tightened in 2.0. The minimum QPY compatibility version rose from 10 to 13, and qpy.dump only emits versions 13 to 17 (QPY_VERSION = 17 at 2.5.2; QPY_COMPATIBILITY_VERSION = 13). Verified: 1.3.1 qiskit/qpy/common.py lines 28-29 (QPY_VERSION 13, COMPATIBILITY 10); 2.5.2 qiskit/qpy/common.py lines 26-27 (17, 13); qpy/interface.py line 181 raises for version < 13 or > 17. Dumping a ScheduleBlock also raises QpyError (remove-pulse-qpy note).",
+      "Reference": [
+        "releasenotes/notes/2.0/qpy-missing-symengine-ee8265348c992ef3.yaml (2.0.0)",
+        "releasenotes/notes/2.0/remove-pulse-qpy-07a96673c8f10e38.yaml (2.0.0)",
+        "source 1.3.1: qiskit/qpy/common.py lines 28-29",
+        "source 2.5.2: qiskit/qpy/common.py lines 26-27; qiskit/qpy/interface.py line 181"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.qpy.dump",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.qpy.interface.dump",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qpy.dump(qc, f, version=10) (or 11, 12). After: use version 13 or later (the default is QPY_VERSION). Files already written as v10-v12 are read with qpy.load, which needs symengine installed for those payloads.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The sources do not say which version a client should choose for compatibility with older readers beyond 13. ScheduleBlock payloads have no 2.x replacement. Stage 2 must check each call that passes a version argument, since the call pattern cannot filter on the value."
+    },
+    {
+      "Id": 31,
+      "BC_description": "SolovayKitaev default recursion_degree changed from 3 to 5 in 2.1 (verified: 1.3.1 solovay_kitaev_synthesis.py __init__(recursion_degree=3, basic_approximations=None); 2.5.2 __init__(recursion_degree=5, basic_approximations=None, *, basis_gates=None, depth=12)). The 2.1 note describes the change as 'depth=12 and reps=5'. Source shows the default change on recursion_degree, depth=12 as a new keyword-only argument, and no 'reps' parameter, so the note is only partly matched by source.",
+      "Reference": [
+        "releasenotes/notes/2.1/sk-rust-cfd5b85115e7e858.yaml (2.1.0)",
+        "source 1.3.1: qiskit/transpiler/passes/synthesis/solovay_kitaev_synthesis.py __init__ (line 134)",
+        "source 2.5.2: qiskit/transpiler/passes/synthesis/solovay_kitaev_synthesis.py __init__ (around line 38-80)"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.passes.SolovayKitaev",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.SolovayKitaev",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "recursion_degree",
+              "position": 0
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "To keep the old default, pass recursion_degree=3 explicitly.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 32,
+      "BC_description": "SolovayKitaevDecomposition basic-approximation files changed format in 2.2 and again in 2.4. Legacy loading is deprecated in 2.3 (release note). Files saved by 2.3 or earlier cannot be read by 2.4. Verified: 2.5.2 solovay_kitaev.py defines load_basic_approximations (line 118, static) and save_basic_approximations (line 178).",
+      "Reference": [
+        "releasenotes/notes/2.1/sk-rust-cfd5b85115e7e858.yaml (2.1.0, format change to serde/bincode)",
+        "releasenotes/notes/2.4/upgrade_solovay_kitaev_serialization-8435ea81163255fa.yaml (2.4.0)",
+        "releasenotes/notes/2.3/deprecate-sk-legacy-format-7e2770aa302ce6d3.yaml (2.3.0, deprecation)",
+        "source 2.5.2: qiskit/synthesis/discrete_basis/solovay_kitaev.py lines 118 and 178"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.synthesis.discrete_basis.SolovayKitaevDecomposition",
+            "member": "load_basic_approximations",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Regenerate the basic-approximation files with the current version: save_basic_approximations(filename) writes the new format that loads in the class initializer (per the 2.3 deprecation note).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Only files written by old Qiskit are affected. Each stored file must be identified by the client; the sources cannot tell from code whether a given file is in the old format."
+    },
+    {
+      "Id": 33,
+      "BC_description": "qs_decomposition defaults for opt_a1 and opt_a2 changed from True to None in 2.2. None lets the function pick the optimization from whether the input is controlled. Verified: 1.3.1 qsd.py line 36 (opt_a1: bool = True, opt_a2: bool = True); 2.5.2 qsd.py line 53 (opt_a1: bool | None = None, opt_a2: bool | None = None). The 2.5 release note deprecates setting these two arguments.",
+      "Reference": [
+        "releasenotes/notes/2.2/improve-qsd-zxz-block-decomposition-73a1a9e155ccc809.yaml (2.2.0)",
+        "releasenotes/notes/2.5/deprecation_15004-27fdb0281d08d502.yaml (2.5.0, deprecation of opt_a1/opt_a2)",
+        "source 1.3.1: qiskit/synthesis/unitary/qsd.py line 36",
+        "source 2.5.2: qiskit/synthesis/unitary/qsd.py line 53"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.synthesis.unitary.qsd.qs_decomposition",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "To keep the old decomposition, pass opt_a1=True and opt_a2=True explicitly, as the 2.2 note says. Note: from 2.5 the setting of these arguments is deprecated.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 34,
+      "BC_description": "Controlled-gate construction changed in 2.2-2.3 for standard gates. With annotated=True, these classes now return an explicit native controlled gate rather than an AnnotatedOperation: XGate, CXGate, CCXGate, C3XGate, C4XGate and MCXGate (2.2, verified: XGate.control in 2.5.2 ignores 'annotated'; 1.3.1 x.py line 122 branches on it). The 2.3 note extends this to single-controlled H, S, Sdg, U3, Y, Z, SX, RX, RY, RZ, Swap, CZ and the Phase family. Only the MCX family is listed as targets here.",
+      "Reference": [
+        "releasenotes/notes/2.2/fix-controlled-mcx-gates-6972270a555fe418.yaml (2.2.0)",
+        "releasenotes/notes/2.3/update-gate-control-methods-3d6ea2619fab86fe.yaml (2.3.0)",
+        "source 1.3.1: qiskit/circuit/library/standard_gates/x.py line 105-122",
+        "source 2.5.2: qiskit/circuit/library/standard_gates/x.py lines 103, 117 ('annotated: Ignored.')"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.XGate",
+            "member": "control",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.CXGate",
+            "member": "control",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.CCXGate",
+            "member": "control",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.C3XGate",
+            "member": "control",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.C4XGate",
+            "member": "control",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.MCXGate",
+            "member": "control",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Code that checks isinstance(result, AnnotatedOperation) after control(annotated=True) on these gates must test for the explicit gate class instead. Code that needs a deferred controlled operation must keep annotated=True on other gates.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The 2.3 gate list (H, S, Sdg, U3, Y, Z, SX, RX, RY, RZ, Swap, CZ, Phase family, MCMT) is not enumerated as targets. The MCX-family targets were checked; the rest rely on the release note alone."
+    },
+    {
+      "Id": 35,
+      "BC_description": "excitation_preserving and ExcitationPreserving now use a single XXPlusYYGate in place of an RXXGate followed by an RYYGate (2.1). Verified that both names exist at 1.3.1 and 2.5.2 (qiskit/circuit/library/n_local/excitation_preserving.py). The circuit structure and gate names change; the parameters are the same.",
+      "Reference": [
+        "releasenotes/notes/2.1/excitation-preserving-xx-plus-yy-7c72028cd09f9d04.yaml (2.1.0)",
+        "source 1.3.1: qiskit/circuit/library/n_local/excitation_preserving.py",
+        "source 2.5.2: qiskit/circuit/library/n_local/excitation_preserving.py; qiskit/circuit/library/__init__.py lines 662, 681"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.excitation_preserving",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.ExcitationPreserving",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "No code change is required unless the client inspects gate names or the decomposition (for example counts of RXX or RYY). Those checks must be rewritten for XXPlusYYGate.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No migration is needed for an ordinary call. Whether the client's code depends on the gate names or on the decomposition cannot be decided from the sources; this is a result change, not a signature change."
+    },
+    {
+      "Id": 36,
+      "BC_description": "Minimum Python version raised: Python 3.9 was deprecated in 2.1 and dropped in 2.3 (min 3.10). Verified: 1.3.1 pyproject.toml requires-python >=3.9; 2.5.2 pyproject.toml requires-python >=3.10.",
+      "Reference": [
+        "releasenotes/notes/2.1/deprecate-3.9-b0c1d363a38cafbd.yaml (2.1.0)",
+        "releasenotes/notes/2.3/drop-python3.9-6aedf82b4aa9ad54.yaml (2.3.0)",
+        "source 1.3.1: pyproject.toml requires-python >=3.9",
+        "source 2.5.2: pyproject.toml requires-python >=3.10"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment",
+        "targets": []
+      },
+      "Adaptation_method": "Run the client on Python 3.10 or later before upgrading.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 37,
+      "BC_description": "Minimum NumPy and SciPy raised: NumPy >=2.0,<3 (was >=1.17,<3) and SciPy >=1.14 (was >=1.5). Verified in requirements.txt: 1.3.1 'numpy>=1.17,<3' and 'scipy>=1.5'; 2.5.2 'numpy>=2.0,<3' and 'scipy>=1.14'. The 2.5 note states the NumPy floor follows SPEC 0.",
+      "Reference": [
+        "releasenotes/notes/2.5/bump-numpy-1d0810023b17c90c.yaml (2.5.0)",
+        "releasenotes/notes/2.5/numpy-policy-97fd8af2da27715b.yaml (2.5.0)",
+        "source 1.3.1: requirements.txt",
+        "source 2.5.2: requirements.txt"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment",
+        "targets": []
+      },
+      "Adaptation_method": "Upgrade NumPy to 2.0 or later and SciPy to 1.14 or later in the client environment before upgrading Qiskit.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 38,
+      "BC_description": "sympy, symengine and python-dateutil are no longer core dependencies (2.1). Verified: 1.3.1 requirements.txt lists sympy, symengine and python-dateutil; 2.5.2 requirements.txt lists none of them. sympy is an optional extra; symengine is only in the qpy-compat extra (2.5.2 pyproject.toml line 73-76). Functions that use sympy raise MissingOptionalLibrary when it is absent (array_to_latex, Operator.draw, ParameterExpression.sympify, TemplateOptimization, SparsePauliOp.simplify with parameterized coefficients). Loading QPY v10-v12 payloads needs symengine (2.0 note).",
+      "Reference": [
+        "releasenotes/notes/2.1/no-sympy-19687d5ca814042c.yaml (2.1.0)",
+        "releasenotes/notes/2.1/no-dateutil-ca2ca5f5a75fbb22.yaml (2.1.0)",
+        "releasenotes/notes/2.1/parameter-expression-rs-6fddbb2556b7e1f7.yaml (2.1.0)",
+        "releasenotes/notes/2.0/qpy-missing-symengine-ee8265348c992ef3.yaml (2.0.0)",
+        "source 1.3.1: requirements.txt",
+        "source 2.5.2: requirements.txt; pyproject.toml optional-dependencies qpy-compat"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment",
+        "targets": []
+      },
+      "Adaptation_method": "Install sympy where the client uses the sympy-backed functions, install python-dateutil if the client imports it, and install the qpy-compat extra (symengine) to load QPY v10-v12 payloads.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 39,
+      "BC_description": "32-bit platforms are no longer supported (2.0): no pre-built binaries and no source build guarantee for Linux i686 or 32-bit Windows.",
+      "Reference": [
+        "releasenotes/notes/2.0/64-bit-only-4132f330ec7804b3.yaml (2.0.0)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment",
+        "targets": []
+      },
+      "Adaptation_method": "Run the client on a 64-bit platform.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 40,
+      "BC_description": "Linux wheels are built on manylinux_2_28, so the effective glibc floor is 2.28 (2.4). The note says Debian 10+, Ubuntu 18.10+, Fedora 29+ and RHEL 8+ are the supported bases.",
+      "Reference": [
+        "releasenotes/notes/2.4/bump-manylinux-1e139c60ca73b7b4.yaml (2.4.0)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment",
+        "targets": []
+      },
+      "Adaptation_method": "Run the client on a glibc 2.28 or later host (or build from source where glibc is older).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    }
+  ]
+}

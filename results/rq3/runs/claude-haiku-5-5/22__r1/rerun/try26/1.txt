@@ -1,0 +1,2672 @@
+..FFF...............................F.........................F.F......F [ 27%]
+.FFFFFFFF.....FF...FFF....FF.F.FFF...................................... [ 55%]
+.................................................F...................... [ 83%]
+..................................FFF.FFFFF                              [100%]
+=================================== FAILURES ===================================
+________________________ TestSplatComposer.test_default ________________________
+
+self = <tests.test_composers.TestSplatComposer testMethod=test_default>
+
+    def test_default(self):
+        """All subsamples are combined with all the samples."""
+    
+        state = State.from_samples(self.samples, self.problem).updated(
+            subproblem=self.subproblem,
+            subsamples=SampleSet.from_samples_bqm(self.subsamples, self.subproblem))
+    
+>       nextstate = SplatComposer().next(state)
+
+tests/test_composers.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/composers.py:51: in next
+    samples = hstack_samplesets(state.samples, state.subsamples, bqm=state.problem)
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b341576a0b0>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+_________________________ TestSplatComposer.test_dtype _________________________
+
+self = <tests.test_composers.TestSplatComposer testMethod=test_dtype>
+
+    def test_dtype(self):
+        bqm = dimod.BQM.from_ising({'a': 0}, {})
+        init = State.from_problem(bqm)
+        state = init.updated(subsamples=init.samples)
+    
+>       nextstate = SplatComposer().next(state)
+
+tests/test_composers.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/composers.py:51: in next
+    samples = hstack_samplesets(state.samples, state.subsamples, bqm=state.problem)
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b34153af970>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+____________________ TestSplatComposer.test_traits_enforced ____________________
+
+self = <tests.test_composers.TestSplatComposer testMethod=test_traits_enforced>
+
+    def test_traits_enforced(self):
+        """Sample composers require `problem`, `samples` and `subsamples`."""
+    
+        with self.assertRaises(traits.StateTraitMissingError):
+            SplatComposer().run(State()).result()
+        with self.assertRaises(traits.StateTraitMissingError):
+            SplatComposer().run(State(problem=True)).result()
+        self.assertTrue(
+            # problem and samples are included by default
+>           SplatComposer().run(State(
+                problem=self.problem, subproblem=self.subproblem,
+                samples=SampleSet.from_samples_bqm(self.samples, self.problem),
+                subsamples=SampleSet.from_samples_bqm(self.subsamples, self.subproblem))).result())
+
+tests/test_composers.py:104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.8/concurrent/futures/_base.py:444: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/composers.py:51: in next
+    samples = hstack_samplesets(state.samples, state.subsamples, bqm=state.problem)
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b341567c7b0>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+__________________________ TestSampleSet.test_hstack ___________________________
+
+self = <tests.test_core.TestSampleSet testMethod=test_hstack>
+
+    def test_hstack(self):
+        a = SampleSet.from_samples(
+                [{'a': 0, 'b': 1, 'c': 0}, {'a': 1, 'b': 0, 'c': 1}], vartype='BINARY', energy=[0, 1])
+        b = SampleSet.from_samples(
+                [{'d': 1, 'e': 0, 'f': 1}, {'d': 0, 'e': 1, 'f': 0}], vartype='BINARY', energy=[1, 0])
+        c = SampleSet.from_samples(
+                [{'d': -1, 'e': 1, 'f': 1}], vartype='SPIN', energy=0)
+    
+>       m = a.hstack(b, c)
+
+tests/test_core.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/core.py:92: in hstack
+    return hstack_samplesets(self, *others)
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b34156a2190>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+________ TestHybridRunnable.test_racing_workflow_with_oracle_subsolver _________
+
+self = <tests.test_core.TestHybridRunnable testMethod=test_racing_workflow_with_oracle_subsolver>
+
+    def test_racing_workflow_with_oracle_subsolver(self):
+        workflow = hybrid.LoopUntilNoImprovement(hybrid.RacingBranches(
+            hybrid.InterruptableTabuSampler(),
+            hybrid.EnergyImpactDecomposer(size=1)
+            | HybridSubproblemRunnable(dimod.ExactSolver())
+            | hybrid.SplatComposer()
+        ) | hybrid.ArgMin(), convergence=3)
+        state = State.from_sample(min_sample(self.bqm), self.bqm)
+        response = workflow.run(state)
+    
+        self.assertIsInstance(response, concurrent.futures.Future)
+>       self.assertEqual(response.result().samples.record[0].energy, -3.0)
+
+tests/test_core.py:484: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.8/concurrent/futures/_base.py:444: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/core.py:505: in next
+    result = orig_next(self, state, **runopts)
+hybrid/flow.py:813: in next
+    output_state = self.runnable.run(input_state, **runopts).result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/flow.py:128: in next
+    return state.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:383: in dispatch
+    return self.error(exc)
+hybrid/core.py:355: in error
+    raise exc
+hybrid/core.py:380: in dispatch
+    state = future.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/flow.py:298: in next
+    states.append(f.result())
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/flow.py:128: in next
+    return state.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:383: in dispatch
+    return self.error(exc)
+hybrid/core.py:355: in error
+    raise exc
+hybrid/core.py:380: in dispatch
+    state = future.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:383: in dispatch
+    return self.error(exc)
+hybrid/core.py:355: in error
+    raise exc
+hybrid/core.py:380: in dispatch
+    state = future.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 0.0, 'b': 0.0, 'c': 0.0}, {('b', 'a'): 1.0, ('c', 'a'): -1.0, ('c', 'b'): 1.0}, 0.0, 'SPIN')
+variables = {'c'}, sample = {'a': -1, 'b': -1, 'c': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+____________ TestHybridRunnable.test_sampling_parameters_filtering _____________
+
+self = <tests.test_core.TestHybridRunnable testMethod=test_sampling_parameters_filtering>
+
+    def test_sampling_parameters_filtering(self):
+        class Sampler(dimod.ExactSolver):
+            """Exact solver that fails if a sampling parameter is provided."""
+            parameters = {}
+            def sample(self, bqm):
+                return super().sample(bqm)
+    
+        workflow = hybrid.LoopUntilNoImprovement(hybrid.RacingBranches(
+            hybrid.InterruptableTabuSampler(),
+            hybrid.EnergyImpactDecomposer(size=1)
+            | HybridSubproblemRunnable(Sampler())
+            | hybrid.SplatComposer()
+        ) | hybrid.ArgMin(), convergence=3)
+        state = State.from_sample(min_sample(self.bqm), self.bqm)
+        response = workflow.run(state)
+    
+        self.assertIsInstance(response, concurrent.futures.Future)
+>       self.assertEqual(response.result().samples.record[0].energy, -3.0)
+
+tests/test_core.py:503: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.8/concurrent/futures/_base.py:444: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/core.py:505: in next
+    result = orig_next(self, state, **runopts)
+hybrid/flow.py:813: in next
+    output_state = self.runnable.run(input_state, **runopts).result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/flow.py:128: in next
+    return state.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:383: in dispatch
+    return self.error(exc)
+hybrid/core.py:355: in error
+    raise exc
+hybrid/core.py:380: in dispatch
+    state = future.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/flow.py:298: in next
+    states.append(f.result())
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/flow.py:128: in next
+    return state.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:383: in dispatch
+    return self.error(exc)
+hybrid/core.py:355: in error
+    raise exc
+hybrid/core.py:380: in dispatch
+    state = future.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:383: in dispatch
+    return self.error(exc)
+hybrid/core.py:355: in error
+    raise exc
+hybrid/core.py:380: in dispatch
+    state = future.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 0.0, 'b': 0.0, 'c': 0.0}, {('b', 'a'): 1.0, ('c', 'a'): -1.0, ('c', 'b'): 1.0}, 0.0, 'SPIN')
+variables = {'c'}, sample = {'a': -1, 'b': -1, 'c': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+_____________________ TestComponentDecomposer.test_default _____________________
+
+self = <tests.test_decomposers.TestComponentDecomposer testMethod=test_default>
+
+    def test_default(self):
+        decomposer = ComponentDecomposer()
+    
+>       state1 = decomposer.next(self.state)
+
+tests/test_decomposers.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:142: in next
+    subbqm = bqm_induced_by(bqm, component, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'b': -1.0, 'c': 0.0, 'd': 1.0, 'a': 2.0}, {('c', 'b'): 1.0, ('d', 'c'): 1.0}, 0.0, 'SPIN')
+variables = {'b', 'c', 'd'}, sample = {'a': -1, 'b': -1, 'c': 1, 'd': 1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+____________________ TestComponentDecomposer.test_key_func _____________________
+
+self = <tests.test_decomposers.TestComponentDecomposer testMethod=test_key_func>
+
+    def test_key_func(self):
+        def sum_linear_biases(component):
+            total = 0
+            for v in component:
+                total += self.bqm.get_linear(v)
+            return total
+    
+        decomposer = ComponentDecomposer(key=sum_linear_biases)
+    
+>       state1 = decomposer.next(self.state)
+
+tests/test_decomposers.py:77: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:142: in next
+    subbqm = bqm_induced_by(bqm, component, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'b': -1.0, 'c': 0.0, 'd': 1.0, 'a': 2.0}, {('c', 'b'): 1.0, ('d', 'c'): 1.0}, 0.0, 'SPIN')
+variables = {'a'}, sample = {'a': -1, 'b': -1, 'c': 1, 'd': 1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+___________________ TestComponentDecomposer.test_no_rolling ____________________
+
+self = <tests.test_decomposers.TestComponentDecomposer testMethod=test_no_rolling>
+
+    def test_no_rolling(self):
+        decomposer = ComponentDecomposer(rolling=False, key=len)
+    
+>       state1 = decomposer.next(self.state)
+
+tests/test_decomposers.py:83: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:142: in next
+    subbqm = bqm_induced_by(bqm, component, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'b': -1.0, 'c': 0.0, 'd': 1.0, 'a': 2.0}, {('c', 'b'): 1.0, ('d', 'c'): 1.0}, 0.0, 'SPIN')
+variables = {'b', 'c', 'd'}, sample = {'a': -1, 'b': -1, 'c': 1, 'd': 1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+________________ TestComponentDecomposer.test_no_silent_rewind _________________
+
+self = <tests.test_decomposers.TestComponentDecomposer testMethod=test_no_silent_rewind>
+
+    def test_no_silent_rewind(self):
+        decomposer = ComponentDecomposer(silent_rewind=False)
+>       state1 = decomposer.next(self.state)
+
+tests/test_decomposers.py:62: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:142: in next
+    subbqm = bqm_induced_by(bqm, component, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'b': -1.0, 'c': 0.0, 'd': 1.0, 'a': 2.0}, {('c', 'b'): 1.0, ('d', 'c'): 1.0}, 0.0, 'SPIN')
+variables = {'b', 'c', 'd'}, sample = {'a': -1, 'b': -1, 'c': 1, 'd': 1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+__________________ TestComponentDecomposer.test_one_component __________________
+
+self = <tests.test_decomposers.TestComponentDecomposer testMethod=test_one_component>
+
+    def test_one_component(self):
+        bqm = dimod.BinaryQuadraticModel({'a': 1, 'b': -1}, {'ab': 1}, 0, dimod.SPIN)
+        state = State.from_sample(random_sample(bqm), bqm)
+    
+        decomposer = ComponentDecomposer()
+>       state1 = decomposer.next(state)
+
+tests/test_decomposers.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:142: in next
+    subbqm = bqm_induced_by(bqm, component, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 1.0, 'b': -1.0}, {('b', 'a'): 1.0}, 0.0, 'SPIN')
+variables = {'a', 'b'}, sample = {'a': -1, 'b': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+______________________ TestComponentDecomposer.test_sort _______________________
+
+self = <tests.test_decomposers.TestComponentDecomposer testMethod=test_sort>
+
+    def test_sort(self):
+        decomposer = ComponentDecomposer(key=len)
+    
+>       state1 = decomposer.next(self.state)
+
+tests/test_decomposers.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:142: in next
+    subbqm = bqm_induced_by(bqm, component, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'b': -1.0, 'c': 0.0, 'd': 1.0, 'a': 2.0}, {('c', 'b'): 1.0, ('d', 'c'): 1.0}, 0.0, 'SPIN')
+variables = {'b', 'c', 'd'}, sample = {'a': -1, 'b': -1, 'c': 1, 'd': 1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+__________________ TestComponentDecomposer.test_sort_reverse ___________________
+
+self = <tests.test_decomposers.TestComponentDecomposer testMethod=test_sort_reverse>
+
+    def test_sort_reverse(self):
+        decomposer = ComponentDecomposer(key=len, reverse=False)
+    
+>       state1 = decomposer.next(self.state)
+
+tests/test_decomposers.py:57: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:142: in next
+    subbqm = bqm_induced_by(bqm, component, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'b': -1.0, 'c': 0.0, 'd': 1.0, 'a': 2.0}, {('c', 'b'): 1.0, ('d', 'c'): 1.0}, 0.0, 'SPIN')
+variables = {'a'}, sample = {'a': -1, 'b': -1, 'c': 1, 'd': 1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+________________ TestEnergyImpactDecomposer.test_adaptive_vars _________________
+
+self = <tests.test_decomposers.TestEnergyImpactDecomposer testMethod=test_adaptive_vars>
+
+    def test_adaptive_vars(self):
+        """Multiple variables subproblem selection works, with gain limit."""
+    
+        state = State.from_sample({'a': 1, 'b': 1, 'c': -1}, self.notall)
+        eid = EnergyImpactDecomposer(size=3, min_gain=2.0)
+>       nextstate = eid.next(state)
+
+tests/test_decomposers.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 0.0, 'b': 0.0, 'c': 0.0}, {('b', 'a'): 1.0, ('c', 'a'): 1.0, ('c', 'b'): 1.0}, 0.0, 'SPIN')
+variables = {'c'}, sample = {'a': 1, 'b': 1, 'c': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+_ TestEnergyImpactDecomposer.test_bfs_on_sequential_eid_calls_over_disconnected_problem_graph _
+
+self = <tests.test_decomposers.TestEnergyImpactDecomposer testMethod=test_bfs_on_sequential_eid_calls_over_disconnected_problem_graph>
+
+    def test_bfs_on_sequential_eid_calls_over_disconnected_problem_graph(self):
+        # problem graph has two components, each one is 4-node cycle graph
+        edges = {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1,
+                 'ef': 1, 'fg': 1, 'gh': 1, 'he': 1}
+        biases = dict(zip(string.ascii_letters, range(8, 0, -1)))
+        bqm = dimod.BinaryQuadraticModel(biases, edges, 0.0, 'SPIN')
+        sample = {i: -1 for i in bqm.variables}
+    
+        state = State.from_sample(sample, bqm)
+        eid = EnergyImpactDecomposer(size=3, traversal='bfs', rolling=True,
+                                     rolling_history=1.0, silent_rewind=False)
+>       states = list(iter(partial(eid.next, state=state), None))
+
+tests/test_decomposers.py:242: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 8.0, 'b': 7.0, 'c': 6.0, 'd': 5.0, 'e': 4.0, 'f': 3.0, 'g': 2.0, 'h': 1.0}, {('b', 'a'): 1.....0, ('d', 'a'): 1.0, ('d', 'c'): 1.0, ('f', 'e'): 1.0, ('g', 'f'): 1.0, ('h', 'e'): 1.0, ('h', 'g'): 1.0}, 0.0, 'SPIN')
+variables = {'a', 'b', 'd'}, sample = {'a': -1, 'b': -1, 'c': -1, 'd': -1, ...}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+__________________ TestEnergyImpactDecomposer.test_multi_vars __________________
+
+self = <tests.test_decomposers.TestEnergyImpactDecomposer testMethod=test_multi_vars>
+
+    def test_multi_vars(self):
+        """Multiple variables subproblem selection works, without gain limit."""
+    
+        state = State.from_sample({'a': 1, 'b': 1, 'c': -1}, self.notall)
+        eid = EnergyImpactDecomposer(size=3, min_gain=None)
+>       nextstate = eid.next(state)
+
+tests/test_decomposers.py:125: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 0.0, 'b': 0.0, 'c': 0.0}, {('b', 'a'): 1.0, ('c', 'a'): 1.0, ('c', 'b'): 1.0}, 0.0, 'SPIN')
+variables = {'a', 'b', 'c'}, sample = {'a': 1, 'b': 1, 'c': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+___________________ TestEnergyImpactDecomposer.test_no_vars ____________________
+
+self = <tests.test_decomposers.TestEnergyImpactDecomposer testMethod=test_no_vars>
+
+    def test_no_vars(self):
+        """Failure due to no sub vars available."""
+    
+        state = State.from_sample({'a': 1, 'b': 1, 'c': -1}, self.notall)
+        eid = EnergyImpactDecomposer(size=3, min_gain=5.0)
+>       nextstate = eid.next(state)
+
+tests/test_decomposers.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 0.0, 'b': 0.0, 'c': 0.0}, {('b', 'a'): 1.0, ('c', 'a'): 1.0, ('c', 'b'): 1.0}, 0.0, 'SPIN')
+variables = set(), sample = {'a': 1, 'b': 1, 'c': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+___________________ TestEnergyImpactDecomposer.test_one_var ____________________
+
+self = <tests.test_decomposers.TestEnergyImpactDecomposer testMethod=test_one_var>
+
+    def test_one_var(self):
+        """First-variable selection works."""
+    
+        state = State.from_sample({'a': 1, 'b': 1, 'c': -1}, self.notall)
+        eid = EnergyImpactDecomposer(size=1, min_gain=0)
+>       nextstate = eid.next(state)
+
+tests/test_decomposers.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 0.0, 'b': 0.0, 'c': 0.0}, {('b', 'a'): 1.0, ('c', 'a'): 1.0, ('c', 'b'): 1.0}, 0.0, 'SPIN')
+variables = {'c'}, sample = {'a': 1, 'b': 1, 'c': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+_______ TestEnergyImpactDecomposer.test_pfs_on_impactful_far_subproblem ________
+
+self = <tests.test_decomposers.TestEnergyImpactDecomposer testMethod=test_pfs_on_impactful_far_subproblem>
+
+    def test_pfs_on_impactful_far_subproblem(self):
+        # problem graph has two components, each one is 4-node cycle graph
+        # variable flip energy gains order variables: a, h..b
+        edges = {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1,
+                 'ef': 1, 'fg': 1, 'gh': 1, 'he': 1,
+                 'de': 0}
+        biases = dict(zip(string.ascii_letters, range(8)))
+        biases['a'] += 10
+        bqm = dimod.BinaryQuadraticModel(biases, edges, 0.0, 'SPIN')
+        sample = {i: -1 for i in bqm.variables}
+    
+        state = State.from_sample(sample, bqm)
+        eid = EnergyImpactDecomposer(size=5, traversal='pfs')
+>       result = eid.run(state).result()
+
+tests/test_decomposers.py:372: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.8/concurrent/futures/_base.py:444: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 10.0, 'b': 1.0, 'c': 2.0, 'd': 3.0, 'e': 4.0, 'f': 5.0, 'g': 6.0, 'h': 7.0}, {('b', 'a'): 1....0, ('d', 'c'): 1.0, ('e', 'd'): 0.0, ('f', 'e'): 1.0, ('g', 'f'): 1.0, ('h', 'e'): 1.0, ('h', 'g'): 1.0}, 0.0, 'SPIN')
+variables = {'a', 'd', 'e', 'g', 'h'}
+sample = {'a': -1, 'b': -1, 'c': -1, 'd': -1, ...}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+_ TestEnergyImpactDecomposer.test_pfs_on_sequential_eid_calls_over_disconnected_problem_graph _
+
+self = <tests.test_decomposers.TestEnergyImpactDecomposer testMethod=test_pfs_on_sequential_eid_calls_over_disconnected_problem_graph>
+
+    def test_pfs_on_sequential_eid_calls_over_disconnected_problem_graph(self):
+        # problem graph has two components, each one is 4-node cycle graph
+        edges = {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1,
+                 'ef': 1, 'fg': 1, 'gh': 1, 'he': 1}
+        biases = dict(zip(string.ascii_letters, range(8, 0, -1)))
+        bqm = dimod.BinaryQuadraticModel(biases, edges, 0.0, 'SPIN')
+        sample = {i: -1 for i in bqm.variables}
+    
+        state = State.from_sample(sample, bqm)
+        eid = EnergyImpactDecomposer(size=3, traversal='pfs', rolling=True,
+                                     rolling_history=1.0, silent_rewind=False)
+>       states = list(iter(partial(eid.next, state=state), None))
+
+tests/test_decomposers.py:342: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 8.0, 'b': 7.0, 'c': 6.0, 'd': 5.0, 'e': 4.0, 'f': 3.0, 'g': 2.0, 'h': 1.0}, {('b', 'a'): 1.....0, ('d', 'a'): 1.0, ('d', 'c'): 1.0, ('f', 'e'): 1.0, ('g', 'f'): 1.0, ('h', 'e'): 1.0, ('h', 'g'): 1.0}, 0.0, 'SPIN')
+variables = {'a', 'b', 'c'}, sample = {'a': -1, 'b': -1, 'c': -1, 'd': -1, ...}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+______________ TestEnergyImpactDecomposer.test_rolling_subproblem ______________
+
+self = <tests.test_decomposers.TestEnergyImpactDecomposer testMethod=test_rolling_subproblem>
+
+    def test_rolling_subproblem(self):
+        """Selected number of (non-overlapping) subproblems are unrolled from the input problem."""
+    
+        # 10 variables, 0 to 9 when ordered by energy increase on flip
+        bqm = dimod.BinaryQuadraticModel({i: i for i in range(10)}, {}, 0.0, 'SPIN')
+        sample = {i: 1 for i in range(10)}
+    
+        # exactly 5 single-variable problems should be produced
+        state = State.from_sample(sample, bqm)
+        eid = EnergyImpactDecomposer(size=1, rolling=True, rolling_history=0.5, silent_rewind=False)
+>       states = list(iter(partial(eid.next, state=state), None))
+
+tests/test_decomposers.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({0: 0.0, 1: 1.0, 2: 2.0, 3: 3.0, 4: 4.0, 5: 5.0, 6: 6.0, 7: 7.0, 8: 8.0, 9: 9.0}, {}, 0.0, 'SPIN')
+variables = {0}, sample = {0: 1, 1: 1, 2: 1, 3: 1, ...}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+_ TestEnergyImpactDecomposer.test_rolling_subproblem_larger_than_rolling_history _
+
+self = <tests.test_decomposers.TestEnergyImpactDecomposer testMethod=test_rolling_subproblem_larger_than_rolling_history>
+
+    def test_rolling_subproblem_larger_than_rolling_history(self):
+        """In case rolling history too small, just one problem is unrolled."""
+    
+        # 10 variables, 0 to 9 when ordered by energy increase on flip
+        bqm = dimod.BinaryQuadraticModel({i: i for i in range(10)}, {}, 0.0, 'SPIN')
+        sample = {i: 1 for i in range(10)}
+    
+        # exactly 1 five-variable problems should be produced
+        state = State.from_sample(sample, bqm)
+        eid = EnergyImpactDecomposer(size=5, rolling=True, rolling_history=0.3, silent_rewind=False)
+>       states = list(iter(partial(eid.next, state=state), None))
+
+tests/test_decomposers.py:171: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({0: 0.0, 1: 1.0, 2: 2.0, 3: 3.0, 4: 4.0, 5: 5.0, 6: 6.0, 7: 7.0, 8: 8.0, 9: 9.0}, {}, 0.0, 'SPIN')
+variables = {0, 1, 2, 3, 4}, sample = {0: 1, 1: 1, 2: 1, 3: 1, ...}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+__________________ TestRandomSubproblemDecomposer.test_simple __________________
+
+self = <tests.test_decomposers.TestRandomSubproblemDecomposer testMethod=test_simple>
+
+    def test_simple(self):
+        runnable = RandomSubproblemDecomposer(size=1)
+        state = self.state
+        for _ in range(10):
+>           state = runnable.next(state)
+
+tests/test_decomposers.py:386: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/decomposers.py:418: in next
+    subbqm = bqm_induced_by(bqm, variables, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 0.0, 'b': 0.0, 'c': 0.0}, {('b', 'a'): 1.0, ('c', 'b'): 1.0}, 0.0, 'SPIN')
+variables = {'c'}, sample = {'a': -1, 'b': -1, 'c': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+______________________ TestConstraintDecomposer.test_next ______________________
+
+self = <tests.test_decomposers.TestConstraintDecomposer testMethod=test_next>
+
+    def test_next(self):
+        bqm = dimod.BinaryQuadraticModel.empty(dimod.SPIN)
+    
+        variables = list('abcdefg')
+        constraints = []
+        for triplet in itertools.combinations(variables, 3):
+            for u, v in itertools.combinations(triplet, 2):
+                bqm.add_interaction(u, v, -1)
+            constraints.append(triplet)
+    
+        rcd = RandomConstraintDecomposer(3, constraints)
+    
+        state = State.from_sample(min_sample(bqm), bqm)
+    
+>       newstate = rcd.run(state).result()
+
+tests/test_decomposers.py:427: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.8/concurrent/futures/_base.py:444: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/decomposers.py:600: in next
+    subbqm = bqm_induced_by(bqm, variables, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 0.0, 'b': 0.0, 'c': 0.0, 'd': 0.0, 'e': 0.0, 'f': 0.0, 'g': 0.0}, {('b', 'a'): -5.0, ('c', ...g', 'a'): -5.0, ('g', 'b'): -5.0, ('g', 'c'): -5.0, ('g', 'd'): -5.0, ('g', 'e'): -5.0, ('g', 'f'): -5.0}, 0.0, 'SPIN')
+variables = {'c', 'f', 'g'}, sample = {'a': -1, 'b': -1, 'c': -1, 'd': -1, ...}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+______ TestConstraintDecomposer.test_next_on_different_sized_constraints _______
+
+self = <tests.test_decomposers.TestConstraintDecomposer testMethod=test_next_on_different_sized_constraints>
+
+    def test_next_on_different_sized_constraints(self):
+        bqm = dimod.BinaryQuadraticModel.empty(dimod.SPIN)
+    
+        variables = list('abcdefg')
+        fixed_variables = list('abc')
+        size = 3
+        constraints = []
+    
+        # Set BQM and constraints of varying lengths
+        for triplet in itertools.combinations(variables, size):
+            for u, v in itertools.combinations(triplet, 2):
+                bqm.add_interaction(u, v, -1)
+            non_fixed_variables = set(triplet) - set(fixed_variables)
+            constraints.append(non_fixed_variables)
+    
+        for fixed_variable in fixed_variables:
+            bqm.fix_variable(fixed_variable, 1)
+    
+        # Get new state
+        rcd = RandomConstraintDecomposer(size, constraints)
+        state = State.from_sample(min_sample(bqm), bqm)
+>       newstate = rcd.run(state).result()
+
+tests/test_decomposers.py:453: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.8/concurrent/futures/_base.py:444: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/decomposers.py:600: in next
+    subbqm = bqm_induced_by(bqm, variables, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'g': -15.0, 'f': -15.0, 'e': -15.0, 'd': -15.0}, {('f', 'g'): -5.0, ('e', 'g'): -5.0, ('e', 'f'): -5.0, ('d', 'g'): -5.0, ('d', 'f'): -5.0, ('d', 'e'): -5.0}, -15.0, 'SPIN')
+variables = {'f', 'g'}, sample = {'d': -1, 'e': -1, 'f': -1, 'g': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+_______ TestConstraintDecomposer.test_partially_disconnected_constraints _______
+
+self = <tests.test_decomposers.TestConstraintDecomposer testMethod=test_partially_disconnected_constraints>
+
+    def test_partially_disconnected_constraints(self):
+        bqm = dimod.BinaryQuadraticModel.from_ising({}, {'ab': 1, 'bc': 1, 'ca': 1})
+        size = 2
+        constraints = ['a', 'b', 'cb']
+    
+        rcd = RandomConstraintDecomposer(size, constraints)
+        state = State.from_problem(bqm)
+>       newstate = rcd.run(state).result()
+
+tests/test_decomposers.py:465: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.8/concurrent/futures/_base.py:444: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/decomposers.py:600: in next
+    subbqm = bqm_induced_by(bqm, variables, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 0.0, 'b': 0.0, 'c': 0.0}, {('b', 'a'): 1.0, ('c', 'a'): 1.0, ('c', 'b'): 1.0}, 0.0, 'SPIN')
+variables = {'b', 'c'}, sample = {'a': -1, 'b': -1, 'c': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+______________________ TestKerberos.test_basic_operation _______________________
+
+self = <tests.test_reference_samplers.TestKerberos testMethod=test_basic_operation>
+
+    def test_basic_operation(self):
+        bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'ca': 1}, 0, dimod.SPIN)
+>       sampleset = KerberosSampler().sample(
+            bqm, max_subproblem_size=1, qpu_sampler=MockDWaveSampler(),
+            qpu_params=dict(chain_strength=2))
+
+tests/test_reference_samplers.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/reference/kerberos.py:232: in sample
+    ss = final_state.result().samples
+/usr/local/lib/python3.8/concurrent/futures/_base.py:444: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/core.py:505: in next
+    result = orig_next(self, state, **runopts)
+hybrid/flow.py:813: in next
+    output_state = self.runnable.run(input_state, **runopts).result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/flow.py:128: in next
+    return state.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:383: in dispatch
+    return self.error(exc)
+hybrid/core.py:355: in error
+    raise exc
+hybrid/core.py:380: in dispatch
+    state = future.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/flow.py:298: in next
+    states.append(f.result())
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/flow.py:128: in next
+    return state.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:383: in dispatch
+    return self.error(exc)
+hybrid/core.py:355: in error
+    raise exc
+hybrid/core.py:380: in dispatch
+    state = future.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:383: in dispatch
+    return self.error(exc)
+hybrid/core.py:355: in error
+    raise exc
+hybrid/core.py:380: in dispatch
+    state = future.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/decomposers.py:382: in next
+    subbqm = bqm_induced_by(bqm, next_vars, sample)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+bqm = BinaryQuadraticModel({'a': 0.0, 'b': 0.0, 'c': 0.0}, {('b', 'a'): 1.0, ('c', 'a'): 1.0, ('c', 'b'): 1.0}, 0.0, 'SPIN')
+variables = {'c'}, sample = {'a': -1, 'b': -1, 'c': -1}
+
+    def bqm_induced_by(bqm, variables, sample):
+        """Induce a binary quadratic model by fixing values of boundary variables.
+    
+        The function is optimized for ``len(variables) << len(bqm)``, that is, for
+        fixing the majority of variables.
+    
+        Args:
+            bqm (:class:`dimod.BinaryQuadraticModel`):
+                Binary quadratic model (BQM).
+    
+            variables (list/set);
+                Subset of variables to keep in the reduced BQM, typically a
+                subgraph.
+    
+            sample (dict/list):
+                Mapping of variable labels to values or a list when labels
+                are sequential integers. Values are required only for boundary
+                variables, that is, for variables with interactions with `variables`
+                (having edges with non-zero quadratic biases connected to the
+                subgraph).
+    
+        Returns:
+            :class:`dimod.BinaryQuadraticModel`: A BQM induced by fixing values of
+            those variables adjacent to its subset of variables and setting the
+            energy offset to zero.
+    
+        Examples:
+            This example induces a 2-variable BQM from a 6-variable path
+            graph---the subset of nodes 2 and 3 of nodes 0 to 5---by fixing values
+            of boundary variables 1 and 4.
+    
+            >>> import dimod
+            >>> import networkx as nx
+            >>> bqm = dimod.BinaryQuadraticModel({},
+            ...     {edge: edge[0] + 0.5 for edge in set(nx.path_graph(6).edges)}, 0, 'BINARY')
+            >>> sample = {1: 3, 4: 3}
+            >>> len(bqm_induced_by(bqm, [2, 3], sample))
+            2
+    
+        """
+    
+        variables = set(variables)
+    
+        # create empty BQM and copy in a subgraph induced by `variables`
+        subbqm = dimod.BinaryQuadraticModel.empty(bqm.vartype)
+    
+        for u in variables:
+            bias = bqm.linear[u]
+            for v, j in bqm.adj[u].items():
+                if v in variables:
+                    subbqm.add_interaction(u, v, j / 2.0)
+                else:
+                    bias += j * sample[v]
+            subbqm.add_variable(u, bias)
+    
+        # no point in having offset since we're fixing only variables on boundary
+>       subbqm.remove_offset()
+E       AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset'
+
+hybrid/utils.py:156: AttributeError
+_____________________ TestSampleSetUtils.test_hstack_clamp _____________________
+
+self = <tests.test_utils.TestSampleSetUtils testMethod=test_hstack_clamp>
+
+    def test_hstack_clamp(self):
+        s1 = dimod.SampleSet.from_samples([{'a': 1}, {'a': 0}], vartype='BINARY', energy=0)
+        s2 = dimod.SampleSet.from_samples({'b': 1}, vartype='BINARY', energy=0)
+        exp = dimod.SampleSet.from_samples({'a': 1, 'b': 1}, vartype='BINARY', energy=0)
+    
+>       self.assertEqual(hstack_samplesets(s1, s2), exp)
+
+tests/test_utils.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b341527b970>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+____________________ TestSampleSetUtils.test_hstack_combine ____________________
+
+self = <tests.test_utils.TestSampleSetUtils testMethod=test_hstack_combine>
+
+    def test_hstack_combine(self):
+        s1 = dimod.SampleSet.from_samples({'a': 1}, vartype='BINARY', energy=0)
+        s2 = dimod.SampleSet.from_samples({'b': 1}, vartype='BINARY', energy=0)
+        exp = dimod.SampleSet.from_samples({'a': 1, 'b': 1}, vartype='BINARY', energy=0)
+    
+>       self.assertEqual(hstack_samplesets(s1, s2), exp)
+
+tests/test_utils.py:195: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b3415698580>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+_________________ TestSampleSetUtils.test_hstack_correct_dtype _________________
+
+self = <tests.test_utils.TestSampleSetUtils testMethod=test_hstack_correct_dtype>
+
+    def test_hstack_correct_dtype(self):
+        """Output sampleset has the same dtype"""
+        s1 = dimod.SampleSet.from_samples({'a': 1}, vartype='BINARY', energy=0)
+        s2 = dimod.SampleSet.from_samples({'b': 1}, vartype='BINARY', energy=0)
+>       hs = hstack_samplesets(s1, s2)
+
+tests/test_utils.py:202: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b3415698c80>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+___________________ TestSampleSetUtils.test_hstack_from_bqm ____________________
+
+self = <tests.test_utils.TestSampleSetUtils testMethod=test_hstack_from_bqm>
+
+    def test_hstack_from_bqm(self):
+        bqm = dimod.BQM.from_ising({'a': 1}, {})
+        ss = dimod.SampleSet.from_samples({'a': 0}, vartype='BINARY', energy=0)
+    
+>       res = hstack_samplesets(ss, bqm=bqm)
+
+tests/test_utils.py:236: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b34156985f0>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+___________________ TestSampleSetUtils.test_hstack_identity ____________________
+
+self = <tests.test_utils.TestSampleSetUtils testMethod=test_hstack_identity>
+
+    def test_hstack_identity(self):
+        """hstack_samplesets is identity op on single sampleset's samples"""
+        ss = dimod.SampleSet.from_samples({'a': 1}, vartype='BINARY', energy=0)
+>       hs = hstack_samplesets(ss)
+
+tests/test_utils.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b3414fc9510>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+_____________ TestSampleSetUtils.test_hstack_multisample_multivar ______________
+
+self = <tests.test_utils.TestSampleSetUtils testMethod=test_hstack_multisample_multivar>
+
+    def test_hstack_multisample_multivar(self):
+        ab = dimod.SampleSet.from_samples(
+            [{'a': 0, 'b': 1}, {'a': 1, 'b': 0}], vartype='BINARY', energy=0)
+        bc = dimod.SampleSet.from_samples(
+            [{'b': 1, 'c': 0}, {'b': 1, 'c': 1}], vartype='BINARY', energy=0)
+        exp = dimod.SampleSet.from_samples(
+            [{'a': 0, 'b': 1, 'c': 0}, {'a': 1, 'b': 1, 'c': 1}], vartype='BINARY', energy=0)
+    
+>       self.assertEqual(hstack_samplesets(ab, bc), exp)
+
+tests/test_utils.py:230: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b3414fc9ba0>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+____________________ TestSampleSetUtils.test_hstack_update _____________________
+
+self = <tests.test_utils.TestSampleSetUtils testMethod=test_hstack_update>
+
+    def test_hstack_update(self):
+        s1 = dimod.SampleSet.from_samples({'a': 1}, vartype='BINARY', energy=0)
+        s2 = dimod.SampleSet.from_samples({'a': 0}, vartype='BINARY', energy=0)
+    
+>       self.assertEqual(hstack_samplesets(s1, s2), s2)
+
+tests/test_utils.py:219: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b3415698ba0>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+__________________ TestSampleSetUtils.test_hstack_with_empty ___________________
+
+self = <tests.test_utils.TestSampleSetUtils testMethod=test_hstack_with_empty>
+
+    def test_hstack_with_empty(self):
+        ss = dimod.SampleSet.from_samples({'a': 1}, vartype='BINARY', energy=0)
+        emp = SampleSet.empty()
+    
+>       self.assertEqual(hstack_samplesets(ss, emp), ss)
+
+tests/test_utils.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7b3414fe5580>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+=============================== warnings summary ===============================
+../venv/lib/python3.8/site-packages/plucky/__init__.py:18
+  /venv/lib/python3.8/site-packages/plucky/__init__.py:18: DeprecationWarning: invalid escape sequence \*
+    """Safe itemgetter for structured objects.
+
+../venv/lib/python3.8/site-packages/dimod/binary/binary_quadratic_model.py:505
+  /venv/lib/python3.8/site-packages/dimod/binary/binary_quadratic_model.py:505: DeprecationWarning: invalid escape sequence \s
+    """Add a linear constraint as a quadratic objective.
+
+../venv/lib/python3.8/site-packages/dimod/binary/binary_quadratic_model.py:558
+  /venv/lib/python3.8/site-packages/dimod/binary/binary_quadratic_model.py:558: DeprecationWarning: invalid escape sequence \s
+    """Add a linear inequality constraint as a quadratic objective.
+
+../venv/lib/python3.8/site-packages/dimod/utilities.py:34
+  /venv/lib/python3.8/site-packages/dimod/utilities.py:34: DeprecationWarning: invalid escape sequence \m
+    """Calculate the energy for the specified sample of an Ising model.
+
+../venv/lib/python3.8/site-packages/dimod/utilities.py:97
+  /venv/lib/python3.8/site-packages/dimod/utilities.py:97: DeprecationWarning: invalid escape sequence \m
+    """Calculate the energy for the specified sample of a QUBO model.
+
+../venv/lib/python3.8/site-packages/dimod/discrete/discrete_quadratic_model.py:199
+  /venv/lib/python3.8/site-packages/dimod/discrete/discrete_quadratic_model.py:199: DeprecationWarning: invalid escape sequence \s
+    """Add a linear constraint as a quadratic objective.
+
+../venv/lib/python3.8/site-packages/dimod/discrete/discrete_quadratic_model.py:227
+  /venv/lib/python3.8/site-packages/dimod/discrete/discrete_quadratic_model.py:227: DeprecationWarning: invalid escape sequence \s
+    """Add a linear inequality constraint as a quadratic objective.
+
+../venv/lib/python3.8/site-packages/dimod/generators/fcl.py:33
+  /venv/lib/python3.8/site-packages/dimod/generators/fcl.py:33: DeprecationWarning: invalid escape sequence \ 
+    """Generate a frustrated-loop problem.
+
+../venv/lib/python3.8/site-packages/dimod/generators/random.py:320
+  /venv/lib/python3.8/site-packages/dimod/generators/random.py:320: DeprecationWarning: invalid escape sequence \ 
+    """Generate an Ising model for a RANr problem.
+
+../venv/lib/python3.8/site-packages/dwave_networkx/algorithms/clique.py:24
+  /venv/lib/python3.8/site-packages/dwave_networkx/algorithms/clique.py:24: DeprecationWarning: invalid escape sequence \s
+    """
+
+../venv/lib/python3.8/site-packages/dwave_networkx/algorithms/clique.py:95
+  /venv/lib/python3.8/site-packages/dwave_networkx/algorithms/clique.py:95: DeprecationWarning: invalid escape sequence \o
+    """
+
+../venv/lib/python3.8/site-packages/homebase/homebase.py:213
+  /venv/lib/python3.8/site-packages/homebase/homebase.py:213: DeprecationWarning: invalid escape sequence \*
+    """
+
+../venv/lib/python3.8/site-packages/homebase/homebase.py:247
+  /venv/lib/python3.8/site-packages/homebase/homebase.py:247: DeprecationWarning: invalid escape sequence \*
+    """
+
+../venv/lib/python3.8/site-packages/homebase/homebase.py:277
+  /venv/lib/python3.8/site-packages/homebase/homebase.py:277: DeprecationWarning: invalid escape sequence \*
+    """
+
+../venv/lib/python3.8/site-packages/homebase/homebase.py:311
+  /venv/lib/python3.8/site-packages/homebase/homebase.py:311: DeprecationWarning: invalid escape sequence \*
+    """
+
+../venv/lib/python3.8/site-packages/dwave/system/samplers/clique.py:121
+  /venv/lib/python3.8/site-packages/dwave/system/samplers/clique.py:121: DeprecationWarning: invalid escape sequence \p
+    """A sampler for solving clique binary quadratic models on the D-Wave system.
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:173
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:173: DeprecationWarning: invalid escape sequence \c
+    """Returns the number of unbroken paths of qubits
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:182
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:182: DeprecationWarning: invalid escape sequence \c
+    """Returns the number of unbroken paths of qubits
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:342
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:342: DeprecationWarning: invalid escape sequence \l
+    """Compute a maximum set of vertical lines in the unit cells ``(x0,y)``
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:357
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:357: DeprecationWarning: invalid escape sequence \l
+    """Compute a maximum set of horizontal lines in the unit cells ``(x,y0)``
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:371
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:371: DeprecationWarning: invalid escape sequence \{
+    """Return a maximum ell bundle in the rectangle bounded by
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:611
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:611: DeprecationWarning: invalid escape sequence \l
+    """Returns a native embedding for the complete bipartite graph :math:`K_{n,m}`
+
+../venv/lib/python3.8/site-packages/dwave/embedding/chain_breaks.py:17
+  /venv/lib/python3.8/site-packages/dwave/embedding/chain_breaks.py:17: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+    from collections import Callable
+
+../venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:28
+  /venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:28: DeprecationWarning: invalid escape sequence \p
+    """
+
+../venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:83
+  /venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:83: DeprecationWarning: invalid escape sequence \p
+    """Sample the binary quadratic model using reverse annealing along a given set
+
+../venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:197
+  /venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:197: DeprecationWarning: invalid escape sequence \p
+    """Composite that reverse anneals from multiple initial samples. Each submission is independent
+
+../venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:248
+  /venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:248: DeprecationWarning: invalid escape sequence \p
+    """Sample the binary quadratic model using reverse annealing from multiple initial states.
+
+../venv/lib/python3.8/site-packages/greedy/sampler.py:28
+  /venv/lib/python3.8/site-packages/greedy/sampler.py:28: DeprecationWarning: invalid escape sequence \_
+    """Steepest descent solver/sampler for binary quadratic models.
+
+tests/test_composers.py: 104 warnings
+  /w/hybrid/composers.py:383: DeprecationWarning: BinaryQuadraticModel.to_networkx_graph() is deprecated since dimod 0.10.0, use bqm.to_networkx_graph() instead.
+    graph = bqm.to_networkx_graph()
+
+tests/test_decomposers.py: 11 warnings
+tests/test_reference_samplers.py: 1 warning
+  /w/hybrid/decomposers.py:263: DeprecationWarning: BinaryQuadraticModel.to_networkx_graph() is deprecated since dimod 0.10.0, use bqm.to_networkx_graph() instead.
+    graph = bqm.to_networkx_graph()
+
+tests/test_decomposers.py::TestRoofDualityDecomposer::test_allfixed
+tests/test_decomposers.py::TestRoofDualityDecomposer::test_energy_correctness
+tests/test_decomposers.py::TestRoofDualityDecomposer::test_sampling_mode
+tests/test_decomposers.py::TestRoofDualityDecomposer::test_sampling_mode
+  /w/hybrid/decomposers.py:465: DeprecationWarning: fix_variables() is deprecated and will be removed in dimod 0.11.0, please install dwave-preprocessing and use dwave.preprocessing.roof_duality instead
+    fixed_vars = dimod.fix_variables(bqm, sampling_mode=self.sampling_mode)
+
+-- Docs: https://docs.pytest.org/en/stable/warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_composers.py::TestSplatComposer::test_default - TypeError: ...
+FAILED tests/test_composers.py::TestSplatComposer::test_dtype - TypeError: 'b...
+FAILED tests/test_composers.py::TestSplatComposer::test_traits_enforced - Typ...
+FAILED tests/test_core.py::TestSampleSet::test_hstack - TypeError: 'builtin_f...
+FAILED tests/test_core.py::TestHybridRunnable::test_racing_workflow_with_oracle_subsolver
+FAILED tests/test_core.py::TestHybridRunnable::test_sampling_parameters_filtering
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_default - Att...
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_key_func - At...
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_no_rolling - ...
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_no_silent_rewind
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_one_component
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_sort - Attrib...
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_sort_reverse
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_adaptive_vars
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_bfs_on_sequential_eid_calls_over_disconnected_problem_graph
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_multi_vars
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_no_vars - ...
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_one_var - ...
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_pfs_on_impactful_far_subproblem
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_pfs_on_sequential_eid_calls_over_disconnected_problem_graph
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_rolling_subproblem
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_rolling_subproblem_larger_than_rolling_history
+FAILED tests/test_decomposers.py::TestRandomSubproblemDecomposer::test_simple
+FAILED tests/test_decomposers.py::TestConstraintDecomposer::test_next - Attri...
+FAILED tests/test_decomposers.py::TestConstraintDecomposer::test_next_on_different_sized_constraints
+FAILED tests/test_decomposers.py::TestConstraintDecomposer::test_partially_disconnected_constraints
+FAILED tests/test_reference_samplers.py::TestKerberos::test_basic_operation
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_clamp - TypeError...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_combine - TypeErr...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_correct_dtype - T...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_from_bqm - TypeEr...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_identity - TypeEr...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_multisample_multivar
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_update - TypeErro...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_with_empty - Type...
+35 failed, 224 passed, 148 warnings in 10.40s

@@ -1,0 +1,125 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 126
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "830af088-bc46-4f68-b52f-ea097273588e",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done, and `handoff.py validate` passed (58 breaking changes, 161 patterns).\n\n**Deliverables in `work/`:** `bc_final_list.json`, `locator.json`, `locator2.json` (the precision-reviewed pattern file; I used this name for `locatorN.json`), `handoff.json` (created with both `--old-commit` and `--new-commit`), plus `evidence_log.md` with the audit trail. The candidate list is identical to the final list, since I verified each entry before writing it.\n\n**What the list covers:** 58 BCs, each checked at both tags:\n- **Removed APIs:** pulse, Qobj, `providers.models`, BackendV1, Provider ABCs, V1 primitives, V1 fakes, `result.mitigation`, `classicalfunction`, several transpiler passes, the `c_if` family, and `QuantumCircuit` calibration methods.\n- **Argument changes:** removed keywords and shifted positions in `transpile`, `generate_preset_pass_manager`, `generate_routing_passmanager`, `InstructionProperties`, `GenericBackendV2`, and `PhaseOracle`.\n- **Changed defaults:** `generate_routing_passmanager` seed, `qs_decomposition` opt flags, `SolovayKitaev` recursion degree, and `draw` idle wires.\n- **Behaviour changes and environment:** Python ≥3.10, numpy ≥2.0, Rust 1.87, optional sympy/symengine.\n\n32 of the 58 carry `RequireInfoFlag: true`, mostly because no migration is given in the sources or the replacement's behaviour was not compared.\n\n**Notable finding:** a release note says MCMT and MCMTVChain were removed. That removal was reverted (95c22e0ec), and both classes are still present at 2.5.2, so I did not include them.\n\n**Dropped or left out** (details in `evidence_log.md`): a `propagate_condition` removal that the 2.5.2 source contradicts, a `QuantumCircuit.control` default change with no effect on circuits, and several behaviour claims I could not confirm in source.\n\n**Precision pass:** 14 `?` patterns, all for pulse-era `BackendV2` and `Target` methods. I kept them because clients usually reach those objects through an untyped `backend.target`. The validator only permits removing `?`, so no edits were made to `locator2.json`.\n\n**Gaps:** the clone has no migration guide, and no API diff was supplied. Subclass receivers are not covered by base-class targets, for example `XGate.control` and `DAGNode` subclasses. Those are noted in RequireInfo where they matter.",
+  "cost": {
+    "total_cost_usd": 0.859772915,
+    "input_tokens": 120,
+    "output_tokens": 150068,
+    "cache_read_input_tokens": 8852482,
+    "cache_creation_input_tokens": 275259
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1905,
+      "outputTokens": 150102,
+      "cacheReadInputTokens": 8852482,
+      "cacheCreationInputTokens": 275259,
+      "webSearchRequests": 0,
+      "costUSD": 0.859772915,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 94161,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 721.659,
+  "api_duration_s": 690.488,
+  "turns": 67,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 51,
+    "Edit": 11,
+    "Write": 1
+  },
+  "script_calls": {
+    "handoff": 3,
+    "transform_targets": 5
+  },
+  "bash_commands": 51,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 282,
+        "tool": "Bash",
+        "input": "sig(){ git show $1:$2 | awk -v p=\"$3\" '$0 ~ p {f=1} f{print NR\": \"$0} f && /\\) -> |\\):$/ {exit}' | head -${4:-30}; }; echo \"## PhaseOracle 1.3.1\"; sig 1.3.1 qiskit/circuit/library/phase_oracle.py '^    def __init__' 14; echo \"## PhaseOracle 2.5.2\"; sig 2.5.2 qiskit/circuit/library/phase_oracle.py '^",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 572
+  },
+  "launch": {
+    "started": "2026-10-15T20:37:15",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T20:49:17",
+    "wall_s": 722.6,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.3.1\",\n  \"new_version\": \"2.5.2\",\n  \"bc_count\": 58,\n  \"pattern_count\": 161,\n  \"handoff_sha256\": \"c5be9ac43bf2240e15e34359e2299a6c060d775b34dc6a0a1b955181399e4e22\",\n  \"bc_list_sha256\": \"663b6534ce7ac0b450175ff666a2ac15bf17253fcdbd426bcc51b797064c3724\",\n  \"pattern_file_sha256\": \"4acc90b0f3ddecc1b4911fd4ca0b04ad617cccdd8b8883ea52ebccb2bbe0b396\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.3.1-2.5.2__r1/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.3.1-2.5.2__r1/work/locator2.json\"\n}\n"
+  }
+}

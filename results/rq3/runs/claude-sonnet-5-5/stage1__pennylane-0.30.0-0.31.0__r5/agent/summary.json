@@ -1,0 +1,161 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 29
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "b73c19ae-2e68-4d25-b7c1-37425fb5625e",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 for pennylane 0.30.0 → 0.31.0 is done, and `handoff.py validate handoff.json` passed. The handoff covers 21 breaking changes and 86 patterns.\n\nAll files are in `work_dir`: `bc_final_list.json`, `locator.json`, `locator1.json` (the precision-reviewed one) and `handoff.json`. I created the handoff with both commits and `--precision-reviewed`.\n\nI confirmed each locatable change against the library source at `v0.30.0` and `v0.31.0`, not just the release notes. I did not run `api_diff_evidence.py`, because no API diff directory was given.\n\n**Removals and behaviour changes (BC ids 0–11):**\n- **Removed:** `qml.op_sum`, the `pennylane.collections` module (plus `qml.QNodeCollection` and `qml.map`), `qml.utils.sparse_hamiltonian`, and the `pennylane.grouping` package.\n- **`show_matrices` default:** it flipped to `True` in `qml.draw` and `tape_text`.\n- **`argnum` with Jax:** gradient transforms now reject `argnum`; this one carries a `kw:argnum` filter.\n- **`Operator.data`:** it is now a tuple.\n- **`DiagonalQubitUnitary` decomposition:** it now returns `RZ`, `IsingZZ` and `MultiRZ` gates.\n- **Experimental `Device.preprocess`:** it now returns an `ExecutionConfig` as a third value.\n- **qcut nodes:** graph nodes are now `(op, id(op))`.\n- **Pulse gradients:** `pulse_generator` and `stoch_pulse_grad` raise when applied directly to a QNode.\n- **Jax tracer:** the change to `Tracer` is recorded as an `environment` item and is not locatable.\n\n**Deprecations (BC ids 12–20):** these still work in 0.31 but warn, and are removed in 0.32.\n- `LieAlgebraOptimizer`\n- `Operation.base_name`\n- `QuantumScript.name`\n- `do_queue`\n- `qml.math.reduced_dm`\n- state-vector input to the `qml.math` entropy and fidelity functions\n- `zyz_decomposition` and `xyx_decomposition`\n- the `grouping_type` argument of `qchem.molecular_hamiltonian`\n- direct `qml.specs` key access\n\n**Precision pass:** I dropped `?` on `Operator#data` and `QuantumScript/QuantumTape/OperationRecorder#name` because those member names are too generic. `Operation#base_name?` keeps it.\n\n**Evidence gaps, recorded as `RequireInfoFlag: true` in the BC list:**\n- `collections`: no migration is documented.\n- `sparse_hamiltonian`: how the `wires` argument maps onto `Hamiltonian.sparse_matrix` is not stated.\n- `grouping`: only a module-level mapping to `qml.pauli` is given, not per function.\n- Gradient transforms with `argnum`: only the transforms exported from `pennylane.gradients` are listed.\n- `DiagonalQubitUnitary` and `Device.preprocess`: no migration code was found.\n- qcut: the adaptation comes from docstrings only.\n- `QuantumScript.name`: the sources give no replacement, and the `name=` constructor keyword is not covered.\n- `do_queue`: only the `Operator` base constructor is a target, so subclass constructors are not matched.\n- `qml.math.reduced_dm`: the choice of replacement depends on the input type.\n- `zyz_decomposition` and `xyx_decomposition`: the return-type difference from `one_qubit_decomposition` was not compared in full.\n- `qml.specs`: dictionary key access cannot be located, so the pattern only flags `qml.specs` calls.\n\n**Not recorded:** the `QubitDevice.statistics(observables)` removal listed in `deprecations.rst`. The signature at `v0.30.0` already lacked `observables`, so there is no change in this range.\n\n**No filter written:** I left `argFilters` off the `show_matrices` change. `draw` takes it at position 5 and `tape_text` at position 4, so no single `omits` position is exact.",
+  "cost": {
+    "total_cost_usd": 0.4057872,
+    "input_tokens": 32,
+    "output_tokens": 16585,
+    "cache_read_input_tokens": 561650,
+    "cache_creation_input_tokens": 50939
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1787,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0001957,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 32,
+      "outputTokens": 16585,
+      "cacheReadInputTokens": 561650,
+      "cacheCreationInputTokens": 50939,
+      "webSearchRequests": 0,
+      "costUSD": 0.40559150000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3481,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 113.871,
+  "api_duration_s": 114.278,
+  "turns": 17,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 15
+  },
+  "script_calls": {
+    "transform_targets": 2,
+    "handoff": 2
+  },
+  "bash_commands": 15,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 65,
+        "tool": "Bash",
+        "input": "mkdir -p /tmp/s1 && cat > /tmp/s1/mk.py <<'EOF'\nimport json\nCL=\"doc/releases/changelog-0.31.0.md\"; DP=\"doc/development/deprecations.rst\"\ndef t(fqn, member=None, **kw):\n    d={\"fqn\":fqn,\"member\":member}; d.update(kw); return d\nbcs=[]\ndef add(desc, ref, bt, typ, targets, adapt, req=\"\", argf=None, mods",
+        "places": [
+          "/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5;"
+        ]
+      },
+      {
+        "line": 68,
+        "tool": "Bash",
+        "input": "S=/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5; P=$S/.tools/bin/python; R=$S/stage1__pennylane-0.30.0-0.31.0__r5\nsed -i 's/d={\"fqn\":fqn,\"member\":member}; d.update(kw)/d={\"fqn\":fqn,\"member\":member}\\n    if member is not None: d[\"uncertain\"]=False\\n    d.update(kw)/' /tmp/s1/mk.py\n$P /t",
+        "places": [
+          "/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5;"
+        ]
+      },
+      {
+        "line": 72,
+        "tool": "Bash",
+        "input": "S=/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5; P=$S/.tools/bin/python; R=$S/stage1__pennylane-0.30.0-0.31.0__r5; cd $R/work\n$P -c \"\nimport json\na=json.load(open('locator.json'))\nfor e in a:\n    if e['pattern'].endswith(('#data?','#name?')): e['pattern']=e['pattern'][:-1]\njson.dump(a,",
+        "places": [
+          "/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5;"
+        ]
+      },
+      {
+        "line": 74,
+        "tool": "Bash",
+        "input": "S=/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5; P=$S/.tools/bin/python; R=$S/stage1__pennylane-0.30.0-0.31.0__r5; cd $R/work\n$P $R/skill/scripts/handoff.py create --package-name pennylane --upstream-repo PennyLaneAI/pennylane --import-root pennylane --old-version 0.30.0 --new-version ",
+        "places": [
+          "/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5;"
+        ]
+      }
+    ],
+    "transcript_lines": 77
+  },
+  "launch": {
+    "started": "2026-10-16T10:16:41",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T10:18:36",
+    "wall_s": 115.0,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"pennylane\",\n  \"import_roots\": [\n    \"pennylane\"\n  ],\n  \"old_version\": \"0.30.0\",\n  \"new_version\": \"0.31.0\",\n  \"bc_count\": 21,\n  \"pattern_count\": 86,\n  \"handoff_sha256\": \"eb3beea4134b7e4f1c1f6e6d75141842db5e57d9880cf981d93a58e93e1bab36\",\n  \"bc_list_sha256\": \"a97156942be2205368f8fef8f7521610758080184096f514168b7258e7636054\",\n  \"pattern_file_sha256\": \"9b1d19c91561f73cee82afd9985e4c440975681d1bf12ef56d28af6e94fd4171\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__pennylane-0.30.0-0.31.0__r5/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__pennylane-0.30.0-0.31.0__r5/work/locator1.json\"\n}\n"
+  }
+}

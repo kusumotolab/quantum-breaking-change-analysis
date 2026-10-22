@@ -1,0 +1,140 @@
+0 class_removal True | BackendV1 was removed in Qiskit 2.0.0 after its deprecation in 1.2.0, together with the BackendV2Converter class. Client code that subclasses, instantiates or type-checks BackendV1, or imports BackendV2Converter, fails at import time. Verified: both names are 
+   ADAPT: Before: a backend implemented as or passed as BackendV1. After: BackendV2 (qiskit.providers.BackendV2). The sources name BackendV2 as the successor and link an external BackendV1-to-BackendV2 migration guide from the 1.3 note; the guide was not fetched and no in-library before/after mapping for clie
+1 alias_removal True | The qiskit.providers.models package (BackendConfiguration, BackendProperties, BackendStatus, QasmBackendConfiguration, PulseBackendConfiguration, UchannelLO, GateConfig, PulseDefaults, PulseQobjDef, Command, GateProperties, Nduv, JobStatus and the rest of the 
+   ADAPT: Before: backend.configuration().n_qubits / .basis_gates / .coupling_map. After (per the 1.3 mapping table): backend.num_qubits; backend.target.operation_names (includes non-gate instructions); backend.target.build_coupling_map(). Attributes marked 'No representation' in that table have no BackendV2 
+2 class_removal False | The abstract base classes Provider and ProviderV1 (deprecated in 1.1.0) were removed in 2.0.0. Client providers that inherit from ProviderV1 fail at import time.
+   ADAPT: Before: class MyProvider(ProviderV1): ... After: drop the ProviderV1 base and keep the backends/get_backend API. The release note gives the replacement get_backend body (raise QiskitBackendNotFoundError when zero or several backends match, return the single match otherwise); note that the example's 
+3 method_removal True | convert_to_target, the helper that built a Target from BackendV1 configuration and properties, was removed with BackendV1 in 2.0.0.
+   ADAPT: No in-library replacement is named. Build a Target directly with Target.add_instruction (named in the release note as the route for per-instruction properties).
+4 class_removal True | All fake backends built on BackendV1 were removed in 2.0.0: the base classes FakeBackend, FakeQasmBackend, FakePulseBackend, and the test/legacy backends Fake1Q, FakeOpenPulse2Q, FakeOpenPulse3Q, Fake5QV1, Fake20QV1, Fake7QPulseV1, Fake27QPulseV1, Fake127QPuls
+   ADAPT: Before: from qiskit.providers.fake_provider import Fake5QV1; backend = Fake5QV1(). After: the release note names GenericBackendV2 as the replacement for test backends (it builds a BackendV2 with a simulated run). No Before->After argument mapping per fake device is given.
+5 class_removal True | The Primitive V1 implementations Estimator, Sampler, BackendEstimator and BackendSampler were removed in 2.0.0 after their deprecation in 1.2. Import or instantiation fails. The V1 abstract interfaces BaseEstimatorV1 and BaseSamplerV1 remain.
+   ADAPT: The release note maps Estimator->StatevectorEstimator, Sampler->StatevectorSampler, BackendEstimator->BackendEstimatorV2, BackendSampler->BackendSamplerV2. Those V2 classes exist at 2.1.2 (primitives/__init__.py). The V2 run() takes PUBs (per the 2.1.2 primitives docs), so the call shape changes.
+6 alias_removal False | The non-versioned type aliases BaseEstimator (for BaseEstimatorV1) and BaseSampler (for BaseSamplerV1) were removed in 2.0.0. Imports from qiskit.primitives of these two names fail.
+   ADAPT: Before: from qiskit.primitives import BaseEstimator. After: from qiskit.primitives import BaseEstimatorV1 (the alias target; the same class).
+7 method_removal False | The V1-only utility functions init_circuit, init_observable and final_measurement_mapping were removed from qiskit.primitives.utils in 2.0.0.
+   ADAPT: Before: init_circuit(sv) -> After: QuantumCircuit.initialize (note). Before: init_observable(...) -> After: the SparsePauliOp constructor (note). Before: final_measurement_mapping(circuit) -> After: QuantumCircuit.layout with SparsePauliOp.apply_layout (note; both exist at 2.1.2). mthree.utils.final
+8 class_removal True | The StochasticSwap routing pass was removed in 2.0.0 (deprecated in 1.3). Imports and PassManager use of StochasticSwap fail.
+   ADAPT: Before (transpile): transpile(qc, routing_method="stochastic", layout_method="dense", ...) After: transpile(qc, routing_method="sabre", layout_method="dense", ...). Before (pass manager): PassManager(StochasticSwap(coupling, 20, 13)). After (per the 1.3 note): PassManager(SabreSwap(<coupling>, "basi
+9 None False | routing_method="stochastic" is no longer a valid built-in routing stage name. transpile() and generate_preset_pass_manager() calls that pass it fail. Only calls passing routing_method are affected.
+   ADAPT: Before: routing_method="stochastic" After: routing_method="sabre" (the 1.3 note's example uses this rewrite; it is the same routing family).
+10 class_removal False | The CXCancellation pass was removed in 2.0.0. The note states it was equivalent to InverseCancellation([CXGate()]).
+   ADAPT: Before: CXCancellation() After: InverseCancellation([CXGate()]) (note states they are semantically equivalent).
+11 class_removal True | The deprecated scheduling passes ASAPSchedule, ALAPSchedule, DynamicalDecoupling and AlignMeasures were removed in 2.0.0. Imports and PassManager use fail.
+   ADAPT: Per the release note: ASAPSchedule -> ASAPScheduleAnalysis; ALAPSchedule -> ALAPScheduleAnalysis; DynamicalDecoupling -> PadDynamicalDecoupling; AlignMeasures -> ConstrainedReschedule (note: performs the same function and supports more timing constraints). All four replacement classes are exported a
+12 class_removal False | The ConvertConditionsToIfOps pass was removed in 2.0.0, together with the Instruction.condition attribute it converted from.
+   ADAPT: Before: qc.x(0).c_if(0, 1) or other c_if-conditioned operations. After: with qc.if_test((qc.clbits[0], True)): qc.x(0) (the note's rewrite; the note's text contains a typo 'expected.if_test' that is corrected here). QuantumCircuit.if_test exists at 2.1.2.
+13 class_removal True | The pulse-calibration transpiler passes were removed in 2.0.0 with Pulse: PulseGates, ValidatePulseGates, RXCalibrationBuilder, RZXCalibrationBuilder, RZXCalibrationBuilderNoEcho, EchoRZXWeylDecomposition and NormalizeRXAngle. The rzx_templates function was re
+   ADAPT: No replacement. Pulse-level calibration is not available in Qiskit 2.x; the note says the pulse migration to Qiskit Dynamics is on hold. Clients needing these passes must stay on Qiskit < 2.0.
+14 alias_removal True | The Qiskit Pulse package (qiskit.pulse) and the qiskit.scheduler package were removed in 2.0.0. Every import from either package fails.
+   ADAPT: No replacement in Qiskit 2.x. The note says pulse users can stay on Qiskit versions before 2.0, which include Pulse.
+15 method_removal True | compiler.schedule and compiler.sequence were removed in 2.0.0 with no replacement; visualization.pulse_drawer was removed with Pulse.
+   ADAPT: No replacement: the note states compiler.schedule and compiler.sequence were removed with no proposed alternative, and pulse_drawer has no successor in the sources.
+16 method_removal True | The pulse accessors on BackendV2 were removed in 2.0.0: instruction_schedule_map, drive_channel, measure_channel, acquire_channel and control_channel.
+   ADAPT: No replacement in the sources. The pulse channel and schedule data are not exposed on BackendV2 in 2.x.
+17 method_removal True | Target lost its calibration and pulse methods in 2.0.0: has_calibration, get_calibration, update_from_instruction_schedule_map, instruction_schedule_map and target_to_backend_properties.
+   ADAPT: No replacement in the sources for calibration or schedule lookups. Instruction durations and errors remain on InstructionProperties.
+18 method_removal True | QuantumCircuit and DAGCircuit lost has_calibration_for and add_calibration in 2.0.0 (calibration management removed with Pulse).
+   ADAPT: No replacement in the sources. Calibrations are not part of the 2.x data model.
+19 field_removal True | The calibrations attribute was removed from QuantumCircuit, DAGCircuit and DAGDependency, and the calibration attribute from Target and InstructionProperties, in 2.0.0.
+   ADAPT: No replacement; remove reads of calibrations.
+20 optional_param_removal False | InstructionProperties.__init__ lost its calibration argument in 2.0.0. Calls that pass calibration= fail.
+   ADAPT: Before: InstructionProperties(duration=..., error=..., calibration=sched). After: InstructionProperties(duration=..., error=...). The calibration schedule has no replacement.
+21 optional_param_removal False | transpile() and generate_preset_pass_manager() no longer accept inst_map, backend_properties, instruction_durations or timing_constraints (2.0.0). Calls that pass any of them by keyword fail. Positional arguments after position 3 (inst_map) shift, so positiona
+   ADAPT: Before: transpile(qc, backend, instruction_durations=d, timing_constraints=t) After: build a Target with Target.from_configuration(..., instruction_durations=..., timing_constraints=...) and pass target=... Before: backend_properties=p After: put the properties in the target with Target.add_instruct
+22 optional_param_removal False | PassManagerConfig.__init__ lost inst_map and backend_properties in 2.0.0.
+   ADAPT: Before: PassManagerConfig(..., backend_properties=p, inst_map=m, ...) After: pass a target= built from the same data; the note says backend properties go through Target.
+23 optional_param_removal False | Target.from_configuration lost inst_map and backend_properties in 2.0.0.
+   ADAPT: Before: Target.from_configuration(basis_gates=..., backend_properties=p, instruction_durations=d) After: Target.from_configuration(basis_gates=..., instruction_durations=d) and add the error data with Target.add_instruction, as the note says for backend properties.
+24 optional_param_removal False | Four transpiler passes lost their BackendProperties argument in 2.0.0: DenseLayout (backend_prop), VF2Layout (properties), VF2PostLayout (properties and coupling_map), UnitarySynthesis (backend_props). Calls that pass these fail; VF2PostLayout's positional arg
+   ADAPT: Before: DenseLayout(coupling_map, backend_prop=p) After: DenseLayout(target=target). The note says these passes now accept only a target.
+25 optional_param_removal False | generate_routing_passmanager lost its backend_properties argument in 2.0.0.
+   ADAPT: Before: generate_routing_passmanager(..., backend_properties=p, ...) After: pass target= with the error data attached (note's approach for backend properties).
+26 default_value_change False | The default of generate_routing_passmanager's seed_transpiler changed from None to -1 in 2.0.0. This only affects the VF2PostLayout pass in the output, which is now deterministic. Calls that rely on the default get a different layout search.
+   ADAPT: Before: relied on the implicit default (randomised VF2PostLayout). After: pass seed_transpiler=None explicitly to restore the old behaviour, or any integer seed to fix it. The note says a call that already sets a seed is unaffected.
+27 default_value_change False | The effective default optimization_level of transpile() changed from 1 to 2 (the signature keeps optimization_level=None, resolved in the body). Calls that do not pass optimization_level now run level 2, which can change the layout (no implicit trivial layout)
+   ADAPT: Before: transpile(qc, backend) with the implicit level 1. After: transpile(qc, backend, optimization_level=1) to keep level 1, plus layout_method="trivial" or initial_layout where the old implicit trivial layout is relied on (the note's guidance).
+28 optional_param_addition False | transpile() and generate_preset_pass_manager() gained qubits_initially_zero (default True) in 1.3. Under the default, transpile assumes qubits start in |0>, which can change high-level synthesis output for circuits whose qubits are not in that state. Calls tha
+   ADAPT: Before: transpile(qc, backend). After: transpile(qc, backend, qubits_initially_zero=False) when the qubits are not guaranteed to start in |0> (the note's guidance).
+29 default_value_change False | The default for idle_wires in the circuit drawers changed from True to 'auto' in 2.0.0. With 'auto', idle wires are hidden when the circuit has a layout. Drawings of laid-out circuits change. QuantumCircuit.draw keeps idle_wires=None in its signature; the valu
+   ADAPT: Before: draw() shows every wire. After: draw(idle_wires=True) to keep all wires, as the note says.
+30 optional_param_addition False | The timeline drawer's new target parameter (default None) is required in practice. Without it, draw() raises VisualizationError because instruction durations come from the target.
+   ADAPT: Before: timeline.draw(circuit). After: timeline.draw(circuit, target=backend.target) (the note says the target supplies the duration of each instruction).
+31 None False | PadDelay and PadDynamicalDecoupling no longer read instruction durations from the instruction objects, so they require either target or durations. A call that passes neither is accepted at construction but fails when run. PadDelay gained a durations argument i
+   ADAPT: Before: PadDelay() / PadDynamicalDecoupling(dd_sequence=...) with durations taken from the circuit. After: pass target=backend.target or durations=InstructionDurations(...).
+32 field_removal False | Instruction (and Gate) lost the attributes condition, duration and unit in 2.0.0. Reads of these attributes fail. QuantumCircuit.duration and DAGCircuit.duration were not removed in 2.0 (deferred to 3.0 per releasenotes/notes/2.0/extend-deprecation-duration-02
+   ADAPT: Before: op.duration / op.unit on an instruction. After: the duration is a property of the backend target. The note says to set a custom duration by mutating InstructionProperties.duration on the Target (durations are in seconds in the Target).
+33 method_removal False | Instruction.c_if, Instruction.condition_bits and InstructionSet.c_if (the result of a gate call such as qc.x(0).c_if(...)) were removed in 2.0.0. Classical conditioning moved to IfElseOp / if_test.
+   ADAPT: Before: qc.x(0).c_if(0, 1) After: with qc.if_test((qc.clbits[0], True)): qc.x(0) (the 1.3 note's rewrite, with the typo 'expected.' corrected to 'qc.').
+34 optional_param_removal False | Instruction.__init__ lost the duration and unit arguments in 2.0.0. Subclasses that pass them to super().__init__ fail. Because label moved from position 6 to position 4, positional calls that pass a label are silently misread.
+   ADAPT: Before: Instruction(name, n, m, params, duration=d, unit='ns') After: Instruction(name, n, m, params) and move the duration to the backend Target (see BC 32). For a label, pass label= by keyword.
+35 method_removal True | The assemble path was removed in 2.0.0: compiler.assemble, the assembler module functions, and Instruction.assemble. Qobj-based workflows depended on it.
+   ADAPT: The note says no conversion is needed because transpilation and primitives take circuits directly. There is no direct replacement that produces a Qobj.
+36 alias_removal True | The qiskit.qobj package (QasmQobj, PulseQobj, the Qobj headers and experiment classes, and qobj.utils) and the qiskit.assembler package were removed in 2.0.0. Imports from either fail. MeasLevel and MeasReturnType moved to qiskit.result.
+   ADAPT: Before: from qiskit.qobj.utils import MeasLevel, MeasReturnType. After: from qiskit.result import MeasLevel, MeasReturnType (the note's path). Qobj classes have no replacement.
+37 field_removal False | DAGNode.sort_key was removed in 2.0.0. Reads of sort_key on DAG nodes fail.
+   ADAPT: Before: node.sort_key. After: the note's replacement, a get_sort_key(node) helper built from the node's wire (for in/out nodes) or the qargs/cargs indices (for op nodes), using dag.find_bit(q).index.
+38 optional_param_removal False | The unused dag argument was removed from DAGNode and its subclasses (DAGOpNode, DAGInNode, DAGOutNode) in 2.0.0. Calls that pass dag= fail.
+   ADAPT: Before: DAGOpNode(op, qargs, cargs, dag=dag). After: DAGOpNode(op, qargs, cargs) (the argument was unused).
+39 method_removal False | The deprecation decorators deprecate_function and deprecate_arguments were removed in 2.0.0 (deprecated since 0.24). Code that imports them from qiskit.utils fails.
+   ADAPT: Before: @deprecate_function(...) / @deprecate_arguments(...). After: @deprecate_func(...) / @deprecate_arg(...) from qiskit.utils.deprecation (the note's replacements; both exist at 2.1.2).
+40 method_removal True | The QuantumCircuit helper methods cast, qbit_argument_conversion, cbit_argument_conversion, cls_instances and cls_prefix were removed in 2.0.0. The note calls them internal helpers, not public API, but they were reachable from client code.
+   ADAPT: No replacement is provided.
+41 alias_removal False | The module qiskit.circuit.add_control and its add_control function were removed in 2.0.0 (the function is now private as _add_control).
+   ADAPT: Before: add_control(SomeGate(...), num_ctrl_qubits, ...). After: SomeGate(...).control(num_ctrl_qubits, ...) using Gate.control (the note's replacement; Gate.control exists at 2.1.2).
+42 alias_removal True | The qiskit.circuit.classicalfunction package (classical_function, ClassicalFunction, ClassicalElement and the BooleanExpression class at its old location) was removed in 2.0.0 because it depended on tweedledum. BooleanExpression itself now lives in qiskit.synt
+   ADAPT: Before: @classical_function def f(...) / from qiskit.circuit.classicalfunction import BooleanExpression. After: PhaseOracleGate or BitFlipOracleGate (named in the notes as the replacements for generating circuits from boolean expressions); BooleanExpression from qiskit.synthesis.boolean.
+43 optional_param_removal False | PhaseOracle lost the synthesizer argument in 2.0.0, and var_order moved from position 2 to 1. Calls that pass synthesizer fail. A positional call that passed var_order as the second argument is silently misread.
+   ADAPT: Before: PhaseOracle(expr, synthesizer=s) After: PhaseOracle(expr) (the note's example). Expression is now a string only: ClassicalElement inputs are no longer accepted.
+44 alias_removal True | The qiskit.result.mitigation module and the readout mitigators LocalReadoutMitigator, CorrelatedReadoutMitigator and BaseReadoutMitigator were removed in 2.0.0.
+   ADAPT: The note says there is no alternative path in Qiskit and points to the external qiskit-addon-mthree package.
+45 method_removal True | BasicSimulator.configuration and BasicSimulator.run_experiment were removed in 2.0.0. The BasicSimulator also no longer simulates classical control flow, since c_if was removed.
+   ADAPT: configuration(): the 1.3 mapping table applies (backend.name, backend.num_qubits, backend.target.operation_names, backend.target.build_coupling_map()). run_experiment(): no replacement; the note says it took a QasmQobjExperiment, a class that was also removed.
+46 None False | QuantumCircuit.measure_active names its new classical register 'meas' instead of 'measure' (the old name clashed with an OpenQASM reserved word). Code that looks up or exports that register by name sees a different name.
+   ADAPT: Before: a lookup of the creg named 'measure'. After: use 'meas', the name measure_all also uses.
+47 None False | DAGCircuit.control_flow_op_nodes now always returns a list. It used to return None when empty. Code that tests for None instead of emptiness changes behaviour.
+   ADAPT: Before: nodes = dag.control_flow_op_nodes(); if nodes is None: ... After: if not nodes: ... (the note's form, valid in 1.x and 2.x).
+48 None True | BlueprintCircuit.copy_empty_like now returns an empty QuantumCircuit (same qubits, clbits and metadata) instead of a BlueprintCircuit. copy() still returns a BlueprintCircuit.
+   ADAPT: Before: empty = blueprint.copy_empty_like() (a BlueprintCircuit whose data is rebuilt on access). After: empty is a plain QuantumCircuit. Code that needs a blueprint should call copy() instead.
+49 None False | CircuitInstruction.params no longer contains the matrix for a UnitaryGate in a circuit. The matrix is available through CircuitInstruction.matrix or UnitaryGate.params.
+   ADAPT: Before: matrix = circuit_instruction.params[0] for a unitary. After: matrix = circuit_instruction.matrix (the note's first option) or operation.params for the gate.
+50 None False | transpile() and generate_preset_pass_manager() raise ValueError when basis_gates names custom gates (2.0.0). Passing custom gates through basis_gates is now only possible via a Target.
+   ADAPT: Before: transpile(qc, basis_gates=['my_x', 'cx']). After: build Target.from_configuration(basis_gates=['my_x','cx'], num_qubits=2, custom_name_mapping={'my_x': XGate()}) and pass target=target (the note's example).
+51 None False | transpile() and generate_preset_pass_manager() warn (UserWarning) when coupling_map or basis_gates is given together with backend, and raise ValueError when a 3+ qubit gate is in backend or basis_gates together with a custom coupling_map. Only calls that pass 
+   ADAPT: Pass a single target= that combines the chosen constraints, as the note recommends, instead of backend plus loose coupling_map/basis_gates.
+52 default_value_change False | The default recursion_degree of the SolovayKitaev transpiler pass changed from 3 to 5 in 2.1.0. The pass also gained a keyword-only depth argument (default 12) for the Rust implementation. Calls that omit recursion_degree now run a deeper, slower and more accu
+   ADAPT: Before: SolovayKitaev() (recursion_degree 3). After: SolovayKitaev(recursion_degree=3) to keep the old depth.
+53 default_value_change False | The default QPY format version written by qpy.dump changed from 12 (1.2.4) to 15 (2.1.2) because the default follows QPY_VERSION. The 1.3 note moved the default to 13 first. Payloads written with the default cannot be loaded by Qiskit releases older than the o
+   ADAPT: Before: qpy.dump(circuits, f) for a payload read by an older Qiskit. After: qpy.dump(circuits, f, version=N) with N the highest version the reader supports (the note's way to emit an older format).
+54 default_value_change True | The default of qpy.dump's use_symengine changed from True (1.2.4) to False (2.1.2). Code that relies on the default now writes payloads with the other expression encoding. No release note records this change; the evidence is the signature change alone.
+   ADAPT: Before: qpy.dump(circuits, f). After: pass use_symengine=True explicitly if the reader needs the symengine encoding.
+55 None True | QuantumVolume generates different unitaries and permutations for the same seed from 1.3.0 on (new internal RNG). Circuits built with a fixed seed in 1.2.4 differ in 2.1.2. The signature is unchanged, so the break is silent.
+   ADAPT: No migration is documented; the note's only route to reproduce old circuits is to generate them with the previous release (flatten=True) and export them with qpy.dump.
+56 None True | PauliEvolutionGate, EvolvedOperatorAnsatz and PauliFeatureMap use sqrt(X) instead of H S or RX(-pi/2) to diagonalise Pauli-Y from 1.3.0 on. The circuits they produce for Y terms differ in gate sequence (not in unitary). Silent change: the signature is unchange
+   ADAPT: No code migration is needed for the unitary; tests that compare gate-by-gate circuit text must be updated.
+57 None False | HalfAdderGate.definition changed to use adder_ripple_r25 in 2.1.0 (no ancillas). The old definition is adder_qft_d00. Circuits that decompose HalfAdderGate differ.
+   ADAPT: Before: HalfAdderGate definition (ripple-free QFT form in 1.x). After: keep the old definition with qiskit.synthesis.arithmetic.adder_qft_d00 (the note's replacement, present at 2.1.2) where the old circuit is needed.
+58 None True | excitation_preserving and ExcitationPreserving are built from a single XXPlusYYGate in 2.1.0 instead of RXXGate followed by RYYGate. The unitary is the same but the circuit (gate count and names) differs.
+   ADAPT: No migration documented.
+59 None False | The atomic_evolution argument of ProductFormula and its subclasses (LieTrotter, SuzukiTrotter, QDrift) changed signature in 2.0.0. The callable now appends the evolution to a given circuit instead of returning one. Callables written for the old form (pauli, ti
+   ADAPT: Before: atomic_evolution = lambda pauli, t: circuit_for(pauli, t) returning a QuantumCircuit. After: def atomic_evolution(circuit, pauli, t): circuit.append(...) that adds the evolution to the given circuit (the note's new contract).
+60 None False | ParameterExpression.sympify returns a sympy expression. Before 2.1.0 it returned a symengine expression. It also needs sympy, which is no longer a core dependency, so it raises MissingOptionalLibraryError when sympy is absent.
+   ADAPT: Before: expr.sympify() -> symengine expression. After: expr.sympify() -> sympy expression; for symengine, convert with symengine.sympify(expr.sympify()) (the note's conversion).
+61 None False | Translation stage plugins (subclasses of PassManagerStagePlugin) must now emit circuits that respect gate directionality on the Target. Qiskit no longer adds a direction-fixing pass after a custom translation stage, so a plugin that does not guarantee directio
+   ADAPT: Before: a translation plugin whose pass_manager(...) returns a PassManager without direction fixing. After: append GateDirection(pass_manager_config.coupling_map, pass_manager_config.target) to the returned PassManager (the note's code).
+62 None True | The relative weights of the basic and lookahead heuristics in SabreSwap and SabreLayout changed in 2.1.0 when extended-set tracking is on (the default for both). Routed circuits and layouts change for the same inputs and seeds. Signatures are unchanged.
+   ADAPT: No migration documented; the note does not give a way to restore the old weights.
+63 None False | Qiskit 2.0.0 no longer supports Linux i686 or 32-bit Windows. Qiskit 2.x is not published or guaranteed buildable for 32-bit platforms.
+   ADAPT: Run Qiskit 2.x on a 64-bit platform, or stay on 1.x for 32-bit targets.
+64 None False | Building Qiskit from source needs Rust 1.79 or newer (raised from 1.70 in 2.0.0).
+   ADAPT: Install Rust >= 1.79 before building Qiskit from source.
+65 None True | The minimum supported Python is 3.9 from 1.3.0 on (3.8 dropped). Python 3.9 support is deprecated in 2.1.0 and will be removed in 2.3.0.
+   ADAPT: Run on Python 3.9 or newer for 2.1.x. Before moving to Qiskit 2.3, check the Python requirement there.
+66 None False | python-dateutil is no longer a Qiskit dependency (2.1.0). Client code that imported dateutil only because Qiskit installed it now fails unless dateutil is installed directly.
+   ADAPT: Add python-dateutil to the client's own dependency list if it imports dateutil.
+67 None False | symengine is no longer a core dependency (2.0.0; removed from core ParameterExpression in 2.1.0). Loading QPY versions 10-12 still needs symengine (0.11.0 or 0.13.0), and qpy.load raises MissingOptionalLibrary when it is absent.
+   ADAPT: Install symengine (0.11.0 or 0.13.0) to load QPY 10-12 payloads.
+68 None False | sympy is an optional dependency from 2.1.0. Without it, ParameterExpression.sympify, SparsePauliOp.simplify with parameterized coefficients, TemplateOptimization, array_to_latex and Operator.draw raise MissingOptionalLibraryError. Qpy payloads older than 13 al
+   ADAPT: Install sympy if the client uses any of these functions.
+69 None False | A qpy-compat extra was added in 2.1.0 (pip install qiskit[qpy-compat]). Loading QPY format versions below 13 needs it. qpy.dump writes only QPY 13 and newer, so loading older payloads is the only case that needs the extra.
+   ADAPT: Install qiskit[qpy-compat] only when loading payloads written before Qiskit 2.0.

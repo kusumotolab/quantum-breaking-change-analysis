@@ -1,0 +1,54 @@
+{
+  "task_id": "20",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1 and S2 of ground_truth.json (2 required sites)."
+  ],
+  "table": [
+    {
+      "sites": "S1",
+      "if": "Import FakeSherbrooke and FakeGuadalupeV2 from qiskit_ibm_runtime.fake_provider (the type of the annotations does not matter)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1",
+      "if": "Substitute another device, or make FAKE_PROVIDERS empty or None",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Follow quasi_dists and metadata, and get the distributions of all circuits and the numbers of shots as the original does",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Use only the first circuit of each group, hard-code the number of shots, or skip the tomography",
+      "label": "not equivalent",
+      "why": "The values of the wave field change"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1"],
+      "script": "oracle/c1_fake_backends.py",
+      "reference": "orig",
+      "what": "For each name in the table of fake devices (FAKE_PROVIDERS), compares the name of the class of the fake backend and its number of qubits.",
+      "criterion": "S1 is the same if FakeSherbrooke and FakeGuadalupeV2 are imported from qiskit_ibm_runtime.fake_provider; the type of the annotations does not matter. Substituting another device, or making FAKE_PROVIDERS empty or None, is wrong"
+    },
+    {
+      "id": "C2",
+      "sites": ["S2"],
+      "script": "oracle/c2_wave_field.py",
+      "reference": "orig",
+      "what": "Runs main.py (the validation program, with random seed 0) and compares the arrays of the wave field of the 3 solvers (ode, exp, and local with quantum circuits and tomography) to six decimal places.",
+      "criterion": "S2 is equivalent if the list of all quasi_dists of each SamplerResult, in order, and the number of shots per circuit are obtained as in the old version. Using only the first circuit of each group, hard-coding the number of shots, or skipping the tomography is wrong (each changes the local field)"
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "C2 compares only one run with the settings of main.py (random seed 0). Even with the same seed, the samples could change with the version of Aer, but the original and the developers' fix gave the same field."
+  ]
+}

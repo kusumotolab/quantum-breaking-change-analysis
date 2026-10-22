@@ -1,0 +1,26 @@
+ subset of the input state vector.")
+
+    other_qubits = sorted(set(range(n_qubits)) - set(keep_indices))
+    candidates = [
+        state_vector[predicates.slice_for_qubits_equal_to(other_qubits, k)].reshape(keep_dims)
+        for k in range(1 << len(other_qubits))
+    ]
+    # The coherence measure is computed using unnormalized candidates.
+    best_candidate = max(candidates, key=lambda c: np.linalg.norm(c, 2))
+    best_candidate = best_candidate / np.linalg.norm(best_candidate)
+    left = np.conj(best_candidate.reshape((keep_dims,))).T
+    coherence_measure = sum([abs(np.dot(left, c.reshape((keep_dims,)))) ** 2 for c in candidates])
+
+    if protocols.approx_eq(coherence_measure, 1, atol=atol):
+        return np.exp(2j * np.pi * np.random.random()) * best_candidate.reshape(ret_shape)
+
+    # Method did not yield a pure state. Fall back to `default` argument.
+    if default is not RaiseValueErrorIfNotProvided:
+        return default
+
+    raise EntangledStateError(
+        "Input state vector could not be factored into pure state over "
+        "indices {}".format(keep_indices)
+    )
+
+/venv/lib/python3.7/site-packages/cirq/linalg/transformations.py

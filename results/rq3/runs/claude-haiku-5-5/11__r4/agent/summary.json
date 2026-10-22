@@ -1,0 +1,117 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 120
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "a8c07705-0501-4054-8616-ceb981258725",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "\n     \"    initial_layout=non_linear_qubit_layout,\\n\",\n+    \"    optimization_level=1,\\n\",\n     \"    seed_transpiler=42,\\n\",\n@@ -502,6 +505,7 @@ (cell 34)\n     \"    initial_layout=linear_qubit_layout,\\n\",\n+    \"    optimization_level=1,\\n\",\n     \"    seed_transpiler=10,\\n\",\ndiff --git a/docs/tutorials/simulation_demo.py b/docs/tutorials/simulation_demo.py\n@@ -66,6 +66,7 @@ t_circ = transpile(\n     initial_layout=qubits_layout,\n+    optimization_level=1,\n     seed_transpiler=42\ndiff --git a/environment.yml b/environment.yml\n@@ -6,7 +6,7 @@ dependencies:\n-    - qiskit==1.2\n+    - qiskit==2.0.0\ndiff --git a/src/quantum_gates/_qiskit_provider/ng_backend.py b/src/quantum_gates/_qiskit_provider/ng_backend.py\n@@ -116,6 +116,7 @@ class NoisyGatesBackend(Backend):\n         scheduling_method='asap',\n+        optimization_level=1,\n         seed_transpiler=self.options.seed_simulator\ndiff --git a/src/quantum_gates/_qiskit_provider/ng_provider.py b/src/quantum_gates/_qiskit_provider/ng_provider.py\n-from qiskit.providers import ProviderV1\n from qiskit_ibm_runtime import QiskitRuntimeService\n ...\n-class NoisyGatesProvider(ProviderV1):\n+class NoisyGatesProvider:\ndiff --git a/src/quantum_gates/_utility/simulations_utility.py b/src/quantum_gates/_utility/simulations_utility.py\n@@ -141,6 +141,7 @@ create_qc_list (first transpile)\n             coupling_map=coupling_map,\n+            optimization_level=1,\n             seed_transpiler=42\n@@ -149,6 +150,7 @@ create_qc_list (second transpile)\n             initial_layout=qubits_layout[0:nqubit],\n+            optimization_level=1,\n             seed_transpiler=42,\n@@ -271,6 +273,7 @@ transpile_qiskit_circuit\n         scheduling_method='asap',\n+        optimization_level=1,\n         seed_transpiler=seed\ndiff --git a/tests/qiskit_provider/test_ng_provider.py b/tests/qiskit_provider/test_ng_provider.py\n@@ -91,6 +91,7 @@ test_ng_provider_vs_standard_qiskit\n         initial_layout=[0, 1],\n+        optimization_level=1,\n         seed_transpiler=10\n@@ -147,6 +148,7 @@ test_random_circuits\n         initial_layout=list(np.arange(nqubits)),\n+        optimization_level=1,\n         seed_transpiler=10\n```\n\n## Choices I made and gaps\n\n- **BC 28:** I followed the BC's adaptation and pinned the old default (`optimization_level=1`) at every site, including the tests' reference transpiles, so they stay comparable with `ng_transpile`.\n- **BC 7:** I removed the base class and added no `get_backend()`, since no client code calls it.\n- **Dependencies:** `environment.yml` was updated to `qiskit==2.0.0`. `setup.cfg` (`qiskit>=1.2`) already admits 2.0.0 and is unchanged. I left its `qiskit-aer==0.15.0` and `qiskit-ibm-runtime==0.28.0` pins alone, although they conflict with qiskit 2.0. The lock uses aer 0.17.0 and runtime 0.39.0, so these pins look stale and need a decision.\n- **Not covered by the declared validation:**\n  - `tests/qiskit_provider/test_ng_provider.py` can't be collected without an `IBM_TOKEN` secret. Instead I ran an informational smoke test (`ng_transpile` + `run` with the local fake provider, exec_seq 16). It passed, but it isn't a declared command and isn't counted in the validation record.\n  - The demo and the notebook cells were edited but not executed. The notebook edits are text inserts (the Edit tool refuses `.ipynb`), with match counts asserted and valid JSON.\n- **Locator recall gap:** the BC 13 sites (`.duration` reads) were missed by the AST locator, because the receivers are untraced. I found them with a text sweep and recorded them with hit_count 0. The BC 30 disposition relies on the Stage-1 citation for `circuit_visualization.py`, which I did not re-read, since no library clone was provided in this stage.\n- **Not committed:** the changes are in the working tree only. Nothing was committed, so no attribution lines were needed.\n\nArtifacts are in `stage2/`: `preflight.json`, `locations.json`, `locate-run.json`, `repair_report.json`, `exec_log.main.jsonl`, and `scripts/`. The sandbox has been stopped.",
+  "cost": {
+    "total_cost_usd": 0.168217815,
+    "input_tokens": 86,
+    "output_tokens": 60953,
+    "cache_read_input_tokens": 2865200,
+    "cache_creation_input_tokens": 119647
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2579,
+      "outputTokens": 60980,
+      "cacheReadInputTokens": 2865200,
+      "cacheCreationInputTokens": 119647,
+      "webSearchRequests": 0,
+      "costUSD": 0.168217815,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 33837,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 341.406,
+  "api_duration_s": 299.17,
+  "turns": 50,
+  "tool_calls": {
+    "Bash": 36,
+    "Edit": 13
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 10,
+    "preflight": 2,
+    "repair_report": 3,
+    "py_locate": 1,
+    "ast_context": 2
+  },
+  "bash_commands": 36,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 340
+  },
+  "launch": {
+    "started": "2026-10-16T16:38:37",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T16:44:19",
+    "wall_s": 342.4,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 55 BC dispositions, validation=passed, qiskit==2.0.0 in the sandbox\n"
+  },
+  "diff_stat": " docs/tutorials/notebooks/tutorial_qiskit_NoisyGatesProvider.ipynb | 1 +\n docs/tutorials/notebooks/tutorial_quantum_gates.ipynb             | 4 ++++\n docs/tutorials/simulation_demo.py                                 | 1 +\n environment.yml                                                   | 2 +-\n src/quantum_gates/_qiskit_provider/ng_backend.py                  | 1 +\n src/quantum_gates/_qiskit_provider/ng_provider.py                 | 3 +--\n src/quantum_gates/_utility/simulations_utility.py                 | 3 +++\n tests/qiskit_provider/test_ng_provider.py                         | 2 ++\n 8 files changed, 14 insertions(+), 3 deletions(-)\n"
+}

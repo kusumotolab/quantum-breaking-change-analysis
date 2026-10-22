@@ -1,0 +1,95 @@
+================================================================================
+src/quantum_gates/_qiskit_provider/ng_backend.py:100-122 (function ng_transpile)
+  BC 23: line 114 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 28: line 114 col 17 call high via import [pylocate] filter=applied  call qiskit.transpile omits:optimization_level
+  BC 31: line 114 col 17 call high via import [pylocate] filter=applied  call qiskit.transpile omits:qubits_initially_zero
+  100      def ng_transpile(self, circ : QuantumCircuit, init_layout: list, seed: int) -> QuantumCircuit:
+  101          """Function to transpile a circuit using the optimal option for this backend.
+  102  
+  103          Args:
+  104              circ (QuantumCircuit): Quantum circuit to be transpiled
+  105              init_layout (list): initial layout of the qubit
+  106              seed (int): seed for the transpilation
+  107  
+  108          Returns:
+  109              QuantumCircuit: Transpiled circuit ready for the run
+  110          """
+  111  
+  112          self.options.seed_simulator = seed
+  113  
+  114          t_circ = transpile(
+  115          circuits= circ,
+  116          backend = self,
+  117          initial_layout=init_layout,
+  118          scheduling_method='asap',
+  119          seed_transpiler=self.options.seed_simulator
+  120          )
+  121  
+  122          return t_circ
+=======================================================================
+src/quantum_gates/_qiskit_provider/ng_backend.py:193-256 (function run)
+  BC 25: line 244 col 17 call high via import [pylocate]  call qiskit.result.Result#__init__
+  193      def run(self, circuits: QuantumCircuit, shots : int = 1024, **fields) -> NoisyGatesJob:
+  194          """Standard run function of a qiskit backend that submit a circuit to the simulator and return a job object
+  195  
+  196          Args:
+  197              circuits (QuantumCircuit): Quantum circuit to execute by the simulator after the transpilation
+  198              shots (int, optional): number of repetition of the experiment. Defaults to 1024.
+  199  
+  200          Returns:
+  201              NoisyGatesJob: Result of the run of the circuit 
+  202          """
+  203  
+  204          self.options.shots = shots
+  205          
+  206          # Preprocess the qubit_layout after the transpilation
+  207          qubits_layout_t, qubit_bit, n_qubit_t = self.process_layout(circuits)
+  208  
+  209          n_measured_qubit = len(qubit_bit)  # Number of measured qubit
+  210          if n_measured_qubit == 0:
+  211              raise ValueError("None qubit measured")
+  212  
+  213          if n_qubit_t > 40:
+  214              raise ValueError("Memory Error -> Too many qubits used in the circuit.")
+  215  
+  216          psi0 = [1] + [0] * (2**n_qubit_t-1) # starting state
+  217          device_parameters = self.parameter_from_device(qubits_layout_t)
+  218          
+  219          # Define the information for the job
+  220          job_id = str(uuid.uuid4())  # job_id
+  221  
+  222          # Run the experiment
+  223          start = time.time()
+  224  
+  225          counts_ng = self.simulator.run(
+  226              t_qiskit_circ=circuits, 
+  227              qubits_layout=qubits_layout_t, 
+  228              psi0=np.array(psi0), 
+  229              shots= self.options.shots, 
+  230              device_param=device_parameters,  # device parameters
+  231              nqubit=n_qubit_t)
+  232          
+  233          end = time.time()
+  234  
+  235          # Measurament and post-process the result
+  236          counts_ng = fix_counts(counts_ng, n_measured_qubit)  # convert in qiskit notation
+  237  
+  238          # Convert the result compatible with Qiskit
+  239          exp_data = ExperimentResultData(counts=counts_ng) 
+  240          result_1 = ExperimentResult(shots=self.options.shots , success=True, data = exp_data)
+  241          data = []
+  242          data.append(result_1)
+  243  
+  244          result = Result(
+  245              backend_name= self.name,
+  246              backend_version= self.backend_version,
+  247              qobj_id=id(circuits),
+  248              job_id=job_id,
+  249              results=data,
+  250              status="COMPLETED",
+  251              success=True,
+  252              time_taken=(end - start),
+  253          )
+  254                  
+  255          job = NoisyGatesJob(self, job_id, result)
+  256          return job 

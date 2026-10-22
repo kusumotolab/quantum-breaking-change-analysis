@@ -1,0 +1,60 @@
+F
+=================================== FAILURES ===================================
+______________________ test_set_execution_backend_options ______________________
+
+    def test_set_execution_backend_options() -> None:
+        circ = QuantumCircuit(1, 1)
+        circ.initialize('+')
+        circ.measure_x(0, 0)
+        backend = ProcessorSimulator(PhysicalCatProcessor())
+        backend.set_options(shots=7)
+        backend.set_options(memory=True)
+        assert backend.options['shots'] == 7
+>       transpiled = transpile(circ, backend)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/local/test_backend.py:48: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/compiler/transpiler.py:291: in transpile
+    pm = generate_preset_pass_manager(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/generate_preset_pass_manager.py:284: in generate_preset_pass_manager
+    pm = level_2_pass_manager(pm_config)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/level2.py:76: in level_2_pass_manager
+    translation = plugin_manager.get_passmanager_stage(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/plugin.py:280: in get_passmanager_stage
+    return self._build_pm(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/preset_passmanagers/plugin.py:305: in _build_pm
+    return plugin_obj.obj.pass_manager(pm_config, optimization_level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+qiskit_alice_bob_provider/plugins/state_preparation.py:409: in pass_manager
+    custom_pm.append(_get_unitary_synthesis(pass_manager_config))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+config = <qiskit.transpiler.passmanager_config.PassManagerConfig object at 0x7ca8eab3f980>
+
+    def _get_unitary_synthesis(config: PassManagerConfig):
+        return CustomUnitarySynthesis(
+            config.basis_gates,
+            approximation_degree=config.approximation_degree,
+            coupling_map=config.coupling_map,
+>           backend_props=config.backend_properties,
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+            plugin_config=config.unitary_synthesis_plugin_config,
+            method=config.unitary_synthesis_method,
+            target=config.target,
+        )
+E       AttributeError: 'PassManagerConfig' object has no attribute 'backend_properties'
+
+qiskit_alice_bob_provider/plugins/state_preparation.py:57: AttributeError
+------------------------------ Captured log call -------------------------------
+ERROR    stevedore.extension:extension.py:318 Could not load 'sk_synthesis': No module named 'qiskit.synthesis.discrete_basis.gate_sequence'
+=============================== warnings summary ===============================
+../venv/lib/python3.12/site-packages/_pytest/python.py:124
+  Test: tests/local/test_simulation.py::test_circuit, argvalues type: generator
+  Please convert to a list or tuple.
+  See https://docs.pytest.org/en/stable/deprecations.html#parametrize-iterators
+    metafunc.parametrize(*marker.args, **marker.kwargs, _param_mark=marker)
+
+../venv/lib/python3.12/site-packages/_pytest/python.py:124

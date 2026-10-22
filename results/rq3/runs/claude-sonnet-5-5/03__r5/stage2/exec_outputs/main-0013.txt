@@ -1,0 +1,27 @@
+532-        """Inner loop for the optimizer, after all DAG-independent set-up has been completed."""
+533-        for node in dag.op_nodes():
+534-            if node.name not in CONTROL_FLOW_OP_NAMES:
+535-                continue
+536:            new_op = node.op.replace_blocks(
+537-                [
+538-                    dag_to_circuit(
+539-                        self._run_main_loop(
+540-                            circuit_to_dag(block),
+541-                            {
+542-                                inner: qubit_indices[outer]
+543-                                for inner, outer in zip(block.qubits, node.qargs)
+544-                            },
+545-                            plugin_method,
+546-                            plugin_kwargs,
+547-                            default_method,
+548-                            default_kwargs,
+549-                        ),
+550-                        copy_operations=False,
+551-                    )
+552-                    for block in node.op.blocks
+553-                ]
+554-            )
+555-            dag.substitute_node(node, new_op, propagate_condition=False)
+556-
+557-        out_dag = dag.copy_empty_like()
+558-        for node in dag.topological_op_nodes():

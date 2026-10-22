@@ -1,0 +1,2394 @@
+..............................FFFF....F..................F..F........... [ 69%]
+FFFFFFFFFF...................F.                                          [100%]
+=================================== FAILURES ===================================
+____________________________ GateBlockTest.test_on _____________________________
+
+self = <gates_test.gate_block_test.GateBlockTest testMethod=test_on>
+
+    def test_on(self):
+        cswap_block = GateBlock(FixedWidthGeneratorConstant3())
+        cswap = cirq.CSWAP
+        qubits = cirq.LineQubit.range(cswap_block.num_qubits())
+    
+        test_op_tree_identical_with_simulator(
+            cswap_block.on(*qubits),
+            cswap.on(*qubits),
+>           self
+        )
+
+tests/gates_test/gate_block_test.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+op_tree_1 = <paulicirq.gates.gate_block.GateBlock object at 0x7596e4eea790>.on(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2))
+op_tree_2 = cirq.FREDKIN(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2))
+testcase = <gates_test.gate_block_test.GateBlockTest testMethod=test_on>
+
+    def test_op_tree_identical_with_simulator(
+            op_tree_1: OP_TREE,
+            op_tree_2: OP_TREE,
+            testcase: unittest.TestCase,
+    ):
+        circuit_1 = cirq.Circuit()
+        circuit_1.append(op_tree_1)
+    
+        circuit_2 = cirq.Circuit()
+        circuit_2.append(op_tree_2)
+    
+        testcase.assertEqual(
+            len(circuit_1.all_qubits()),
+            len(circuit_2.all_qubits())
+        )
+        num_qubits = len(circuit_1.all_qubits())
+    
+        for i in range(0, 2 ** num_qubits):
+            simulator_1 = cirq.Simulator()
+            simulator_2 = cirq.Simulator()
+    
+>           state_1 = (simulator_1.simulate(circuit_1, initial_state=i)
+                       .final_state)
+E           AttributeError: 'StateVectorTrialResult' object has no attribute 'final_state'
+
+tests/utils.py:65: AttributeError
+_______________________ HadamardTest.test_inner_product ________________________
+
+self = <gates_test.hadamard_test.HadamardTest testMethod=test_inner_product>
+
+    def test_inner_product(self):
+        from copy import deepcopy
+    
+        # Calculate Re < ψ | V^\dagger A V | ψ >
+        circuit_re = deepcopy(self.circuit)
+        hadamard_measurement_key_re = add_hadamard_test(
+            self.qubits,
+            self.random_gate_v,
+            self.random_gate_a,
+            is_imaginary_part=False,
+            circuit=circuit_re
+        )
+        print("Circuit for estimating the real part:\n"
+              "{}\n".format(circuit_re))
+        result_re = cirq.Simulator().run(circuit_re, repetitions=2000000)
+        inner_product_simulator_re = \
+            inner_product_from_hadamard_test_result(result_re,
+                                                    hadamard_measurement_key_re,
+                                                    is_imaginary_part=False)
+    
+        # Calculate Im < ψ | V^\dagger A V | ψ >
+        circuit_im = deepcopy(self.circuit)
+        hadamard_measurement_key_im = add_hadamard_test(
+            self.qubits,
+            self.random_gate_v,
+            self.random_gate_a,
+            is_imaginary_part=True,
+            circuit=circuit_im
+        )
+        print("Circuit for estimating the imaginary part:\n"
+              "{}\n".format(circuit_im))
+        result_im = cirq.Simulator().run(circuit_im, repetitions=2000000)
+        inner_product_simulator_im = \
+            inner_product_from_hadamard_test_result(result_im,
+                                                    hadamard_measurement_key_im,
+                                                    is_imaginary_part=True)
+    
+        inner_product_simulator = (
+                inner_product_simulator_re + 1.0j * inner_product_simulator_im
+        )
+        print(inner_product_simulator)
+    
+        # Calculate < ψ | V^\dagger A V | ψ > from the precise matrix_a forms of
+        # all gates
+        state_vector = cirq.kron(*[np.array([1, 0]) for _ in range(self._num_qubits)]).T
+        state_vector = cirq.unitary(self.random_initialize) @ state_vector
+    
+        matrix_v = cirq.unitary(self.random_gate_v)
+        matrix_a = cirq.unitary(self.random_gate_a)
+        inner_product_precise = (
+                state_vector.conjugate().T
+                @ matrix_v.conjugate().T
+                @ matrix_a
+                @ matrix_v
+                @ state_vector
+        )
+    
+        print(inner_product_precise)
+    
+        self.assertTrue(
+            math.isclose(inner_product_precise.real, inner_product_simulator.real, rel_tol=0.05)
+            and
+>           math.isclose(inner_product_precise.imag, inner_product_simulator.imag, rel_tol=0.05)
+        )
+E       AssertionError: False is not true
+
+tests/gates_test/hadamard_test.py:89: AssertionError
+----------------------------- Captured stdout call -----------------------------
+Circuit for estimating the real part:
+        ┌                                                                     ┐   ┌                                                                     ┐   ┌                                                                     ┐
+        │-0.037-0.282j -0.295+0.113j  0.28 +0.181j -0.072+0.373j  0.2  -0.151j│   │-0.518+0.098j -0.093+0.001j  0.282+0.294j  0.1  +0.472j  0.036-0.18j │   │ 0.306+0.057j -0.165+0.083j  0.376+0.026j -0.353-0.648j -0.022+0.153j│
+        │  -0.375+0.174j -0.065+0.391j -0.415-0.033j                          │   │  -0.059+0.048j -0.013+0.29j   0.436+0.032j                          │   │   0.233+0.027j  0.085-0.156j  0.08 +0.257j                          │
+        │ 0.142+0.191j  0.019-0.038j  0.365-0.014j -0.072-0.1j    0.036-0.1j  │   │-0.145+0.087j -0.451-0.381j -0.023+0.097j -0.135-0.033j -0.17 -0.352j│   │-0.303+0.651j -0.014-0.009j  0.034-0.298j -0.132-0.152j  0.162-0.395j│
+        │  -0.315+0.422j  0.323-0.317j  0.205-0.508j                          │   │   0.078+0.115j  0.009-0.638j  0.028-0.116j                          │   │  -0.26 -0.161j -0.218-0.07j   0.   +0.157j                          │
+        │-0.346+0.478j  0.302+0.173j -0.169+0.178j -0.112-0.254j  0.202+0.215j│   │-0.308-0.206j -0.179+0.208j -0.139+0.276j  0.117-0.561j -0.156-0.172j│   │ 0.07 +0.318j  0.116-0.065j  0.09 -0.031j -0.08 +0.149j  0.069+0.239j│
+        │  -0.024+0.344j -0.233+0.238j -0.254-0.105j                          │   │   0.365+0.206j  0.128+0.32j  -0.111-0.053j                          │   │   0.453-0.344j  0.007+0.6j   -0.304+0.024j                          │
+        │-0.027+0.172j  0.228-0.472j  0.012+0.209j  0.316+0.067j -0.571-0.13j │   │-0.403-0.139j  0.163+0.165j  0.161-0.134j -0.022-0.123j  0.52 -0.087j│   │ 0.181+0.166j -0.309-0.07j  -0.369+0.263j -0.231-0.013j  0.523+0.242j│
+0: ─────│  -0.295-0.031j -0.096-0.06j  -0.32 +0.036j                          │───│  -0.011-0.173j -0.306-0.206j -0.188-0.474j                          │───│  -0.106+0.056j -0.095-0.213j -0.325-0.273j                          │──────────────────────────────────────
+        │-0.103-0.163j -0.139+0.057j  0.008+0.206j -0.267-0.215j -0.544-0.211j│   │-0.181+0.291j  0.226-0.145j -0.09 +0.318j  0.531-0.113j  0.116+0.247j│   │-0.22 +0.297j -0.104-0.057j  0.236+0.403j -0.216+0.455j -0.204+0.368j│
+        │   0.337+0.112j  0.061+0.438j  0.166-0.302j                          │   │   0.17 -0.112j -0.199-0.293j -0.099+0.395j                          │   │  -0.16 +0.072j  0.108-0.172j  0.153+0.325j                          │
+        │-0.104-0.168j -0.01 -0.072j -0.423+0.394j -0.312+0.368j -0.079+0.102j│   │-0.157+0.054j -0.531+0.294j  0.088-0.3j    0.088-0.058j  0.35 +0.04j │   │ 0.126+0.056j  0.068-0.654j  0.04 +0.194j -0.028+0.122j -0.013-0.365j│
+        │  -0.004+0.412j  0.145-0.326j  0.135+0.239j                          │   │  -0.232-0.033j  0.29 -0.056j -0.15 +0.455j                          │   │   0.425-0.16j  -0.024-0.336j  0.167-0.115j                          │
+        │-0.237-0.104j  0.144-0.555j -0.104-0.411j  0.063+0.322j  0.148+0.188j│   │ 0.087-0.061j  0.11 +0.18j   0.286+0.493j  0.019-0.123j -0.116+0.008j│   │ 0.23 +0.049j  0.614+0.148j  0.104+0.244j  0.078-0.103j -0.137+0.15j │
+        │   0.057+0.157j  0.034+0.353j  0.231-0.231j                          │   │  -0.648+0.281j  0.06 -0.149j -0.25 -0.059j                          │   │  -0.254-0.39j  -0.291-0.274j -0.166-0.116j                          │
+        │ 0.013+0.583j -0.345+0.167j -0.064-0.303j -0.216+0.394j -0.258-0.122j│   │ 0.238-0.402j  0.12 +0.118j  0.391+0.002j  0.267+0.107j -0.135-0.501j│   │-0.096+0.028j -0.002+0.049j  0.176+0.441j -0.132-0.174j  0.156-0.153j│
+        │  -0.137-0.038j -0.254+0.038j  0.207+0.07j                           │   │   0.191-0.372j  0.052-0.115j -0.1  +0.22j                           │   │  -0.215-0.114j  0.119+0.417j  0.467-0.448j                          │
+        └                                                                     ┘   └                                                                     ┘   └                                                                     ┘
+        │                                                                         │                                                                         │
+2: ─────#2────────────────────────────────────────────────────────────────────────#2────────────────────────────────────────────────────────────────────────#2───────────────────────────────────────────────────────────────────────────────────────────────────────────
+        │                                                                         │                                                                         │
+5: ─────#3────────────────────────────────────────────────────────────────────────#3────────────────────────────────────────────────────────────────────────#3───────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                                                                            │
+999: ───H───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────@─────────────────────────────────────────────────────────────────────────H───M('Hadamard test measure 0')───
+
+Circuit for estimating the imaginary part:
+        ┌                                                                     ┐   ┌                                                                     ┐   ┌                                                                     ┐
+        │-0.037-0.282j -0.295+0.113j  0.28 +0.181j -0.072+0.373j  0.2  -0.151j│   │-0.518+0.098j -0.093+0.001j  0.282+0.294j  0.1  +0.472j  0.036-0.18j │   │ 0.306+0.057j -0.165+0.083j  0.376+0.026j -0.353-0.648j -0.022+0.153j│
+        │  -0.375+0.174j -0.065+0.391j -0.415-0.033j                          │   │  -0.059+0.048j -0.013+0.29j   0.436+0.032j                          │   │   0.233+0.027j  0.085-0.156j  0.08 +0.257j                          │
+        │ 0.142+0.191j  0.019-0.038j  0.365-0.014j -0.072-0.1j    0.036-0.1j  │   │-0.145+0.087j -0.451-0.381j -0.023+0.097j -0.135-0.033j -0.17 -0.352j│   │-0.303+0.651j -0.014-0.009j  0.034-0.298j -0.132-0.152j  0.162-0.395j│
+        │  -0.315+0.422j  0.323-0.317j  0.205-0.508j                          │   │   0.078+0.115j  0.009-0.638j  0.028-0.116j                          │   │  -0.26 -0.161j -0.218-0.07j   0.   +0.157j                          │
+        │-0.346+0.478j  0.302+0.173j -0.169+0.178j -0.112-0.254j  0.202+0.215j│   │-0.308-0.206j -0.179+0.208j -0.139+0.276j  0.117-0.561j -0.156-0.172j│   │ 0.07 +0.318j  0.116-0.065j  0.09 -0.031j -0.08 +0.149j  0.069+0.239j│
+        │  -0.024+0.344j -0.233+0.238j -0.254-0.105j                          │   │   0.365+0.206j  0.128+0.32j  -0.111-0.053j                          │   │   0.453-0.344j  0.007+0.6j   -0.304+0.024j                          │
+        │-0.027+0.172j  0.228-0.472j  0.012+0.209j  0.316+0.067j -0.571-0.13j │   │-0.403-0.139j  0.163+0.165j  0.161-0.134j -0.022-0.123j  0.52 -0.087j│   │ 0.181+0.166j -0.309-0.07j  -0.369+0.263j -0.231-0.013j  0.523+0.242j│
+0: ─────│  -0.295-0.031j -0.096-0.06j  -0.32 +0.036j                          │───│  -0.011-0.173j -0.306-0.206j -0.188-0.474j                          │───│  -0.106+0.056j -0.095-0.213j -0.325-0.273j                          │──────────────────────────────────────
+        │-0.103-0.163j -0.139+0.057j  0.008+0.206j -0.267-0.215j -0.544-0.211j│   │-0.181+0.291j  0.226-0.145j -0.09 +0.318j  0.531-0.113j  0.116+0.247j│   │-0.22 +0.297j -0.104-0.057j  0.236+0.403j -0.216+0.455j -0.204+0.368j│
+        │   0.337+0.112j  0.061+0.438j  0.166-0.302j                          │   │   0.17 -0.112j -0.199-0.293j -0.099+0.395j                          │   │  -0.16 +0.072j  0.108-0.172j  0.153+0.325j                          │
+        │-0.104-0.168j -0.01 -0.072j -0.423+0.394j -0.312+0.368j -0.079+0.102j│   │-0.157+0.054j -0.531+0.294j  0.088-0.3j    0.088-0.058j  0.35 +0.04j │   │ 0.126+0.056j  0.068-0.654j  0.04 +0.194j -0.028+0.122j -0.013-0.365j│
+        │  -0.004+0.412j  0.145-0.326j  0.135+0.239j                          │   │  -0.232-0.033j  0.29 -0.056j -0.15 +0.455j                          │   │   0.425-0.16j  -0.024-0.336j  0.167-0.115j                          │
+        │-0.237-0.104j  0.144-0.555j -0.104-0.411j  0.063+0.322j  0.148+0.188j│   │ 0.087-0.061j  0.11 +0.18j   0.286+0.493j  0.019-0.123j -0.116+0.008j│   │ 0.23 +0.049j  0.614+0.148j  0.104+0.244j  0.078-0.103j -0.137+0.15j │
+        │   0.057+0.157j  0.034+0.353j  0.231-0.231j                          │   │  -0.648+0.281j  0.06 -0.149j -0.25 -0.059j                          │   │  -0.254-0.39j  -0.291-0.274j -0.166-0.116j                          │
+        │ 0.013+0.583j -0.345+0.167j -0.064-0.303j -0.216+0.394j -0.258-0.122j│   │ 0.238-0.402j  0.12 +0.118j  0.391+0.002j  0.267+0.107j -0.135-0.501j│   │-0.096+0.028j -0.002+0.049j  0.176+0.441j -0.132-0.174j  0.156-0.153j│
+        │  -0.137-0.038j -0.254+0.038j  0.207+0.07j                           │   │   0.191-0.372j  0.052-0.115j -0.1  +0.22j                           │   │  -0.215-0.114j  0.119+0.417j  0.467-0.448j                          │
+        └                                                                     ┘   └                                                                     ┘   └                                                                     ┘
+        │                                                                         │                                                                         │
+2: ─────#2────────────────────────────────────────────────────────────────────────#2────────────────────────────────────────────────────────────────────────#2───────────────────────────────────────────────────────────────────────────────────────────────────────────
+        │                                                                         │                                                                         │
+5: ─────#3────────────────────────────────────────────────────────────────────────#3────────────────────────────────────────────────────────────────────────#3───────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                                                                            │
+999: ───H─────────────────────────────────────────────────────────────────────────S─────────────────────────────────────────────────────────────────────────@─────────────────────────────────────────────────────────────────────────H───M('Hadamard test measure 0')───
+
+(0.18843999999999994+0.0017679999999999918j)
+[[0.18851058+0.00237109j]]
+________________ LinearSymbolicDictTest.test_is_parameterized_1 ________________
+
+self = <gates_test.linear_combination_test.LinearSymbolicDictTest testMethod=test_is_parameterized_1>
+_type = <class 'paulicirq.linear_combinations.LinearCombinationOfOperations'>
+term1 = (cirq.Rx(rads=sympy.Symbol('θ')).on(cirq.LineQubit(0)), cirq.CNOT(cirq.LineQubit(2), cirq.LineQubit(1)))
+term2 = (cirq.CNOT(cirq.LineQubit(0), cirq.LineQubit(2)), cirq.Z(cirq.LineQubit(1)))
+
+    @ddt.unpack
+    @ddt.data(
+        [LinearCombinationOfOperations, op_tuple_1, op_tuple_2],
+        [LinearCombinationOfMoments, m1, m2]
+    )
+    def test_is_parameterized(self, _type, term1, term2):
+        c1 = sympy.Symbol("c1")
+        c2 = sympy.Symbol("c2")
+    
+        lc = _type({term1: c1, term2: c2})
+        self.assertTrue(cirq.is_parameterized(lc))
+    
+>       lc = cirq.resolve_parameters(lc, {"c1": 0.5, "c2": 1.0})
+
+tests/gates_test/linear_combination_test.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(cirq.Rx(rads=sympy.Symbol('θ')).on(cirq.LineQubit(0)), cirq.CNOT(cirq.LineQubit(2), cirq.LineQubit(1))): c1, (cirq.CNOT(cirq.LineQubit(0), cirq.LineQubit(2)), cirq.Z(cirq.LineQubit(1))): c2})
+param_resolver = cirq.ParamResolver({'c1': 0.5, 'c2': 1.0}), recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+________________ LinearSymbolicDictTest.test_is_parameterized_2 ________________
+
+self = <gates_test.linear_combination_test.LinearSymbolicDictTest testMethod=test_is_parameterized_2>
+_type = <class 'paulicirq.linear_combinations.LinearCombinationOfMoments'>
+term1 = cirq.Moment(
+    cirq.Rx(rads=sympy.Symbol('θ')).on(cirq.LineQubit(0)),
+    cirq.CNOT(cirq.LineQubit(2), cirq.LineQubit(1)),
+)
+term2 = cirq.Moment(
+    cirq.CNOT(cirq.LineQubit(0), cirq.LineQubit(2)),
+    cirq.Z(cirq.LineQubit(1)),
+)
+
+    @ddt.unpack
+    @ddt.data(
+        [LinearCombinationOfOperations, op_tuple_1, op_tuple_2],
+        [LinearCombinationOfMoments, m1, m2]
+    )
+    def test_is_parameterized(self, _type, term1, term2):
+        c1 = sympy.Symbol("c1")
+        c2 = sympy.Symbol("c2")
+    
+        lc = _type({term1: c1, term2: c2})
+        self.assertTrue(cirq.is_parameterized(lc))
+    
+>       lc = cirq.resolve_parameters(lc, {"c1": 0.5, "c2": 1.0})
+
+tests/gates_test/linear_combination_test.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfMoments({cirq.Moment(
+    cirq.Rx(rads=sympy.Symbol('θ')).on(cirq.LineQubit(0)),
+    cirq.CNOT...it(1)),
+): c1, cirq.Moment(
+    cirq.CNOT(cirq.LineQubit(0), cirq.LineQubit(2)),
+    cirq.Z(cirq.LineQubit(1)),
+): c2})
+param_resolver = cirq.ParamResolver({'c1': 0.5, 'c2': 1.0}), recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+___________________ LinearSymbolicDictTest.test_simulate_lco ___________________
+
+self = <gates_test.linear_combination_test.LinearSymbolicDictTest testMethod=test_simulate_lco>
+
+    def test_simulate_lco(self):
+        lco = LinearCombinationOfOperations({
+            (cirq.X(q0), cirq.H(q1)): 0.5,
+            (cirq.H(q0), cirq.CNOT(q0, q1)): 1.5
+        })
+>       lco = cirq.resolve_parameters(lco, {"θ": 0.9})
+
+tests/gates_test/linear_combination_test.py:118: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(cirq.X(cirq.LineQubit(0)), cirq.H(cirq.LineQubit(1))): 0.5, (cirq.H(cirq.LineQubit(0)), cirq.CNOT(cirq.LineQubit(0), cirq.LineQubit(1))): 1.5})
+param_resolver = cirq.ParamResolver({'θ': 0.9}), recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+______________________ PauliWordExpGateTest.test_simulate ______________________
+
+self = <gates_test.pauli_exp_gates_test.PauliWordExpGateTest testMethod=test_simulate>
+
+    def test_simulate(self):
+        compressed_status = [True, False]
+    
+        rad = 0.75
+        pauli_word = PauliWord("XZYX")
+    
+        for initial_state in range(2 ** len(pauli_word)):
+            results = []
+            for is_compressed in compressed_status:
+                simulator = Simulator()
+                circuit = Circuit()
+                qubits = [GridQubit(i, j) for i in range(3) for j in range(3)]
+                gate = PauliWordExpGate(rad, pauli_word)
+                operation = gate.on(*qubits[0:len(gate.pauli_word)])
+    
+                if is_compressed:
+                    circuit.append(operation)
+                else:
+                    circuit.append(cirq.decompose(operation))
+    
+                result = simulator.simulate(
+                    circuit,
+                    initial_state=initial_state
+                )  # type: cirq.SimulationTrialResult
+                # print(circuit)
+>               print(result.final_state)
+E               AttributeError: 'StateVectorTrialResult' object has no attribute 'final_state'
+
+tests/gates_test/pauli_exp_gates_test.py:168: AttributeError
+____________________ GlobalPhaseGateTest.test_symbolic_gate ____________________
+
+self = <gates_test.pauli_exp_gates_test.GlobalPhaseGateTest testMethod=test_symbolic_gate>
+
+    def test_symbolic_gate(self):
+        sym_circuit = Circuit()
+        qubits = [GridQubit(i, j) for i in range(3) for j in range(3)]
+    
+        gate = GlobalPhaseGate(sympy.Symbol("rad"))
+        sym_circuit.append(
+            gate.on(qubits[0])
+        )
+    
+        print(sym_circuit)
+    
+        rad_list = np.random.rand(10) * 5
+        for rad in rad_list:
+            simulator = Simulator()
+>           circuit = cirq.resolve_parameters(sym_circuit, {"rad": rad})
+
+tests/gates_test/pauli_exp_gates_test.py:215: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: in resolve_parameters
+    result = getter(param_resolver, recursive)
+/venv/lib/python3.7/site-packages/cirq/circuits/circuit.py:2278: in _resolve_parameters_
+    resolved_operations = _resolve_operations(moment.operations, resolver, recursive)
+/venv/lib/python3.7/site-packages/cirq/circuits/circuit.py:2344: in _resolve_operations
+    resolved_operations.append(protocols.resolve_parameters(op, param_resolver, recursive))
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: in resolve_parameters
+    result = getter(param_resolver, recursive)
+/venv/lib/python3.7/site-packages/cirq/ops/gate_operation.py:265: in _resolve_parameters_
+    resolved_gate = protocols.resolve_parameters(self.gate, resolver, recursive)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = <paulicirq.gates.pauli_exp_gates.GlobalPhaseGate object at 0x7596e4ee4f50>
+param_resolver = cirq.ParamResolver({'rad': 4.6107192250675855})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+----------------------------- Captured stdout call -----------------------------
+(0, 0): ───e^{(rad)πi}───
+________________________ OperationGradTest.test_grad_1 _________________________
+
+self = <grad_test.OperationGradTest testMethod=test_grad_1>
+op = cirq.Rx(rads=sympy.Symbol('rad')).on(cirq.LineQubit(0)), param = rad
+grad_lco = cirq.LinearCombinationOfOperations({(cirq.Rx(rads=sympy.Symbol('rad')).on(cirq.LineQubit(0)), cirq.X(cirq.LineQubit(0))): (-0-0.5j)})
+
+    @ddt.unpack
+    @ddt.data(
+    
+        # d[rx(rad)] / d[rad] = d[e^{-i X rad / 2}] / d[rad]
+        #                     = -i/2 X e^{-i X rads / 2}
+        #                     = -i/2 X rx(rad)
+        [rx(rad).on(q0), rad,
+         LCO({
+             (rx(rad).on(q0), X(q0)): -0.5j
+         })],
+    
+        # d[XPow(e, s)] / d[e] = i pi {s + 1/2 (I - X)} XPow(e, s)
+        [XPowGate(exponent=rad, global_shift=0.3).on(q0), rad,
+         LCO({
+             (XPowGate(exponent=rad, global_shift=0.3).on(q0),):
+                 1.0j * np.pi * (0.3 + 0.5),
+             (X(q0), XPowGate(exponent=rad, global_shift=0.3).on(q0)):
+                 -0.5j * np.pi
+         })],
+    
+        # d[e^{-i A0 A1 rad}] / d[rad] = -i A0 A1 e^{-i A0 A1 rad}
+        [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+         LCO({
+             (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+         })],
+    
+        # d[exp(i pi rad)] / d[rad] = i pi exp(i pi rad)
+        [GlobalPhaseGate(rad ** 2).on(q0), rad,
+         LCO({
+             (GlobalPhaseGate(rad ** 2).on(q0),): 2.0j * sympy.pi * rad
+         })],
+    
+        # d[e^{−i t P}] / d[t] = -i P e^{−i t P}
+        [PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2), rad,
+         LCO({
+             (PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2),
+              Z(q0), Y(q1), X(q2)): -2.0j * rad
+         })],
+    
+        # d[rx(rad) ⊗ rz(rad)] / d[rad] = -i/2 { X rx(rad) ⊗ rz(rad)
+        #                                      + rx(rad) ⊗ Z rz(rad) }
+        [GateBlock(
+            TwoRotsGenerator()
+        ).on(q0, q1), rad,
+         -0.5j * LCO({
+             (rz(rad).on(q1), rx(rad).on(q0), X(q0)): 1,
+             (rz(rad).on(q1), rx(rad).on(q0), Z(q1)): 1
+         })],
+    
+        # d[CRx(rad)] / d[rad] = |1><1| ⊗ d[Rx(rad)]/d[rad]
+        #                      = -i/2 |1><1| ⊗ X Rx(rad)
+        #                      = -i/4 { C[X Rx(rad)] - C[-X Rx(rad)] }
+        [cirq.ControlledGate(rx(rad), num_controls=1).on(q0, q1), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1)): 1,
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1),
+              ControlledGate(GlobalPhaseGate(1)).on(q0, q1)): -1
+         })],
+    
+        # d[CCRz(rad)] / d[rad] = |1><1| ⊗ |1><1| ⊗ d[Rz(rad)]/d[rad]
+        #                       = -i/4 { CC[Z Rz(rad)] - CC[-Z Rz(rad)] }
+        [ControlledGate(
+            ControlledGate(
+                cirq.rz(rad)
+            )
+        ).on(q0, q1, q2), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2)): 1,
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2),
+              ControlledGate(ControlledGate(GlobalPhaseGate(1))).on(q0, q1, q2)): -1
+         })],
+    
+        # d[U(rad)] = -i/2 U(rad) X.on(q0) - i/4 { U+(rad) - U-(rad) }
+        [u.on(q0, q1, q2, q3, q4), rad,
+         LCO({
+             (X(q0), u.on(q0, q1, q2, q3, q4),): -0.5j,  # order matters!
+             (u_positive.on(q0, q1, q2, q3, q4),): -0.25j,
+             (u_negative.on(q0, q1, q2, q3, q4),): +0.25j
+         })]
+    
+    )
+    def test_grad(self, op, param, grad_lco):
+        print("[Grad of {}]".format(op))
+        grad = op_grad(op, param)
+        if isinstance(grad, GradNotImplemented):
+            print("The grad of {} is not implemented.".format(grad.operation))
+            return
+    
+        for _op_series, coeff in grad.items():
+            _circuit = cirq.Circuit()
+            _circuit.append(_op_series)
+            print("Coefficient: {}".format(coeff))
+            print(_circuit, "\n")
+    
+        random_rad = typing.cast(float, np.random.rand())
+        param_resolver = {"rad": random_rad}
+        # param_resolver = {"rad": 0}
+    
+        test_lco_identical_with_simulator(
+>           cirq.resolve_parameters(grad, param_resolver),
+            cirq.resolve_parameters(grad_lco, param_resolver),
+            self
+        )
+
+tests/grad_test.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(cirq.X(cirq.LineQubit(0)), cirq.Rx(rads=sympy.Symbol('rad')).on(cirq.LineQubit(0))): -0.5*I})
+param_resolver = cirq.ParamResolver({'rad': 0.13319354379179904})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+----------------------------- Captured stdout call -----------------------------
+[Grad of Rx(rad/piπ)(0)]
+Coefficient: -0.5*I
+0: ───X───Rx(rad)─── 
+
+________________________ OperationGradTest.test_grad_2 _________________________
+
+self = <grad_test.OperationGradTest testMethod=test_grad_2>
+op = cirq.XPowGate(exponent=sympy.Symbol('rad'), global_shift=0.3).on(cirq.LineQubit(0))
+param = rad
+grad_lco = cirq.LinearCombinationOfOperations({(cirq.XPowGate(exponent=sympy.Symbol('rad'), global_shift=0.3).on(cirq.LineQubit(0...Qubit(0)), cirq.XPowGate(exponent=sympy.Symbol('rad'), global_shift=0.3).on(cirq.LineQubit(0))): -1.5707963267948966j})
+
+    @ddt.unpack
+    @ddt.data(
+    
+        # d[rx(rad)] / d[rad] = d[e^{-i X rad / 2}] / d[rad]
+        #                     = -i/2 X e^{-i X rads / 2}
+        #                     = -i/2 X rx(rad)
+        [rx(rad).on(q0), rad,
+         LCO({
+             (rx(rad).on(q0), X(q0)): -0.5j
+         })],
+    
+        # d[XPow(e, s)] / d[e] = i pi {s + 1/2 (I - X)} XPow(e, s)
+        [XPowGate(exponent=rad, global_shift=0.3).on(q0), rad,
+         LCO({
+             (XPowGate(exponent=rad, global_shift=0.3).on(q0),):
+                 1.0j * np.pi * (0.3 + 0.5),
+             (X(q0), XPowGate(exponent=rad, global_shift=0.3).on(q0)):
+                 -0.5j * np.pi
+         })],
+    
+        # d[e^{-i A0 A1 rad}] / d[rad] = -i A0 A1 e^{-i A0 A1 rad}
+        [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+         LCO({
+             (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+         })],
+    
+        # d[exp(i pi rad)] / d[rad] = i pi exp(i pi rad)
+        [GlobalPhaseGate(rad ** 2).on(q0), rad,
+         LCO({
+             (GlobalPhaseGate(rad ** 2).on(q0),): 2.0j * sympy.pi * rad
+         })],
+    
+        # d[e^{−i t P}] / d[t] = -i P e^{−i t P}
+        [PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2), rad,
+         LCO({
+             (PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2),
+              Z(q0), Y(q1), X(q2)): -2.0j * rad
+         })],
+    
+        # d[rx(rad) ⊗ rz(rad)] / d[rad] = -i/2 { X rx(rad) ⊗ rz(rad)
+        #                                      + rx(rad) ⊗ Z rz(rad) }
+        [GateBlock(
+            TwoRotsGenerator()
+        ).on(q0, q1), rad,
+         -0.5j * LCO({
+             (rz(rad).on(q1), rx(rad).on(q0), X(q0)): 1,
+             (rz(rad).on(q1), rx(rad).on(q0), Z(q1)): 1
+         })],
+    
+        # d[CRx(rad)] / d[rad] = |1><1| ⊗ d[Rx(rad)]/d[rad]
+        #                      = -i/2 |1><1| ⊗ X Rx(rad)
+        #                      = -i/4 { C[X Rx(rad)] - C[-X Rx(rad)] }
+        [cirq.ControlledGate(rx(rad), num_controls=1).on(q0, q1), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1)): 1,
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1),
+              ControlledGate(GlobalPhaseGate(1)).on(q0, q1)): -1
+         })],
+    
+        # d[CCRz(rad)] / d[rad] = |1><1| ⊗ |1><1| ⊗ d[Rz(rad)]/d[rad]
+        #                       = -i/4 { CC[Z Rz(rad)] - CC[-Z Rz(rad)] }
+        [ControlledGate(
+            ControlledGate(
+                cirq.rz(rad)
+            )
+        ).on(q0, q1, q2), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2)): 1,
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2),
+              ControlledGate(ControlledGate(GlobalPhaseGate(1))).on(q0, q1, q2)): -1
+         })],
+    
+        # d[U(rad)] = -i/2 U(rad) X.on(q0) - i/4 { U+(rad) - U-(rad) }
+        [u.on(q0, q1, q2, q3, q4), rad,
+         LCO({
+             (X(q0), u.on(q0, q1, q2, q3, q4),): -0.5j,  # order matters!
+             (u_positive.on(q0, q1, q2, q3, q4),): -0.25j,
+             (u_negative.on(q0, q1, q2, q3, q4),): +0.25j
+         })]
+    
+    )
+    def test_grad(self, op, param, grad_lco):
+        print("[Grad of {}]".format(op))
+        grad = op_grad(op, param)
+        if isinstance(grad, GradNotImplemented):
+            print("The grad of {} is not implemented.".format(grad.operation))
+            return
+    
+        for _op_series, coeff in grad.items():
+            _circuit = cirq.Circuit()
+            _circuit.append(_op_series)
+            print("Coefficient: {}".format(coeff))
+            print(_circuit, "\n")
+    
+        random_rad = typing.cast(float, np.random.rand())
+        param_resolver = {"rad": random_rad}
+        # param_resolver = {"rad": 0}
+    
+        test_lco_identical_with_simulator(
+>           cirq.resolve_parameters(grad, param_resolver),
+            cirq.resolve_parameters(grad_lco, param_resolver),
+            self
+        )
+
+tests/grad_test.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(cirq.X(cirq.LineQubit(0)), cirq.XPowGate(exponent=sympy.Symbol('rad'), global_shi....I(cirq.LineQubit(0)), cirq.XPowGate(exponent=sympy.Symbol('rad'), global_shift=0.3).on(cirq.LineQubit(0))): 0.8*I*pi})
+param_resolver = cirq.ParamResolver({'rad': 0.352913418868935})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+----------------------------- Captured stdout call -----------------------------
+[Grad of XPowGate(exponent=rad, global_shift=0.3)(0)]
+Coefficient: -0.5*I*pi
+0: ───X───X^rad─── 
+
+Coefficient: 0.8*I*pi
+0: ───I───X^rad─── 
+
+________________________ OperationGradTest.test_grad_4 _________________________
+
+self = <grad_test.OperationGradTest testMethod=test_grad_4>
+op = <paulicirq.gates.pauli_exp_gates.GlobalPhaseGate object at 0x7596e4f99650>.on(cirq.LineQubit(0))
+param = rad
+grad_lco = cirq.LinearCombinationOfOperations({(<paulicirq.gates.pauli_exp_gates.GlobalPhaseGate object at 0x7596e4f99710>.on(cirq.LineQubit(0)),): 2.0*I*pi*rad})
+
+    @ddt.unpack
+    @ddt.data(
+    
+        # d[rx(rad)] / d[rad] = d[e^{-i X rad / 2}] / d[rad]
+        #                     = -i/2 X e^{-i X rads / 2}
+        #                     = -i/2 X rx(rad)
+        [rx(rad).on(q0), rad,
+         LCO({
+             (rx(rad).on(q0), X(q0)): -0.5j
+         })],
+    
+        # d[XPow(e, s)] / d[e] = i pi {s + 1/2 (I - X)} XPow(e, s)
+        [XPowGate(exponent=rad, global_shift=0.3).on(q0), rad,
+         LCO({
+             (XPowGate(exponent=rad, global_shift=0.3).on(q0),):
+                 1.0j * np.pi * (0.3 + 0.5),
+             (X(q0), XPowGate(exponent=rad, global_shift=0.3).on(q0)):
+                 -0.5j * np.pi
+         })],
+    
+        # d[e^{-i A0 A1 rad}] / d[rad] = -i A0 A1 e^{-i A0 A1 rad}
+        [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+         LCO({
+             (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+         })],
+    
+        # d[exp(i pi rad)] / d[rad] = i pi exp(i pi rad)
+        [GlobalPhaseGate(rad ** 2).on(q0), rad,
+         LCO({
+             (GlobalPhaseGate(rad ** 2).on(q0),): 2.0j * sympy.pi * rad
+         })],
+    
+        # d[e^{−i t P}] / d[t] = -i P e^{−i t P}
+        [PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2), rad,
+         LCO({
+             (PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2),
+              Z(q0), Y(q1), X(q2)): -2.0j * rad
+         })],
+    
+        # d[rx(rad) ⊗ rz(rad)] / d[rad] = -i/2 { X rx(rad) ⊗ rz(rad)
+        #                                      + rx(rad) ⊗ Z rz(rad) }
+        [GateBlock(
+            TwoRotsGenerator()
+        ).on(q0, q1), rad,
+         -0.5j * LCO({
+             (rz(rad).on(q1), rx(rad).on(q0), X(q0)): 1,
+             (rz(rad).on(q1), rx(rad).on(q0), Z(q1)): 1
+         })],
+    
+        # d[CRx(rad)] / d[rad] = |1><1| ⊗ d[Rx(rad)]/d[rad]
+        #                      = -i/2 |1><1| ⊗ X Rx(rad)
+        #                      = -i/4 { C[X Rx(rad)] - C[-X Rx(rad)] }
+        [cirq.ControlledGate(rx(rad), num_controls=1).on(q0, q1), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1)): 1,
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1),
+              ControlledGate(GlobalPhaseGate(1)).on(q0, q1)): -1
+         })],
+    
+        # d[CCRz(rad)] / d[rad] = |1><1| ⊗ |1><1| ⊗ d[Rz(rad)]/d[rad]
+        #                       = -i/4 { CC[Z Rz(rad)] - CC[-Z Rz(rad)] }
+        [ControlledGate(
+            ControlledGate(
+                cirq.rz(rad)
+            )
+        ).on(q0, q1, q2), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2)): 1,
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2),
+              ControlledGate(ControlledGate(GlobalPhaseGate(1))).on(q0, q1, q2)): -1
+         })],
+    
+        # d[U(rad)] = -i/2 U(rad) X.on(q0) - i/4 { U+(rad) - U-(rad) }
+        [u.on(q0, q1, q2, q3, q4), rad,
+         LCO({
+             (X(q0), u.on(q0, q1, q2, q3, q4),): -0.5j,  # order matters!
+             (u_positive.on(q0, q1, q2, q3, q4),): -0.25j,
+             (u_negative.on(q0, q1, q2, q3, q4),): +0.25j
+         })]
+    
+    )
+    def test_grad(self, op, param, grad_lco):
+        print("[Grad of {}]".format(op))
+        grad = op_grad(op, param)
+        if isinstance(grad, GradNotImplemented):
+            print("The grad of {} is not implemented.".format(grad.operation))
+            return
+    
+        for _op_series, coeff in grad.items():
+            _circuit = cirq.Circuit()
+            _circuit.append(_op_series)
+            print("Coefficient: {}".format(coeff))
+            print(_circuit, "\n")
+    
+        random_rad = typing.cast(float, np.random.rand())
+        param_resolver = {"rad": random_rad}
+        # param_resolver = {"rad": 0}
+    
+        test_lco_identical_with_simulator(
+>           cirq.resolve_parameters(grad, param_resolver),
+            cirq.resolve_parameters(grad_lco, param_resolver),
+            self
+        )
+
+tests/grad_test.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(<paulicirq.gates.pauli_exp_gates.GlobalPhaseGate object at 0x7596e4f99650>.on(cirq.LineQubit(0)),): 2.0*I*pi*rad})
+param_resolver = cirq.ParamResolver({'rad': 0.41171804367497866})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+----------------------------- Captured stdout call -----------------------------
+[Grad of <paulicirq.gates.pauli_exp_gates.GlobalPhaseGate object at 0x7596e4f99650>(0)]
+Coefficient: 2.0*I*pi*rad
+0: ───e^{(rad**2)πi}─── 
+
+________________________ OperationGradTest.test_grad_5 _________________________
+
+self = <grad_test.OperationGradTest testMethod=test_grad_5>
+op = <paulicirq.gates.pauli_exp_gates.PauliWordExpGate object at 0x7596a599e790>.on(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2))
+param = rad
+grad_lco = cirq.LinearCombinationOfOperations({(<paulicirq.gates.pauli_exp_gates.PauliWordExpGate object at 0x7596a599e4d0>.on(ci...(1), cirq.LineQubit(2)), cirq.Z(cirq.LineQubit(0)), cirq.Y(cirq.LineQubit(1)), cirq.X(cirq.LineQubit(2))): -2.0*I*rad})
+
+    @ddt.unpack
+    @ddt.data(
+    
+        # d[rx(rad)] / d[rad] = d[e^{-i X rad / 2}] / d[rad]
+        #                     = -i/2 X e^{-i X rads / 2}
+        #                     = -i/2 X rx(rad)
+        [rx(rad).on(q0), rad,
+         LCO({
+             (rx(rad).on(q0), X(q0)): -0.5j
+         })],
+    
+        # d[XPow(e, s)] / d[e] = i pi {s + 1/2 (I - X)} XPow(e, s)
+        [XPowGate(exponent=rad, global_shift=0.3).on(q0), rad,
+         LCO({
+             (XPowGate(exponent=rad, global_shift=0.3).on(q0),):
+                 1.0j * np.pi * (0.3 + 0.5),
+             (X(q0), XPowGate(exponent=rad, global_shift=0.3).on(q0)):
+                 -0.5j * np.pi
+         })],
+    
+        # d[e^{-i A0 A1 rad}] / d[rad] = -i A0 A1 e^{-i A0 A1 rad}
+        [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+         LCO({
+             (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+         })],
+    
+        # d[exp(i pi rad)] / d[rad] = i pi exp(i pi rad)
+        [GlobalPhaseGate(rad ** 2).on(q0), rad,
+         LCO({
+             (GlobalPhaseGate(rad ** 2).on(q0),): 2.0j * sympy.pi * rad
+         })],
+    
+        # d[e^{−i t P}] / d[t] = -i P e^{−i t P}
+        [PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2), rad,
+         LCO({
+             (PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2),
+              Z(q0), Y(q1), X(q2)): -2.0j * rad
+         })],
+    
+        # d[rx(rad) ⊗ rz(rad)] / d[rad] = -i/2 { X rx(rad) ⊗ rz(rad)
+        #                                      + rx(rad) ⊗ Z rz(rad) }
+        [GateBlock(
+            TwoRotsGenerator()
+        ).on(q0, q1), rad,
+         -0.5j * LCO({
+             (rz(rad).on(q1), rx(rad).on(q0), X(q0)): 1,
+             (rz(rad).on(q1), rx(rad).on(q0), Z(q1)): 1
+         })],
+    
+        # d[CRx(rad)] / d[rad] = |1><1| ⊗ d[Rx(rad)]/d[rad]
+        #                      = -i/2 |1><1| ⊗ X Rx(rad)
+        #                      = -i/4 { C[X Rx(rad)] - C[-X Rx(rad)] }
+        [cirq.ControlledGate(rx(rad), num_controls=1).on(q0, q1), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1)): 1,
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1),
+              ControlledGate(GlobalPhaseGate(1)).on(q0, q1)): -1
+         })],
+    
+        # d[CCRz(rad)] / d[rad] = |1><1| ⊗ |1><1| ⊗ d[Rz(rad)]/d[rad]
+        #                       = -i/4 { CC[Z Rz(rad)] - CC[-Z Rz(rad)] }
+        [ControlledGate(
+            ControlledGate(
+                cirq.rz(rad)
+            )
+        ).on(q0, q1, q2), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2)): 1,
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2),
+              ControlledGate(ControlledGate(GlobalPhaseGate(1))).on(q0, q1, q2)): -1
+         })],
+    
+        # d[U(rad)] = -i/2 U(rad) X.on(q0) - i/4 { U+(rad) - U-(rad) }
+        [u.on(q0, q1, q2, q3, q4), rad,
+         LCO({
+             (X(q0), u.on(q0, q1, q2, q3, q4),): -0.5j,  # order matters!
+             (u_positive.on(q0, q1, q2, q3, q4),): -0.25j,
+             (u_negative.on(q0, q1, q2, q3, q4),): +0.25j
+         })]
+    
+    )
+    def test_grad(self, op, param, grad_lco):
+        print("[Grad of {}]".format(op))
+        grad = op_grad(op, param)
+        if isinstance(grad, GradNotImplemented):
+            print("The grad of {} is not implemented.".format(grad.operation))
+            return
+    
+        for _op_series, coeff in grad.items():
+            _circuit = cirq.Circuit()
+            _circuit.append(_op_series)
+            print("Coefficient: {}".format(coeff))
+            print(_circuit, "\n")
+    
+        random_rad = typing.cast(float, np.random.rand())
+        param_resolver = {"rad": random_rad}
+        # param_resolver = {"rad": 0}
+    
+        test_lco_identical_with_simulator(
+>           cirq.resolve_parameters(grad, param_resolver),
+            cirq.resolve_parameters(grad_lco, param_resolver),
+            self
+        )
+
+tests/grad_test.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({((cirq.Y**0.5).on(cirq.LineQubit(1)), cirq.XPowGate(exponent=1.0, global_shift=-0.....LineQubit(2)), cirq.XPowGate(exponent=1.0, global_shift=-0.25).on(cirq.LineQubit(2))): -4.0*I*rad*exp(-5.0*I*rad**2)})
+param_resolver = cirq.ParamResolver({'rad': 0.8858361223568018})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+----------------------------- Captured stdout call -----------------------------
+[Grad of <paulicirq.gates.pauli_exp_gates.PauliWordExpGate object at 0x7596a599e790>(0, 1, 2)]
+Coefficient: -2.0*I*rad
+0: ───Z───────Z^(2*rad**2/pi)─────────────────────────────────────────@─────────────────────────────────────────────────────
+                                                                      │
+1: ───Y^0.5───X─────────────────S───@───Y^0.5───X───Z^(2*rad**2/pi)───@^(-4*rad**2/pi)───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                    │                                                                       │
+2: ───Y^0.5───X─────────────────S───@───Y^0.5───X───Y^0.5─────────────X──────────────────S^-1───────────────@───Y^0.5───X─── 
+
+Coefficient: 2.0*I*rad
+0: ───I───────Z^(2*rad**2/pi)─────────────────────────────────────────@─────────────────────────────────────────────────────
+                                                                      │
+1: ───Y^0.5───X─────────────────S───@───Y^0.5───X───Z^(2*rad**2/pi)───@^(-4*rad**2/pi)───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                    │                                                                       │
+2: ───Y^0.5───X─────────────────S───@───Y^0.5───X───Y^0.5─────────────X──────────────────S^-1───────────────@───Y^0.5───X─── 
+
+Coefficient: -2.0*I*rad
+0: ───Z^(2*rad**2/pi)─────────────────────────────────────────────────────@─────────────────────────────────────────────────────
+                                                                          │
+1: ───Y^0.5─────────────X───S───@───Y^0.5───X───Z───────Z^(2*rad**2/pi)───@^(-4*rad**2/pi)───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                │                                                                               │
+2: ───Y^0.5─────────────X───S───@───Y^0.5───X───Y^0.5───X─────────────────S^-1──────────────────────────────────@───Y^0.5───X─── 
+
+Coefficient: 2.0*I*rad
+0: ───Z^(2*rad**2/pi)─────────────────────────────────────────────────────@─────────────────────────────────────────────────────
+                                                                          │
+1: ───Y^0.5─────────────X───S───@───Y^0.5───X───I───────Z^(2*rad**2/pi)───@^(-4*rad**2/pi)───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                │                                                                               │
+2: ───Y^0.5─────────────X───S───@───Y^0.5───X───Y^0.5───X─────────────────S^-1──────────────────────────────────@───Y^0.5───X─── 
+
+Coefficient: -2.0*I*rad
+0: ───Z^(2*rad**2/pi)─────────────────────────────────────────────@─────────────────────────────────────────────────────
+                                                                  │
+1: ───Y^0.5─────────────X───S───@───Y^0.5───X───Z^(2*rad**2/pi)───@^(-4*rad**2/pi)───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                │                                                                       │
+2: ───Y^0.5─────────────X───S───@───Y^0.5───X───Y^0.5─────────────X──────────────────S^-1───────────────@───Y^0.5───X─── 
+
+Coefficient: 4.0*I*rad*exp(-5.0*I*rad**2)
+0: ───Z^(2*rad**2/pi)─────────────────────────────────────────────@──────────────────────────────────────
+                                                                  │
+1: ───Y^0.5─────────────X───S───@───Y^0.5───X───Z^(2*rad**2/pi)───@───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                │                                                        │
+2: ───Y^0.5─────────────X───S───@───Y^0.5───X───Y^0.5─────────────X───S^-1───────────────@───Y^0.5───X─── 
+
+Coefficient: -4.0*I*rad*exp(-5.0*I*rad**2)
+0: ───Z^(2*rad**2/pi)─────────────────────────────────────────────I──────────────────────────────────────
+                                                                  │
+1: ───Y^0.5─────────────X───S───@───Y^0.5───X───Z^(2*rad**2/pi)───I───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                │                                                        │
+2: ───Y^0.5─────────────X───S───@───Y^0.5───X───Y^0.5─────────────X───S^-1───────────────@───Y^0.5───X─── 
+
+________________________ OperationGradTest.test_grad_6 _________________________
+
+self = <grad_test.OperationGradTest testMethod=test_grad_6>
+op = <paulicirq.gates.gate_block.GateBlock object at 0x7596a599eb10>.on(cirq.LineQubit(0), cirq.LineQubit(1))
+param = rad
+grad_lco = cirq.LinearCombinationOfOperations({(cirq.Rz(rads=sympy.Symbol('rad')).on(cirq.LineQubit(1)), cirq.Rx(rads=sympy.Symbo...')).on(cirq.LineQubit(1)), cirq.Rx(rads=sympy.Symbol('rad')).on(cirq.LineQubit(0)), cirq.Z(cirq.LineQubit(1))): -0.5j})
+
+    @ddt.unpack
+    @ddt.data(
+    
+        # d[rx(rad)] / d[rad] = d[e^{-i X rad / 2}] / d[rad]
+        #                     = -i/2 X e^{-i X rads / 2}
+        #                     = -i/2 X rx(rad)
+        [rx(rad).on(q0), rad,
+         LCO({
+             (rx(rad).on(q0), X(q0)): -0.5j
+         })],
+    
+        # d[XPow(e, s)] / d[e] = i pi {s + 1/2 (I - X)} XPow(e, s)
+        [XPowGate(exponent=rad, global_shift=0.3).on(q0), rad,
+         LCO({
+             (XPowGate(exponent=rad, global_shift=0.3).on(q0),):
+                 1.0j * np.pi * (0.3 + 0.5),
+             (X(q0), XPowGate(exponent=rad, global_shift=0.3).on(q0)):
+                 -0.5j * np.pi
+         })],
+    
+        # d[e^{-i A0 A1 rad}] / d[rad] = -i A0 A1 e^{-i A0 A1 rad}
+        [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+         LCO({
+             (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+         })],
+    
+        # d[exp(i pi rad)] / d[rad] = i pi exp(i pi rad)
+        [GlobalPhaseGate(rad ** 2).on(q0), rad,
+         LCO({
+             (GlobalPhaseGate(rad ** 2).on(q0),): 2.0j * sympy.pi * rad
+         })],
+    
+        # d[e^{−i t P}] / d[t] = -i P e^{−i t P}
+        [PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2), rad,
+         LCO({
+             (PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2),
+              Z(q0), Y(q1), X(q2)): -2.0j * rad
+         })],
+    
+        # d[rx(rad) ⊗ rz(rad)] / d[rad] = -i/2 { X rx(rad) ⊗ rz(rad)
+        #                                      + rx(rad) ⊗ Z rz(rad) }
+        [GateBlock(
+            TwoRotsGenerator()
+        ).on(q0, q1), rad,
+         -0.5j * LCO({
+             (rz(rad).on(q1), rx(rad).on(q0), X(q0)): 1,
+             (rz(rad).on(q1), rx(rad).on(q0), Z(q1)): 1
+         })],
+    
+        # d[CRx(rad)] / d[rad] = |1><1| ⊗ d[Rx(rad)]/d[rad]
+        #                      = -i/2 |1><1| ⊗ X Rx(rad)
+        #                      = -i/4 { C[X Rx(rad)] - C[-X Rx(rad)] }
+        [cirq.ControlledGate(rx(rad), num_controls=1).on(q0, q1), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1)): 1,
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1),
+              ControlledGate(GlobalPhaseGate(1)).on(q0, q1)): -1
+         })],
+    
+        # d[CCRz(rad)] / d[rad] = |1><1| ⊗ |1><1| ⊗ d[Rz(rad)]/d[rad]
+        #                       = -i/4 { CC[Z Rz(rad)] - CC[-Z Rz(rad)] }
+        [ControlledGate(
+            ControlledGate(
+                cirq.rz(rad)
+            )
+        ).on(q0, q1, q2), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2)): 1,
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2),
+              ControlledGate(ControlledGate(GlobalPhaseGate(1))).on(q0, q1, q2)): -1
+         })],
+    
+        # d[U(rad)] = -i/2 U(rad) X.on(q0) - i/4 { U+(rad) - U-(rad) }
+        [u.on(q0, q1, q2, q3, q4), rad,
+         LCO({
+             (X(q0), u.on(q0, q1, q2, q3, q4),): -0.5j,  # order matters!
+             (u_positive.on(q0, q1, q2, q3, q4),): -0.25j,
+             (u_negative.on(q0, q1, q2, q3, q4),): +0.25j
+         })]
+    
+    )
+    def test_grad(self, op, param, grad_lco):
+        print("[Grad of {}]".format(op))
+        grad = op_grad(op, param)
+        if isinstance(grad, GradNotImplemented):
+            print("The grad of {} is not implemented.".format(grad.operation))
+            return
+    
+        for _op_series, coeff in grad.items():
+            _circuit = cirq.Circuit()
+            _circuit.append(_op_series)
+            print("Coefficient: {}".format(coeff))
+            print(_circuit, "\n")
+    
+        random_rad = typing.cast(float, np.random.rand())
+        param_resolver = {"rad": random_rad}
+        # param_resolver = {"rad": 0}
+    
+        test_lco_identical_with_simulator(
+>           cirq.resolve_parameters(grad, param_resolver),
+            cirq.resolve_parameters(grad_lco, param_resolver),
+            self
+        )
+
+tests/grad_test.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(<paulicirq.gates.gate_block.GateBlock object at 0x7596e45917d0>.on(cirq.LineQubit..., (<paulicirq.gates.gate_block.GateBlock object at 0x7596e4651e90>.on(cirq.LineQubit(0), cirq.LineQubit(1)),): -0.5*I})
+param_resolver = cirq.ParamResolver({'rad': 0.16171586825774298})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+----------------------------- Captured stdout call -----------------------------
+[Grad of <paulicirq.gates.gate_block.GateBlock object at 0x7596a599eb10>(0, 1)]
+Coefficient: -0.5*I
+0: ───<paulicirq.gates.gate_block.GateBlock object at 0x7596e45917d0>───
+      │
+1: ───#2──────────────────────────────────────────────────────────────── 
+
+Coefficient: -0.5*I
+0: ───<paulicirq.gates.gate_block.GateBlock object at 0x7596e4651e90>───
+      │
+1: ───#2──────────────────────────────────────────────────────────────── 
+
+________________________ OperationGradTest.test_grad_7 _________________________
+
+self = <grad_test.OperationGradTest testMethod=test_grad_7>
+op = cirq.Rx(rads=sympy.Symbol('rad')).on(cirq.LineQubit(1)).controlled_by(cirq.LineQubit(0))
+param = rad
+grad_lco = cirq.LinearCombinationOfOperations({(cirq.ControlledOperation(sub_operation=cirq.X(cirq.LineQubit(1)),control_values=(...li_exp_gates.GlobalPhaseGate object at 0x7596a59b1790>.on(cirq.LineQubit(1)).controlled_by(cirq.LineQubit(0))): 0.25j})
+
+    @ddt.unpack
+    @ddt.data(
+    
+        # d[rx(rad)] / d[rad] = d[e^{-i X rad / 2}] / d[rad]
+        #                     = -i/2 X e^{-i X rads / 2}
+        #                     = -i/2 X rx(rad)
+        [rx(rad).on(q0), rad,
+         LCO({
+             (rx(rad).on(q0), X(q0)): -0.5j
+         })],
+    
+        # d[XPow(e, s)] / d[e] = i pi {s + 1/2 (I - X)} XPow(e, s)
+        [XPowGate(exponent=rad, global_shift=0.3).on(q0), rad,
+         LCO({
+             (XPowGate(exponent=rad, global_shift=0.3).on(q0),):
+                 1.0j * np.pi * (0.3 + 0.5),
+             (X(q0), XPowGate(exponent=rad, global_shift=0.3).on(q0)):
+                 -0.5j * np.pi
+         })],
+    
+        # d[e^{-i A0 A1 rad}] / d[rad] = -i A0 A1 e^{-i A0 A1 rad}
+        [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+         LCO({
+             (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+         })],
+    
+        # d[exp(i pi rad)] / d[rad] = i pi exp(i pi rad)
+        [GlobalPhaseGate(rad ** 2).on(q0), rad,
+         LCO({
+             (GlobalPhaseGate(rad ** 2).on(q0),): 2.0j * sympy.pi * rad
+         })],
+    
+        # d[e^{−i t P}] / d[t] = -i P e^{−i t P}
+        [PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2), rad,
+         LCO({
+             (PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2),
+              Z(q0), Y(q1), X(q2)): -2.0j * rad
+         })],
+    
+        # d[rx(rad) ⊗ rz(rad)] / d[rad] = -i/2 { X rx(rad) ⊗ rz(rad)
+        #                                      + rx(rad) ⊗ Z rz(rad) }
+        [GateBlock(
+            TwoRotsGenerator()
+        ).on(q0, q1), rad,
+         -0.5j * LCO({
+             (rz(rad).on(q1), rx(rad).on(q0), X(q0)): 1,
+             (rz(rad).on(q1), rx(rad).on(q0), Z(q1)): 1
+         })],
+    
+        # d[CRx(rad)] / d[rad] = |1><1| ⊗ d[Rx(rad)]/d[rad]
+        #                      = -i/2 |1><1| ⊗ X Rx(rad)
+        #                      = -i/4 { C[X Rx(rad)] - C[-X Rx(rad)] }
+        [cirq.ControlledGate(rx(rad), num_controls=1).on(q0, q1), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1)): 1,
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1),
+              ControlledGate(GlobalPhaseGate(1)).on(q0, q1)): -1
+         })],
+    
+        # d[CCRz(rad)] / d[rad] = |1><1| ⊗ |1><1| ⊗ d[Rz(rad)]/d[rad]
+        #                       = -i/4 { CC[Z Rz(rad)] - CC[-Z Rz(rad)] }
+        [ControlledGate(
+            ControlledGate(
+                cirq.rz(rad)
+            )
+        ).on(q0, q1, q2), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2)): 1,
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2),
+              ControlledGate(ControlledGate(GlobalPhaseGate(1))).on(q0, q1, q2)): -1
+         })],
+    
+        # d[U(rad)] = -i/2 U(rad) X.on(q0) - i/4 { U+(rad) - U-(rad) }
+        [u.on(q0, q1, q2, q3, q4), rad,
+         LCO({
+             (X(q0), u.on(q0, q1, q2, q3, q4),): -0.5j,  # order matters!
+             (u_positive.on(q0, q1, q2, q3, q4),): -0.25j,
+             (u_negative.on(q0, q1, q2, q3, q4),): +0.25j
+         })]
+    
+    )
+    def test_grad(self, op, param, grad_lco):
+        print("[Grad of {}]".format(op))
+        grad = op_grad(op, param)
+        if isinstance(grad, GradNotImplemented):
+            print("The grad of {} is not implemented.".format(grad.operation))
+            return
+    
+        for _op_series, coeff in grad.items():
+            _circuit = cirq.Circuit()
+            _circuit.append(_op_series)
+            print("Coefficient: {}".format(coeff))
+            print(_circuit, "\n")
+    
+        random_rad = typing.cast(float, np.random.rand())
+        param_resolver = {"rad": random_rad}
+        # param_resolver = {"rad": 0}
+    
+        test_lco_identical_with_simulator(
+>           cirq.resolve_parameters(grad, param_resolver),
+            cirq.resolve_parameters(grad_lco, param_resolver),
+            self
+        )
+
+tests/grad_test.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(cirq.ControlledOperation(sub_operation=cirq.X(cirq.LineQubit(1)),control_values=(...rq.LineQubit(0),)), cirq.Rx(rads=sympy.Symbol('rad')).on(cirq.LineQubit(1)).controlled_by(cirq.LineQubit(0))): 0.25*I})
+param_resolver = cirq.ParamResolver({'rad': 0.48829274715653115})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+----------------------------- Captured stdout call -----------------------------
+[Grad of CRx(rad/piπ)(0, 1)]
+Coefficient: -0.25*I
+0: ───@───@─────────
+      │   │
+1: ───X───Rx(rad)─── 
+
+Coefficient: 0.25*I
+0: ───@───────────@───@─────────
+      │           │   │
+1: ───e^{(1)πi}───X───Rx(rad)─── 
+
+________________________ OperationGradTest.test_grad_8 _________________________
+
+self = <grad_test.OperationGradTest testMethod=test_grad_8>
+op = cirq.ControlledOperation(sub_operation=cirq.Rz(rads=sympy.Symbol('rad')).on(cirq.LineQubit(2)),control_values=((1,), (1,)),controls=(cirq.LineQubit(0), cirq.LineQubit(1)))
+param = rad
+grad_lco = cirq.LinearCombinationOfOperations({(cirq.ControlledOperation(sub_operation=cirq.Z(cirq.LineQubit(2)),control_values=(...6a59b8150>.on(cirq.LineQubit(2)),control_values=((1,), (1,)),controls=(cirq.LineQubit(0), cirq.LineQubit(1)))): 0.25j})
+
+    @ddt.unpack
+    @ddt.data(
+    
+        # d[rx(rad)] / d[rad] = d[e^{-i X rad / 2}] / d[rad]
+        #                     = -i/2 X e^{-i X rads / 2}
+        #                     = -i/2 X rx(rad)
+        [rx(rad).on(q0), rad,
+         LCO({
+             (rx(rad).on(q0), X(q0)): -0.5j
+         })],
+    
+        # d[XPow(e, s)] / d[e] = i pi {s + 1/2 (I - X)} XPow(e, s)
+        [XPowGate(exponent=rad, global_shift=0.3).on(q0), rad,
+         LCO({
+             (XPowGate(exponent=rad, global_shift=0.3).on(q0),):
+                 1.0j * np.pi * (0.3 + 0.5),
+             (X(q0), XPowGate(exponent=rad, global_shift=0.3).on(q0)):
+                 -0.5j * np.pi
+         })],
+    
+        # d[e^{-i A0 A1 rad}] / d[rad] = -i A0 A1 e^{-i A0 A1 rad}
+        [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+         LCO({
+             (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+         })],
+    
+        # d[exp(i pi rad)] / d[rad] = i pi exp(i pi rad)
+        [GlobalPhaseGate(rad ** 2).on(q0), rad,
+         LCO({
+             (GlobalPhaseGate(rad ** 2).on(q0),): 2.0j * sympy.pi * rad
+         })],
+    
+        # d[e^{−i t P}] / d[t] = -i P e^{−i t P}
+        [PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2), rad,
+         LCO({
+             (PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2),
+              Z(q0), Y(q1), X(q2)): -2.0j * rad
+         })],
+    
+        # d[rx(rad) ⊗ rz(rad)] / d[rad] = -i/2 { X rx(rad) ⊗ rz(rad)
+        #                                      + rx(rad) ⊗ Z rz(rad) }
+        [GateBlock(
+            TwoRotsGenerator()
+        ).on(q0, q1), rad,
+         -0.5j * LCO({
+             (rz(rad).on(q1), rx(rad).on(q0), X(q0)): 1,
+             (rz(rad).on(q1), rx(rad).on(q0), Z(q1)): 1
+         })],
+    
+        # d[CRx(rad)] / d[rad] = |1><1| ⊗ d[Rx(rad)]/d[rad]
+        #                      = -i/2 |1><1| ⊗ X Rx(rad)
+        #                      = -i/4 { C[X Rx(rad)] - C[-X Rx(rad)] }
+        [cirq.ControlledGate(rx(rad), num_controls=1).on(q0, q1), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1)): 1,
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1),
+              ControlledGate(GlobalPhaseGate(1)).on(q0, q1)): -1
+         })],
+    
+        # d[CCRz(rad)] / d[rad] = |1><1| ⊗ |1><1| ⊗ d[Rz(rad)]/d[rad]
+        #                       = -i/4 { CC[Z Rz(rad)] - CC[-Z Rz(rad)] }
+        [ControlledGate(
+            ControlledGate(
+                cirq.rz(rad)
+            )
+        ).on(q0, q1, q2), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2)): 1,
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2),
+              ControlledGate(ControlledGate(GlobalPhaseGate(1))).on(q0, q1, q2)): -1
+         })],
+    
+        # d[U(rad)] = -i/2 U(rad) X.on(q0) - i/4 { U+(rad) - U-(rad) }
+        [u.on(q0, q1, q2, q3, q4), rad,
+         LCO({
+             (X(q0), u.on(q0, q1, q2, q3, q4),): -0.5j,  # order matters!
+             (u_positive.on(q0, q1, q2, q3, q4),): -0.25j,
+             (u_negative.on(q0, q1, q2, q3, q4),): +0.25j
+         })]
+    
+    )
+    def test_grad(self, op, param, grad_lco):
+        print("[Grad of {}]".format(op))
+        grad = op_grad(op, param)
+        if isinstance(grad, GradNotImplemented):
+            print("The grad of {} is not implemented.".format(grad.operation))
+            return
+    
+        for _op_series, coeff in grad.items():
+            _circuit = cirq.Circuit()
+            _circuit.append(_op_series)
+            print("Coefficient: {}".format(coeff))
+            print(_circuit, "\n")
+    
+        random_rad = typing.cast(float, np.random.rand())
+        param_resolver = {"rad": random_rad}
+        # param_resolver = {"rad": 0}
+    
+        test_lco_identical_with_simulator(
+>           cirq.resolve_parameters(grad, param_resolver),
+            cirq.resolve_parameters(grad_lco, param_resolver),
+            self
+        )
+
+tests/grad_test.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(cirq.ControlledOperation(sub_operation=cirq.Z(cirq.LineQubit(2)),control_values=(...l('rad')).on(cirq.LineQubit(2)),control_values=((1,), (1,)),controls=(cirq.LineQubit(0), cirq.LineQubit(1)))): 0.25*I})
+param_resolver = cirq.ParamResolver({'rad': 0.6024593418656244})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+----------------------------- Captured stdout call -----------------------------
+[Grad of CCRz(rad/piπ)(0, 1, 2)]
+Coefficient: -0.25*I
+0: ───@───@─────────
+      │   │
+1: ───@───@─────────
+      │   │
+2: ───Z───Rz(rad)─── 
+
+Coefficient: 0.25*I
+0: ───@───────────@───@─────────
+      │           │   │
+1: ───@───────────@───@─────────
+      │           │   │
+2: ───e^{(1)πi}───Z───Rz(rad)─── 
+
+________________________ OperationGradTest.test_grad_9 _________________________
+
+self = <grad_test.OperationGradTest testMethod=test_grad_9>
+op = <paulicirq.gates.gate_block.GateBlock object at 0x7596e534ee50>.on(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2), cirq.LineQubit(3), cirq.LineQubit(4))
+param = rad
+grad_lco = cirq.LinearCombinationOfOperations({(cirq.X(cirq.LineQubit(0)), <paulicirq.gates.gate_block.GateBlock object at 0x7596...6f57d94d0>.on(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2), cirq.LineQubit(3), cirq.LineQubit(4)),): 0.25j})
+
+    @ddt.unpack
+    @ddt.data(
+    
+        # d[rx(rad)] / d[rad] = d[e^{-i X rad / 2}] / d[rad]
+        #                     = -i/2 X e^{-i X rads / 2}
+        #                     = -i/2 X rx(rad)
+        [rx(rad).on(q0), rad,
+         LCO({
+             (rx(rad).on(q0), X(q0)): -0.5j
+         })],
+    
+        # d[XPow(e, s)] / d[e] = i pi {s + 1/2 (I - X)} XPow(e, s)
+        [XPowGate(exponent=rad, global_shift=0.3).on(q0), rad,
+         LCO({
+             (XPowGate(exponent=rad, global_shift=0.3).on(q0),):
+                 1.0j * np.pi * (0.3 + 0.5),
+             (X(q0), XPowGate(exponent=rad, global_shift=0.3).on(q0)):
+                 -0.5j * np.pi
+         })],
+    
+        # d[e^{-i A0 A1 rad}] / d[rad] = -i A0 A1 e^{-i A0 A1 rad}
+        [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+         LCO({
+             (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+         })],
+    
+        # d[exp(i pi rad)] / d[rad] = i pi exp(i pi rad)
+        [GlobalPhaseGate(rad ** 2).on(q0), rad,
+         LCO({
+             (GlobalPhaseGate(rad ** 2).on(q0),): 2.0j * sympy.pi * rad
+         })],
+    
+        # d[e^{−i t P}] / d[t] = -i P e^{−i t P}
+        [PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2), rad,
+         LCO({
+             (PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2),
+              Z(q0), Y(q1), X(q2)): -2.0j * rad
+         })],
+    
+        # d[rx(rad) ⊗ rz(rad)] / d[rad] = -i/2 { X rx(rad) ⊗ rz(rad)
+        #                                      + rx(rad) ⊗ Z rz(rad) }
+        [GateBlock(
+            TwoRotsGenerator()
+        ).on(q0, q1), rad,
+         -0.5j * LCO({
+             (rz(rad).on(q1), rx(rad).on(q0), X(q0)): 1,
+             (rz(rad).on(q1), rx(rad).on(q0), Z(q1)): 1
+         })],
+    
+        # d[CRx(rad)] / d[rad] = |1><1| ⊗ d[Rx(rad)]/d[rad]
+        #                      = -i/2 |1><1| ⊗ X Rx(rad)
+        #                      = -i/4 { C[X Rx(rad)] - C[-X Rx(rad)] }
+        [cirq.ControlledGate(rx(rad), num_controls=1).on(q0, q1), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1)): 1,
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1),
+              ControlledGate(GlobalPhaseGate(1)).on(q0, q1)): -1
+         })],
+    
+        # d[CCRz(rad)] / d[rad] = |1><1| ⊗ |1><1| ⊗ d[Rz(rad)]/d[rad]
+        #                       = -i/4 { CC[Z Rz(rad)] - CC[-Z Rz(rad)] }
+        [ControlledGate(
+            ControlledGate(
+                cirq.rz(rad)
+            )
+        ).on(q0, q1, q2), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2)): 1,
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2),
+              ControlledGate(ControlledGate(GlobalPhaseGate(1))).on(q0, q1, q2)): -1
+         })],
+    
+        # d[U(rad)] = -i/2 U(rad) X.on(q0) - i/4 { U+(rad) - U-(rad) }
+        [u.on(q0, q1, q2, q3, q4), rad,
+         LCO({
+             (X(q0), u.on(q0, q1, q2, q3, q4),): -0.5j,  # order matters!
+             (u_positive.on(q0, q1, q2, q3, q4),): -0.25j,
+             (u_negative.on(q0, q1, q2, q3, q4),): +0.25j
+         })]
+    
+    )
+    def test_grad(self, op, param, grad_lco):
+        print("[Grad of {}]".format(op))
+        grad = op_grad(op, param)
+        if isinstance(grad, GradNotImplemented):
+            print("The grad of {} is not implemented.".format(grad.operation))
+            return
+    
+        for _op_series, coeff in grad.items():
+            _circuit = cirq.Circuit()
+            _circuit.append(_op_series)
+            print("Coefficient: {}".format(coeff))
+            print(_circuit, "\n")
+    
+        random_rad = typing.cast(float, np.random.rand())
+        param_resolver = {"rad": random_rad}
+        # param_resolver = {"rad": 0}
+    
+        test_lco_identical_with_simulator(
+>           cirq.resolve_parameters(grad, param_resolver),
+            cirq.resolve_parameters(grad_lco, param_resolver),
+            self
+        )
+
+tests/grad_test.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(<paulicirq.gates.gate_block.GateBlock object at 0x7596e4766810>.on(cirq.LineQubit...e4eeaf90>.on(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2), cirq.LineQubit(3), cirq.LineQubit(4)),): 0.25*I})
+param_resolver = cirq.ParamResolver({'rad': 0.5181435759108475})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+----------------------------- Captured stdout call -----------------------------
+[Grad of <paulicirq.gates.gate_block.GateBlock object at 0x7596e534ee50>(0, 1, 2, 3, 4)]
+Coefficient: -0.5*I
+0: ───<paulicirq.gates.gate_block.GateBlock object at 0x7596e4766810>───
+      │
+1: ───#2────────────────────────────────────────────────────────────────
+      │
+2: ───#3────────────────────────────────────────────────────────────────
+      │
+3: ───#4────────────────────────────────────────────────────────────────
+      │
+4: ───#5──────────────────────────────────────────────────────────────── 
+
+Coefficient: -0.25*I
+0: ───<paulicirq.gates.gate_block.GateBlock object at 0x7596f57c5610>───
+      │
+1: ───#2────────────────────────────────────────────────────────────────
+      │
+2: ───#3────────────────────────────────────────────────────────────────
+      │
+3: ───#4────────────────────────────────────────────────────────────────
+      │
+4: ───#5──────────────────────────────────────────────────────────────── 
+
+Coefficient: 0.25*I
+0: ───<paulicirq.gates.gate_block.GateBlock object at 0x7596e4eeaf90>───
+      │
+1: ───#2────────────────────────────────────────────────────────────────
+      │
+2: ───#3────────────────────────────────────────────────────────────────
+      │
+3: ───#4────────────────────────────────────────────────────────────────
+      │
+4: ───#5──────────────────────────────────────────────────────────────── 
+
+________________ OpTreeGeneratorGradTest.test_joined_generator _________________
+
+self = <grad_test.OpTreeGeneratorGradTest testMethod=test_joined_generator>
+
+    def test_joined_generator(self):
+        generator1 = TwoRotsGenerator()
+    
+        generator2 = OneRotGenerator()
+        grad = op_tree_generator_grad(
+            OpTreeGenerator.join(generator1, generator2),
+            rad
+        )
+        grad_lco = LinearCombinationOfOperations({
+            _generator((q0, q1)): _coeff for _generator, _coeff in grad.items()
+        })
+    
+        for _generator, _coeff in grad.items():
+            print(_generator.diagram(), _coeff)
+    
+        exact_grad_lco = LinearCombinationOfOperations({
+            (X(q0), rx(rad).on(q0), rz(rad).on(q1), ry(c * rad).on(q0)): -0.5j,
+            (rx(rad).on(q0), Z(q1), rz(rad).on(q1), ry(c * rad).on(q0)): -0.5j,
+            (rx(rad).on(q0), rz(rad).on(q1), Y(q0), ry(c * rad).on(q0)): -0.5j * c,
+        })
+    
+        param_resolver = {
+            rad: np.random.rand() * 4 * np.pi,
+            c: np.random.rand()
+        }
+    
+>       grad_lco = cirq.resolve_parameters(grad_lco, param_resolver)
+
+tests/grad_test.py:282: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(cirq.X(cirq.LineQubit(0)), cirq.Rx(rads=sympy.Symbol('rad')).on(cirq.LineQubit(0)...y(rads=sympy.Mul(sympy.Symbol('c'), sympy.Symbol('rad'))).on(cirq.LineQubit(0)), cirq.I(cirq.LineQubit(1))): -0.5*I*c})
+param_resolver = cirq.ParamResolver({sympy.Symbol('rad'): 9.631345052412273, sympy.Symbol('c'): 0.2635138931864226})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+----------------------------- Captured stdout call -----------------------------
+1: ─────────I───────────────────────────────
+
+qubit 0: ───X─────────Rx(rad)───Ry(c*rad)───
+
+qubit 1: ───Rz(rad)───────────────────────── -0.5*I
+1: ─────────I─────────────────────
+
+qubit 0: ───Rx(rad)───Ry(c*rad)───
+
+qubit 1: ───Z─────────Rz(rad)───── -0.5*I
+1: ─────────I─────────────────────────
+
+qubit 0: ───Rx(rad)───Y───Ry(c*rad)───
+
+qubit 1: ───Rz(rad)─────────────────── -0.5*I*c
+________________ OpTreeGeneratorGradTest.test_simple_generator _________________
+
+self = <grad_test.OpTreeGeneratorGradTest testMethod=test_simple_generator>
+
+    def test_simple_generator(self):
+        generator = TwoRotsGenerator()
+        grad_lcg = op_tree_generator_grad(generator, rad)
+        grad_lco = LinearCombinationOfOperations({
+            _generator((q0, q1)): _coeff for _generator, _coeff in grad_lcg.items()
+        })
+    
+        exact_grad_lco = LinearCombinationOfOperations({
+            (X(q0), rx(rad).on(q0), rz(rad).on(q1)): -0.5j,
+            (rx(rad).on(q0), Z(q1), rz(rad).on(q1)): -0.5j
+        })
+    
+        param_resolver = {rad: np.random.rand() * 4 * np.pi}
+    
+>       grad_lco = cirq.resolve_parameters(grad_lco, param_resolver)
+
+tests/grad_test.py:247: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(cirq.X(cirq.LineQubit(0)), cirq.Rx(rads=sympy.Symbol('rad')).on(cirq.LineQubit(0)...)).on(cirq.LineQubit(0)), cirq.Z(cirq.LineQubit(1)), cirq.Rz(rads=sympy.Symbol('rad')).on(cirq.LineQubit(1))): -0.5*I})
+param_resolver = cirq.ParamResolver({sympy.Symbol('rad'): 0.6255026924337193})
+recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+______________________ SubstatesTest.test_entangled_state ______________________
+
+self = <utils_test.SubstatesTest testMethod=test_entangled_state>
+
+    def test_entangled_state(self):
+        entangled_state = cirq.kron(z[0], z[1]) + cirq.kron(z[1], z[0])
+        entangled_state /= np.sqrt(np.conj(entangled_state) @ entangled_state.T)
+        entangled_state_tensor = tf.convert_to_tensor(entangled_state)
+        with self.assertRaisesRegex(
+            ValueError,
+            re.compile(
+                "Input wavefunction could not be factored into pure state over "
+                "indices \[1\]"
+            )
+        ):
+>           substates(entangled_state_tensor, keep_indices=[1])
+
+tests/utils_test.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+paulicirq/utils/_tf.py:78: in substates
+    _substate, elems=states
+/venv/lib/python3.7/site-packages/tensorflow/python/util/deprecation.py:620: in new_func
+    return func(*args, **kwargs)
+/venv/lib/python3.7/site-packages/tensorflow/python/util/deprecation.py:552: in new_func
+    return func(*args, **kwargs)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/map_fn.py:649: in map_fn_v2
+    name=name)
+/venv/lib/python3.7/site-packages/tensorflow/python/util/deprecation.py:552: in new_func
+    return func(*args, **kwargs)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/map_fn.py:505: in map_fn
+    maximum_iterations=n)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/control_flow_ops.py:2795: in while_loop
+    loop_vars = body(*loop_vars)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/control_flow_ops.py:2786: in <lambda>
+    body = lambda i, lv: (i + 1, orig_body(*lv))
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/map_fn.py:489: in compute
+    result_value = autographed_fn(elems_value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def wrapper(*args, **kwargs):
+      """Wrapper that calls the converted version of f."""
+      options = converter.ConversionOptions(
+          recursive=recursive,
+          user_requested=user_requested,
+          optional_features=optional_features)
+      try:
+        with conversion_ctx:
+          return converted_call(f, args, kwargs, options=options)
+      except Exception as e:  # pylint:disable=broad-except
+        if hasattr(e, 'ag_error_metadata'):
+>         raise e.ag_error_metadata.to_exception(e)
+E         tensorflow.python.autograph.impl.api.StagingError: in user code:
+E         
+E             File "/w/paulicirq/utils/_tf.py", line 72, in _substate  *
+E                 one_substate = cirq.sub_state_vector(
+E             File "/venv/lib/python3.7/site-packages/cirq/linalg/transformations.py", line 490, in sub_state_vector  **
+E                 "indices {}".format(keep_indices)
+E         
+E             EntangledStateError: Input state vector could not be factored into pure state over indices [1]
+
+/venv/lib/python3.7/site-packages/tensorflow/python/autograph/impl/api.py:699: StagingError
+=============================== warnings summary ===============================
+../venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131
+../venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131
+  /venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131: DeprecationWarning: invalid escape sequence \/
+    wire_symbols = (r'/\ \/', r'/\ \/', '\/ /\\', '\/ /\\')
+
+tests/grad_test.py:146
+  /w/tests/grad_test.py:146: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+
+tests/grad_test.py:148
+  /w/tests/grad_test.py:148: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+
+tests/utils_test.py:180
+  /w/tests/utils_test.py:180: DeprecationWarning: invalid escape sequence \[
+    "indices \[1\]"
+
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_diagram
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_symbolic_gate
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_unitary
+  /w/tests/gates_test/pauli_exp_gates_test.py:66: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    self.gate = TwoPauliExpGate(Pauli("X"), Pauli("Z"), 0.5)
+
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_symbolic_gate
+  /w/tests/gates_test/pauli_exp_gates_test.py:94: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    gate = TwoPauliExpGate(Pauli("X"), Pauli("Z"), sympy.Symbol("rad"))
+
+tests/gates_test/pauli_exp_gates_test.py: 28 warnings
+tests/grad_test.py: 9 warnings
+  /w/paulicirq/gates/pauli_exp_gates.py:244: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    two_qubit_gate = TwoPauliExpGate(Pauli(rot_axis0), Pauli(rot_axis1), coeff)
+
+tests/grad_test.py: 10 warnings
+  /w/paulicirq/utils/_python.py:26: UserWarning: Function op_grad needs to be tested.
+    warnings.warn("Function {} needs to be tested.".format(self._func.__name__))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/gates_test/gate_block_test.py::GateBlockTest::test_on - Attribut...
+FAILED tests/gates_test/hadamard_test.py::HadamardTest::test_inner_product - ...
+FAILED tests/gates_test/linear_combination_test.py::LinearSymbolicDictTest::test_is_parameterized_1
+FAILED tests/gates_test/linear_combination_test.py::LinearSymbolicDictTest::test_is_parameterized_2
+FAILED tests/gates_test/linear_combination_test.py::LinearSymbolicDictTest::test_simulate_lco
+FAILED tests/gates_test/pauli_exp_gates_test.py::PauliWordExpGateTest::test_simulate
+FAILED tests/gates_test/pauli_exp_gates_test.py::GlobalPhaseGateTest::test_symbolic_gate
+FAILED tests/grad_test.py::OperationGradTest::test_grad_1 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_2 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_4 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_5 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_6 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_7 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_8 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_9 - TypeError: _resol...
+FAILED tests/grad_test.py::OpTreeGeneratorGradTest::test_joined_generator - T...
+FAILED tests/grad_test.py::OpTreeGeneratorGradTest::test_simple_generator - T...
+FAILED tests/utils_test.py::SubstatesTest::test_entangled_state - tensorflow....
+18 failed, 85 passed, 7 deselected, 56 warnings in 13.86s

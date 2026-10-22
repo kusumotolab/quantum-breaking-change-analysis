@@ -1,0 +1,144 @@
+diff --git a/before/notebooks/QV fitter example.ipynb b/after/notebooks/QV fitter example.ipynb
+index 0236574..d083622 100644
+--- a/before/notebooks/QV fitter example.ipynb	
++++ b/after/notebooks/QV fitter example.ipynb	
+@@ -6,16 +6,26 @@
+    "source": [
+     "# QV fitter example\n",
+     "\n",
+-    "This notebook shows how to generate QV circuits, simulate their outputs, and generate the bootstrap confidence interval using qiskit's QVFitter object."
++    "This notebook shows how to generate QV circuits, simulate their outputs, and generate the bootstrap confidence interval using qiskit's QVFitter object from qiskit-ignis. \n",
++    "\n",
++    "Note: qiskit 0.37.0 has a new method for performing the QVT that uses an experiment object. I have not tested this method to make it compatible with the way I do the transpiling and analysis in this package so I'm sticking with the old method from ignis, which is deprecated in qiskit."
+    ]
+   },
+   {
+    "cell_type": "code",
+    "execution_count": 1,
+    "metadata": {},
+-   "outputs": [],
++   "outputs": [
++    {
++     "name": "stderr",
++     "output_type": "stream",
++     "text": [
++      "/var/folders/8c/x6x13_8x14v7hxh6jtck57_r0000gp/T/ipykernel_95673/248275984.py:1: DeprecationWarning: The qiskit.ignis package is deprecated and has been supersceded by the qiskit-experiments project. Refer to the migration guide: https://github.com/Qiskit/qiskit-ignis#migration-guide on how to migrate to the new project.\n",
++      "  from qiskit.ignis.verification import qv_circuits\n"
++     ]
++    }
++   ],
+    "source": [
+-    "import numpy as np\n",
+     "from qiskit.ignis.verification import qv_circuits\n",
+     "import qiskit.ignis.verification.quantum_volume as qv\n",
+     "from qvtsim.error_models import arbitrary_noise\n",
+@@ -113,7 +123,7 @@
+      "name": "stdout",
+      "output_type": "stream",
+      "text": [
+-      "Measured heavy output frequency = 0.7339\n"
++      "Measured heavy output frequency = 0.8432\n"
+      ]
+     }
+    ],
+@@ -134,15 +144,15 @@
+   },
+   {
+    "cell_type": "code",
+-   "execution_count": 7,
++   "execution_count": 6,
+    "metadata": {},
+    "outputs": [
+     {
+      "name": "stdout",
+      "output_type": "stream",
+      "text": [
+-      "Original method lower bound  = 0.6455 (fail)\n",
+-      "Bootstrap method lower bound = 0.7204 (pass)\n"
++      "Original method lower bound  = 0.7705 (pass)\n",
++      "Bootstrap method lower bound = 0.8317 (pass)\n"
+      ]
+     }
+    ],
+diff --git a/before/qvtsim/transpiler_passes.py b/after/qvtsim/transpiler_passes.py
+index d21d01d..4ff6af9 100644
+--- a/before/qvtsim/transpiler_passes.py
++++ b/after/qvtsim/transpiler_passes.py
+@@ -25,7 +25,7 @@ from qiskit.circuit import QuantumCircuit, QuantumRegister
+ from qiskit.dagcircuit import DAGCircuit
+ from qiskit.transpiler import PassManager
+ from qiskit.circuit.library import SwapGate, CXGate
+-from qiskit.circuit.library import RXXGate, RYYGate, RZZGate
++from qiskit.circuit.library import RZZGate, U3Gate
+ from qiskit.quantum_info.operators import Operator
+ from qiskit.quantum_info.synthesis import TwoQubitBasisDecomposer
+ from qiskit.quantum_info.synthesis.two_qubit_decompose import TwoQubitWeylDecomposition
+@@ -143,7 +143,7 @@ class ApproxBlocks(TransformationPass):
+         for node in dag.topological_op_nodes():
+             if node not in all_block_nodes:
+                 # need to add this node to find out where in the list it goes
+-                preds = [nd for nd in dag.predecessors(node) if nd.type == 'op']
++                preds = [nd for nd in dag.predecessors(node) if hasattr(nd, 'op')]
+ 
+                 block_count = 0
+                 while preds:
+@@ -176,7 +176,7 @@ class ApproxBlocks(TransformationPass):
+                 new_dag.apply_operation_back(
+                     block[0].op, 
+                     [qubit_map[q] for q in block[0].qargs],
+-                    block[0].cargs, block[0].condition
++                    block[0].cargs
+                 )
+             else:
+                 # find the qubits involved in this block
+@@ -233,7 +233,6 @@ class ApproxBlocks(TransformationPass):
+                             nd.op, 
+                             [qubit_map[q] for q in nd.qargs], 
+                             nd.cargs, 
+-                            nd.condition
+                         )
+         return new_dag
+         
+@@ -352,15 +351,25 @@ def write_circuit(best_decomp: int,
+         qc.compose(decomposition_euler[2*best_decomp+1], [q[1]], inplace=True)
+         
+     elif arbitrary_angles:
+-        gate_list = [RXXGate, RYYGate, RZZGate]
+-        tq_angles = [-target_decomposed.a, -target_decomposed.b, -target_decomposed.c]
+-        
+         qc.compose(decomp._decomposer1q(target_decomposed.K2r), [q[0]], inplace=True)
+         qc.compose(decomp._decomposer1q(target_decomposed.K2l), [q[1]], inplace=True)
+-        
+-        for i in range(best_decomp):
+-            qc.append(gate_list[i](2*tq_angles[i]), [q[0], q[1]])
+ 
++        tq_angles = [target_decomposed.a, target_decomposed.b, target_decomposed.c]
++        for i in range(best_decomp):
++            if i == 0:
++                qc.compose(U3Gate(np.pi/2, 0, 0), [q[0]], inplace=True)  # y rotation
++                qc.compose(U3Gate(np.pi/2, 0, 0), [q[1]], inplace=True)  # y rotation
++            elif i == 1:
++                qc.compose(U3Gate(np.pi/2, -np.pi/2, np.pi/2), [q[0]], inplace=True)  # x rotation
++                qc.compose(U3Gate(np.pi/2, -np.pi/2, np.pi/2), [q[1]], inplace=True)  # x rotation
++            qc.append(RZZGate(-2*tq_angles[i]), [q[0], q[1]])
++            if i == 0:
++                qc.compose(U3Gate(-np.pi/2, 0, 0), [q[0]], inplace=True)  # y rotation
++                qc.compose(U3Gate(-np.pi/2, 0, 0), [q[1]], inplace=True)  # y rotation
++            elif i == 1:
++                qc.compose(U3Gate(-np.pi/2, -np.pi/2, np.pi/2), [q[0]], inplace=True)  # x rotation
++                qc.compose(U3Gate(-np.pi/2, -np.pi/2, np.pi/2), [q[1]], inplace=True)  # x rotation
++        
+         qc.compose(decomp._decomposer1q(target_decomposed.K1r), [q[0]], inplace=True)  
+         qc.compose(decomp._decomposer1q(target_decomposed.K1l), [q[1]], inplace=True)
+     
+diff --git a/before/requirements.txt b/after/requirements.txt
+index f625eaf..2f5bde8 100644
+--- a/before/requirements.txt
++++ b/after/requirements.txt
+@@ -1,4 +1,5 @@
+-qiskit==0.30.1
++qiskit==0.37.0
++qiskit-ignis==0.6.0
+ numpy==1.20.1
+ scipy==1.6.1
+ matplotlib==3.5.1

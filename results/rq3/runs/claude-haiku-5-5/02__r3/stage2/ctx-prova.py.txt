@@ -1,0 +1,176 @@
+========================
+prova.py:5-5 (statement)
+  BC 9: line 5 col 19 text low via text [grep] filter=not-evaluated  call qiskit.transpile kw:routing_method
+  BC 21: line 5 col 19 text low via text [grep]  call qiskit.transpile
+  BC 27: line 5 col 19 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:optimization_level@16
+  BC 28: line 5 col 19 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:qubits_initially_zero
+  BC 50: line 5 col 19 text low via text [grep] filter=not-evaluated  call qiskit.transpile kw:basis_gates
+  BC 51: line 5 col 19 text low via text [grep]  call qiskit.transpile
+    5  from qiskit import transpile
+==========================
+prova.py:15-15 (statement)
+  BC 4: line 15 col 43 import low via star [pylocate]  ref qiskit.providers.fake_provider.FakeBackend
+   15  from qiskit.providers.fake_provider import *
+================================================
+prova.py:30-47 (function _run_and_extract_state)
+  BC 21: line 36 col 11 call high via import [pylocate]  call qiskit.transpile
+  BC 27: line 36 col 11 call high via import [pylocate] filter=applied  call qiskit.transpile omits:optimization_level@16
+  BC 28: line 36 col 11 call high via import [pylocate] filter=applied  call qiskit.transpile omits:qubits_initially_zero
+  BC 51: line 36 col 11 call high via import [pylocate]  call qiskit.transpile
+  BC 9: line 36 col 11 text low via text [grep] filter=not-evaluated  call qiskit.transpile kw:routing_method
+  BC 21: line 36 col 11 text low via text [grep]  call qiskit.transpile
+  BC 27: line 36 col 11 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:optimization_level@16
+  BC 28: line 36 col 11 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:qubits_initially_zero
+  BC 50: line 36 col 11 text low via text [grep] filter=not-evaluated  call qiskit.transpile kw:basis_gates
+  BC 51: line 36 col 11 text low via text [grep]  call qiskit.transpile
+   30  def _run_and_extract_state(qc, backend):
+   31      """
+   32      Runs qc on a Qiskit 2.0 backend and returns either
+   33      a statevector or density matrix, depending on noise.
+   34      """
+   35  
+   36      qc_t = transpile(qc, backend)
+   37     
+   38      # Noisy backend → density matrix
+   39      if isinstance(backend, AerSimulator) and backend.options.noise_model is not None:
+   40          qc_t.save_density_matrix()
+   41          result = backend.run(qc_t).result()
+   42          return np.asarray(result.data(0)["density_matrix"])
+   43  
+   44      # Ideal backend → statevector
+   45      qc_t.save_statevector()
+   46      result = backend.run(qc_t).result()
+   47      return np.asarray(result.data(0)["statevector"])
+===============================
+prova.py:49-105 (function QVAR)
+  BC 9: line 104 col 12 text low via text [grep] filter=not-evaluated  call qiskit.transpile kw:routing_method
+  BC 21: line 104 col 12 text low via text [grep]  call qiskit.transpile
+  BC 27: line 104 col 12 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:optimization_level@16
+  BC 28: line 104 col 12 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:qubits_initially_zero
+  BC 50: line 104 col 12 text low via text [grep] filter=not-evaluated  call qiskit.transpile kw:basis_gates
+  BC 51: line 104 col 12 text low via text [grep]  call qiskit.transpile
+   49  def QVAR(
+   50      U,
+   51      var_index=None,
+   52      ps_index=None,
+   53      n_h_gates=0,
+   54      postprocessing=True,
+   55      backend=None,
+   56  ):
+   57  
+   58      if var_index is None:
+   59          var_index = list(range(U.num_qubits))
+   60  
+   61      i_qbits = len(var_index)
+   62      e_qbits = i_qbits
+   63      u_qbits = U.num_qubits
+   64  
+   65      a = QuantumRegister(1, "a")
+   66      e = QuantumRegister(e_qbits, "e")
+   67      u = QuantumRegister(u_qbits, "u")
+   68  
+   69      qc = QuantumCircuit(a, e, u)
+   70  
+   71      # --- State preparation ---
+   72      st_ff = Statevector.from_instruction(U)
+   73      qc.append(StatePreparation(st_ff.data), u[:])
+   74  
+   75      qc.h(a)
+   76  
+   77      for t in range(i_qbits):
+   78          qc.cswap(a, e[t], u[var_index[t]])
+   79  
+   80      qc.ch(a, e)
+   81      for t in range(i_qbits):
+   82          qc.ch(a, u[var_index[t]])
+   83  
+   84      qc.x(e)
+   85      qc.h(a)
+   86  
+   87      # Objective qubits (kept for compatibility with AE/FAE)
+   88      if ps_index is None:
+   89          objective_qubits = list(range(1 + e_qbits))
+   90      else:
+   91          objective_qubits = (
+   92              list(range(1 + e_qbits))
+   93              + [qc.num_qubits - u_qbits + x for x in ps_index]
+   94          )
+   95  
+   96      EstimationProblem(
+   97          state_preparation=qc,
+   98          objective_qubits=objective_qubits,
+   99      )
+  100  
+  101      # Default backend
+  102      if backend is None:
+  103          backend = AerSimulator(method="statevector")
+  104      #return transpile(qc, backend)
+  105      return _run_and_extract_state(qc, backend)
+====================================
+prova.py:107-166 (function QVAR_old)
+  BC 9: line 165 col 12 text low via text [grep] filter=not-evaluated  call qiskit.transpile kw:routing_method
+  BC 21: line 165 col 12 text low via text [grep]  call qiskit.transpile
+  BC 27: line 165 col 12 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:optimization_level@16
+  BC 28: line 165 col 12 text low via text [grep] filter=not-evaluated  call qiskit.transpile omits:qubits_initially_zero
+  BC 50: line 165 col 12 text low via text [grep] filter=not-evaluated  call qiskit.transpile kw:basis_gates
+  BC 51: line 165 col 12 text low via text [grep]  call qiskit.transpile
+  107  def QVAR_old(
+  108      U,
+  109      var_index=None,
+  110      ps_index=None,
+  111      n_h_gates=0,
+  112      postprocessing=True,
+  113      backend=None,
+  114  ):
+  115  
+  116      if var_index is None:
+  117          var_index = list(range(U.num_qubits))
+  118  
+  119      i_qbits = len(var_index)
+  120      e_qbits = q_qbits = i_qbits
+  121      u_qbits = U.num_qubits
+  122  
+  123      a = QuantumRegister(1, "a")
+  124      e = QuantumRegister(e_qbits, "e")
+  125      q = QuantumRegister(q_qbits, "q")
+  126      u = QuantumRegister(u_qbits, "u")
+  127  
+  128      qc = QuantumCircuit(a, e, q, u)
+  129  
+  130      # --- State preparation ---
+  131      st_ff = Statevector.from_instruction(U)
+  132      qc.append(StatePreparation(st_ff.data), u[:])
+  133  
+  134      qc.h(a)
+  135      qc.cx(a, e)
+  136      qc.x(e)
+  137  
+  138      for t in range(i_qbits):
+  139          qc.cswap(a, q[t], u[var_index[t]])
+  140  
+  141      for t in range(i_qbits):
+  142          qc.ch(a, u[var_index[t]])
+  143  
+  144      qc.ch(a, e)
+  145      qc.h(a)
+  146  
+  147      qc.h(q)
+  148      qc.x(q)
+  149  
+  150      if ps_index is None:
+  151          objective_qubits = list(range(1 + e_qbits + q_qbits))
+  152      else:
+  153          objective_qubits = (
+  154              list(range(1 + e_qbits + q_qbits))
+  155              + [qc.num_qubits - u_qbits + x for x in ps_index]
+  156          )
+  157  
+  158      EstimationProblem(
+  159          state_preparation=qc,
+  160          objective_qubits=objective_qubits,
+  161      )
+  162  
+  163      if backend is None:
+  164          backend = AerSimulator(method="statevector")
+  165      #return transpile(qc, backend)
+  166      return _run_and_extract_state(qc, backend)

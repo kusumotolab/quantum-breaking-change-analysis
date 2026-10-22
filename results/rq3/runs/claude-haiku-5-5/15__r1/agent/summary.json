@@ -1,0 +1,118 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 94
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "53e1a882-58e2-4969-b23c-41151188a4ac",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "--|---|---|\n| 4 `apply_operation_back` lost `condition` | repaired | 3 | Dropped the 4th positional `condition` arg at `transpiler_passes.py:176-180` and `:232-237`. The condition is carried on `op` in 0.21. Line 217 (2 args) is unaffected. |\n| 30 `execute()` no longer defaults `shots` to 1024 | repaired | 4 | Added `shots=1024` at notebook cell 5, `numerical_class.py:110` and `:166`. Notebook cell 7 (line 29) already passes `shots=nshots`, so it is unaffected. The locator hit there is a false positive. |\n| 13 `Instruction.mirror` removed | unaffected | 2 | Both hits are `self.mirror`, the pass's own attribute. |\n| 36 `QuantumCircuit.data` element type | unaffected | 1 | `inst[0]`/`inst[1]` still work through `CircuitInstruction`. `Bit.index` only warns. |\n| 41 Python minimum | environment_checked | – | Sandbox runs Python 3.9.25. |\n| 42 removed core requirements | environment_checked | – | Client imports none of the removed packages. |\n| 43 new runtime deps | environment_checked | – | `stevedore` 3.5.0 comes in via qiskit. |\n| 44 raised minimums | environment_checked | – | Installed versions meet every minimum. |\n| All other 37 BCs | not_found | 0 | Complete locator run, no hits. |\n\n## Validation\n\n- Preflight passed.\n- Install commands (venv, lock install, `uv pip install /w`) all exited 0, run twice (before and after the edits).\n- `sandbox.py version --dist qiskit`: 0.37.0. Probe passed.\n- Declared validation command: **failed**, exit 1, `exec_seq` 14. Failure is the `DAGOpNode.type` error above.\n- `repair_report.py validate`: rejected.\n\n## Choices I made\n\n- **BC 30:** pinned `shots=1024`, the old default, rather than choosing a new count.\n- **BC 4:** relied on `op.condition` already holding the node condition. This holds for circuits built with `c_if`, but I did not check every 0.18.3 path.\n- **Dependencies (policy `update`):** `requirements.txt` and `setup.py` both changed from `qiskit==0.30.1` to `qiskit==0.37.0`. No other pins changed. `extra_install_commands` is empty.\n- **Notebook:** edited only the cell 5 source lines; outputs untouched. The Edit tool refuses `.ipynb`, so I used an asserted exact-text replacement with JSON re-validated afterwards.\n- **Artifacts:** the install created `build/` and `qvtsim.egg-info/`. Both are gitignored, so they are not in the diff.\n- The sandbox is stopped.\n\n## `git diff` (client)\n\n```diff\ndiff --git a/notebooks/QV fitter example.ipynb b/notebooks/QV fitter example.ipynb\n@@ -58,7 +58,8 @@\n     \"ideal_results = execute(\\n\",\n     \"    [qc_no_meas[i][0] for i in range(len(qc_no_meas))], \\n\",\n-    \"    backend=backend\\n\",\n+    \"    backend=backend,\\n\",\n+    \"    shots=1024\\n\",\n     \").result()\"\ndiff --git a/qvtsim/numerical_class.py b/qvtsim/numerical_class.py\n@@ -110,5 +110,6 @@ def generate_ideal(nqubits: int,\n     ideal_results = execute(\n         qv_circs_nomeas,\n-        backend=backend_ideal\n+        backend=backend_ideal,\n+        shots=1024\n     ).result()\n@@ -168,5 +169,6 @@ def act_outcomes(qv_circs: list,\n             noise_model=noise_model,\n             backend=backend, \n-            optimization_level=0\n+            optimization_level=0,\n+            shots=1024\n         ).result()\ndiff --git a/qvtsim/transpiler_passes.py b/qvtsim/transpiler_passes.py\n@@ -177,5 +177,5 @@ class ApproxBlocks(TransformationPass):\n                     block[0].op, \n                     [qubit_map[q] for q in block[0].qargs],\n-                    block[0].cargs, block[0].condition\n+                    block[0].cargs\n                 )\n@@ -233,6 +233,5 @@ class ApproxBlocks(TransformationPass):\n                             nd.op, \n                             [qubit_map[q] for q in nd.qargs], \n-                            nd.cargs, \n-                            nd.condition\n+                            nd.cargs\n                         )\ndiff --git a/requirements.txt b/requirements.txt\n-qiskit==0.30.1\n+qiskit==0.37.0\ndiff --git a/setup.py b/setup.py\n-    'qiskit==0.30.1',\n+    'qiskit==0.37.0',\n```",
+  "cost": {
+    "total_cost_usd": 0.052537334999999984,
+    "input_tokens": 74,
+    "output_tokens": 43933,
+    "cache_read_input_tokens": 1925776,
+    "cache_creation_input_tokens": 88835
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1952,
+      "outputTokens": 43960,
+      "cacheReadInputTokens": 1925776,
+      "cacheCreationInputTokens": 88835,
+      "webSearchRequests": 0,
+      "costUSD": 0.052537334999999984,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 25867,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 246.405,
+  "api_duration_s": 219.253,
+  "turns": 42,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 29,
+    "Edit": 9
+  },
+  "script_calls": {
+    "sandbox": 10,
+    "preflight": 2,
+    "handoff": 1,
+    "py_locate": 1,
+    "ast_context": 2,
+    "repair_report": 4
+  },
+  "bash_commands": 29,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 269
+  },
+  "launch": {
+    "started": "2026-10-15T22:39:34",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T22:43:41",
+    "wall_s": 247.6,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": false,
+    "output": "repair report invalid: validation failed; do not report completion\n"
+  },
+  "diff_stat": " notebooks/QV fitter example.ipynb | 3 ++-\n qvtsim/numerical_class.py         | 6 ++++--\n qvtsim/transpiler_passes.py       | 5 ++---\n requirements.txt                  | 2 +-\n setup.py                          | 2 +-\n 5 files changed, 10 insertions(+), 8 deletions(-)\n"
+}

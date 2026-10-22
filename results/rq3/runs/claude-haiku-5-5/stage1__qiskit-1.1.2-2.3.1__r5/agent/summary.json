@@ -1,0 +1,142 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 177
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "80124019-e6ba-411f-ba50-dc22e0553b96",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is complete, and `handoff.py validate` passed (exit 0) with `--old-commit` and `--new-commit` recorded.\n\n**Artifacts in `work/`:**\n- `bc_final_list.json`: 78 breaking changes. 7 are environment (Python, 32-bit, sympy, symengine, dateutil, rustworkx, numpy). 37 carry `RequireInfoFlag: true`, with the gap written in `RequireInfo`.\n- `locator.json`: 215 patterns from `transform_targets.py`.\n- `locatorN.json`: the precision-reviewed copy. I kept all 26 `?` patterns, since each sits on a specific member name (`c_if`, `drive_channel`, `sort_key`, `measure_active`, and similar). I removed none, so it matches `locator.json`.\n- `handoff.json`: validated.\n- Scratch: `sigs.py` (signature comparison helper), `added_notes.txt`, `upgrade_notes.txt`, `upgrade_all.txt`.\n\nThe library clone was only read with `git show`, `git grep` and `git diff`. Nothing in it changed.\n\n**How I checked the claims:** I read the 2.x and 1.x release notes that carry upgrade or deprecation sections, then confirmed each removal, default change or signature change against the source at both tags. Function signatures were compared with an AST script, and the public export paths for every pattern target were checked. No `api_diff_dir` was given, so there was no API-diff cross-check. I did not use `gh` for PR or issue lookups, so the evidence is release notes plus source only.\n\n**Gaps and what I dropped:**\n- The repository has no `releasenotes/notes/1.4/` folder at any tag. 1.4-era deprecations are only visible through the 2.0 removal notes.\n- Some release-note claims contradict the source, so I did not emit those BCs:\n  - `propagate_condition` is said to be removed in 2.0, but 2.3.1 still accepts it with a deprecation warning.\n  - `DAGCircuit.control_flow_op_nodes` is described as changing, but the method does not exist at 1.1.2.\n  - `Bit`/`Register` \"can no longer be subclassed\" is contradicted by the 2.3.1 `subclass` pyclass flag.\n- Some notes disagree with the code, and I recorded the source version:\n  - `SolovayKitaev`: the note says depth=12 and reps=5, but the source shows `recursion_degree` 3→5 with a new `depth` keyword. BC 60 is flagged for this.\n  - `target_to_backend_properties` is a module-level function, not a `Target` method. BC 28 is corrected to match.\n- Behaviour changes with no locatable API are not emitted, for example the standard-gate definition changes in 2.1–2.3 and the Rust `ParameterExpression` engine.\n\n**Choices I made:**\n- I wrote the final list directly after verifying each entry, without a separate `bc_candidate_list.json`.\n- The `omits` filter requires every listed name to be absent. Two-parameter default changes are therefore split into one BC per parameter (BC 58/59).\n- Argument removals use keyword filters, so positional calls are not matched. The affected BCs say so.\n\nOne combined verification command was refused by the sandbox hook, so I reran the same checks in smaller pieces inside the run directory.",
+  "cost": {
+    "total_cost_usd": 1.04394427,
+    "input_tokens": 116,
+    "output_tokens": 196723,
+    "cache_read_input_tokens": 9351631,
+    "cache_creation_input_tokens": 327776
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1898,
+      "outputTokens": 196757,
+      "cacheReadInputTokens": 9351631,
+      "cacheCreationInputTokens": 327776,
+      "webSearchRequests": 0,
+      "costUSD": 1.04394427,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 118826,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 854.025,
+  "api_duration_s": 847.177,
+  "turns": 78,
+  "tool_calls": {
+    "Read": 10,
+    "Bash": 47,
+    "Write": 2,
+    "Edit": 18
+  },
+  "script_calls": {
+    "api_diff_evidence": 1,
+    "transform_targets": 6,
+    "handoff": 3,
+    "py_locate": 2
+  },
+  "bash_commands": 47,
+  "audit": {
+    "violations": [],
+    "refused": [
+      {
+        "line": 352,
+        "tool": "Bash",
+        "input": "PY=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/.tools/bin/python; S=../work/sigs.py; for t in 1.1.2 2.3.1; do $PY -I $S . $t qiskit/transpiler/passes/scheduling/padding/pad_delay.py PadDelay.__init__ 2>/dev/null; $PY -I $S . $t qiskit/transpiler/passes/scheduling/padding/pad_dynamical",
+        "rule": "searches the whole filesystem or the home directory"
+      }
+    ],
+    "warnings": [
+      {
+        "line": 42,
+        "tool": "Bash",
+        "input": "W=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.1.2-2.3.1__r5/work; for f in $(grep '/2\\.0/' $W/upgrade_notes.txt); do echo \"=== $f\"; git show 2.3.1:\"$f\" | awk '/^[a-z_]+:/{p=($1 ~ /^(upgrade|deprecations)/)} p'; done | head -700\nPrint upgrade and deprecation sections o",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 59,
+        "tool": "Bash",
+        "input": "W=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.1.2-2.3.1__r5/work; for f in $(cat $W/upgrade_notes.txt); do echo \"=== $f\"; git show 2.3.1:\"$f\" | awk '/^[a-z_]+:/{p=($1 ~ /^(upgrade|deprecations)/)} p'; done > $W/upgrade_all.txt; wc -l $W/upgrade_all.txt; grep -n '^=== ",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 705
+  },
+  "launch": {
+    "started": "2026-10-16T21:13:32",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T21:27:47",
+    "wall_s": 855.0,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.1.2\",\n  \"new_version\": \"2.3.1\",\n  \"bc_count\": 78,\n  \"pattern_count\": 215,\n  \"handoff_sha256\": \"05c710e51e1fb7d1ec2fc1dd3e0a8d5b6318838f66cd4443fdcf6d9ef5864507\",\n  \"bc_list_sha256\": \"2bf79abfdef5a90fa33b88fabed39ff6c4ab2093a53b1202286a84ca8777210d\",\n  \"pattern_file_sha256\": \"3eda83a6295799f7814390747f7d2d0f71970986418e59467ada380c2dc82bea\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.1.2-2.3.1__r5/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.1.2-2.3.1__r5/work/locatorN.json\"\n}\n"
+  }
+}

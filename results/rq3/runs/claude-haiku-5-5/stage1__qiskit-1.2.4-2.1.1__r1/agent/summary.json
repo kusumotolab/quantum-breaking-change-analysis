@@ -1,0 +1,116 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 153
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "4ab040eb-5597-4ad4-89ba-69f036227a80",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done and `handoff.py validate` passed. The handoff covers 57 breaking changes compiled into 161 locator patterns, with both commits pinned. 35 of the 57 are flagged `RequireInfoFlag: true` because the sources give no replacement or a residual question. No client was touched.\n\n**Deliverables** (all in `work/`)\n- `bc_final_list.json`: 57 BCs. `bc_candidate_list.json` is the pre-refinement copy.\n- `locator.json`: 161 patterns from `transform_targets.py`.\n- `locator2.json`: the precision-reviewed pattern file, which the handoff points to.\n- `handoff.json`: created with `--old-commit 2ce1b09c…` and `--new-commit 6dd12674…`, validated.\n\n**How I worked**\n- Mined the 71 reno notes added between the tags that have `upgrade` or `deprecations` sections. I also used the commit log (breaking-looking subjects) and a source diff of the module tree.\n- Every BC was checked against the source at both tags (`git show` / `git grep`), including signatures, default values and export paths. No API diff was supplied, so all signature evidence is from source.\n\n**Choices you may want to redirect**\n- Several claims in the notes are not in the source, so I did not emit a BC for them:\n  - `propagate_condition` is still accepted at 2.1.1 (deprecated, not removed).\n  - The `Bit`/`Register` \"no subclassing\" claim: `pyclass(subclass)` is still present in `crates/circuit/src/bit.rs`.\n  - `QuantumCircuit.duration`/`unit` still exist (removal moved to 3.0). Only `Instruction.duration`/`unit` are removed.\n- `BooleanExpression` exists at 2.1.1 under `qiskit.synthesis.boolean`, so the BC targets the removed `qiskit.circuit.classicalfunction` module, not the bare name.\n- Not emitted, because they're behaviour changes I couldn't locate or verify: standard-gate definitions, `UnitaryGate` params, DAG node mutation, `LinearFunction` plugin errors, `QuantumVolume` seeding, `control_flow_op_nodes`, `Result` positional arguments, and the `BasicSimulator` control-flow limit.\n- Only default-value changes and one keyword-only argument carry `argFilters`. The `omits` positions come from the 1.2.4 signature, and `kw:dag` is used only on `DAGOpNode`, the one class I verified as keyword-only. Removed arguments that can be passed positionally have no filter, so the repairer checks them.\n- Precision pass: I dropped `?` on the four generic member names (`configuration`, `condition`, `duration`, `unit`). I kept it on 17 library-specific names. Net effect is 8 fewer `?` marks.\n- The transformer requires an explicit `uncertain` flag on member targets, so I set `uncertain: false` on the 34 that lacked one. This is a schema fix, not a semantic change.\n- Module removals use `bc_type: null`, since none of the 16 categories fits a whole-module removal.\n- The 2.1.1 `fake_provider/utils/json_decoder.py` removal is not in any release note. I found it from the module diff and flagged it.\n\n**Open items**\n- Flagged BCs mostly need a human answer: no replacement exists in the notes for the Pulse, calibration, `c_if`-free `qobj`, mitigation and `qpy` < 13 cases.\n- `routing_method=\"stochastic\"` is a string value, so the pattern cannot locate it; Stage 2 needs a text search for it.\n- Environment BCs (platform, optional sympy/symengine/dateutil, QPY-load extras) are recorded but not locatable.\n\nI did not commit anything.",
+  "cost": {
+    "total_cost_usd": 0.8897870100000003,
+    "input_tokens": 102,
+    "output_tokens": 151211,
+    "cache_read_input_tokens": 8205922,
+    "cache_creation_input_tokens": 288714
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1891,
+      "outputTokens": 151245,
+      "cacheReadInputTokens": 8205922,
+      "cacheCreationInputTokens": 288714,
+      "webSearchRequests": 0,
+      "costUSD": 0.8897870100000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 91068,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 646.66,
+  "api_duration_s": 638.821,
+  "turns": 57,
+  "tool_calls": {
+    "Read": 8,
+    "Bash": 46,
+    "Write": 1,
+    "Edit": 1
+  },
+  "script_calls": {
+    "transform_targets": 3,
+    "handoff": 2
+  },
+  "bash_commands": 46,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 568
+  },
+  "launch": {
+    "started": "2026-10-15T22:43:43",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T22:54:30",
+    "wall_s": 647.6,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.2.4\",\n  \"new_version\": \"2.1.1\",\n  \"bc_count\": 57,\n  \"pattern_count\": 161,\n  \"handoff_sha256\": \"5cbaf29d8eed67db09e5bbaf619ccf058beeaf74a1e651dd9e36b0d30fd19cd4\",\n  \"bc_list_sha256\": \"67d7aa1ba985f31517001a9d2b35ddb0ed562b51ca638489ee933c1c5b622a4d\",\n  \"pattern_file_sha256\": \"f0cb38b2135a1b4020272b1073361f07c68cdf8f546fd87b60233e511154856c\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.2.4-2.1.1__r1/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.2.4-2.1.1__r1/work/locator2.json\"\n}\n"
+  }
+}

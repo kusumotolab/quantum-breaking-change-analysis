@@ -1,0 +1,292 @@
+..FFF...............................F.........................F.F......F [ 27%]
+.FFFFFFFF.....FF...FFF....FF.F.FFF...................................... [ 55%]
+.................................................F...................... [ 83%]
+..................................FFF.FFFFF                              [100%]
+=================================== FAILURES ===================================
+________________________ TestSplatComposer.test_default ________________________
+
+self = <tests.test_composers.TestSplatComposer testMethod=test_default>
+
+    def test_default(self):
+        """All subsamples are combined with all the samples."""
+    
+        state = State.from_samples(self.samples, self.problem).updated(
+            subproblem=self.subproblem,
+            subsamples=SampleSet.from_samples_bqm(self.subsamples, self.subproblem))
+    
+>       nextstate = SplatComposer().next(state)
+
+tests/test_composers.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/composers.py:51: in next
+    samples = hstack_samplesets(state.samples, state.subsamples, bqm=state.problem)
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7576d73ea0b0>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+_________________________ TestSplatComposer.test_dtype _________________________
+
+self = <tests.test_composers.TestSplatComposer testMethod=test_dtype>
+
+    def test_dtype(self):
+        bqm = dimod.BQM.from_ising({'a': 0}, {})
+        init = State.from_problem(bqm)
+        state = init.updated(subsamples=init.samples)
+    
+>       nextstate = SplatComposer().next(state)
+
+tests/test_composers.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/composers.py:51: in next
+    samples = hstack_samplesets(state.samples, state.subsamples, bqm=state.problem)
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7576d726f970>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+____________________ TestSplatComposer.test_traits_enforced ____________________
+
+self = <tests.test_composers.TestSplatComposer testMethod=test_traits_enforced>
+
+    def test_traits_enforced(self):
+        """Sample composers require `problem`, `samples` and `subsamples`."""
+    
+        with self.assertRaises(traits.StateTraitMissingError):
+            SplatComposer().run(State()).result()
+        with self.assertRaises(traits.StateTraitMissingError):
+            SplatComposer().run(State(problem=True)).result()
+        self.assertTrue(
+            # problem and samples are included by default
+>           SplatComposer().run(State(
+                problem=self.problem, subproblem=self.subproblem,
+                samples=SampleSet.from_samples_bqm(self.samples, self.problem),
+                subsamples=SampleSet.from_samples_bqm(self.subsamples, self.subproblem))).result())
+
+tests/test_composers.py:104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.8/concurrent/futures/_base.py:444: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/composers.py:51: in next
+    samples = hstack_samplesets(state.samples, state.subsamples, bqm=state.problem)
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7576d72fc350>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+__________________________ TestSampleSet.test_hstack ___________________________
+
+self = <tests.test_core.TestSampleSet testMethod=test_hstack>
+
+    def test_hstack(self):
+        a = SampleSet.from_samples(
+                [{'a': 0, 'b': 1, 'c': 0}, {'a': 1, 'b': 0, 'c': 1}], vartype='BINARY', energy=[0, 1])
+        b = SampleSet.from_samples(
+                [{'d': 1, 'e': 0, 'f': 1}, {'d': 0, 'e': 1, 'f': 0}], vartype='BINARY', energy=[1, 0])
+        c = SampleSet.from_samples(
+                [{'d': -1, 'e': 1, 'f': 1}], vartype='SPIN', energy=0)
+    
+>       m = a.hstack(b, c)
+
+tests/test_core.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hybrid/core.py:92: in hstack
+    return hstack_samplesets(self, *others)
+hybrid/utils.py:601: in hstack_samplesets
+    mask = [variables.index[v] for v in ss.variables]
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <generator object Sequence.__iter__ at 0x7576d7323f20>
+
+>   mask = [variables.index[v] for v in ss.variables]
+E   TypeError: 'builtin_function_or_method' object is not subscriptable
+
+hybrid/utils.py:601: TypeError
+________ TestHybridRunnable.test_racing_workflow_with_oracle_subsolver _________
+
+self = <tests.test_core.TestHybridRunnable testMethod=test_racing_workflow_with_oracle_subsolver>
+
+    def test_racing_workflow_with_oracle_subsolver(self):
+        workflow = hybrid.LoopUntilNoImprovement(hybrid.RacingBranches(
+            hybrid.InterruptableTabuSampler(),
+            hybrid.EnergyImpactDecomposer(size=1)
+            | HybridSubproblemRunnable(dimod.ExactSolver())
+            | hybrid.SplatComposer()
+        ) | hybrid.ArgMin(), convergence=3)
+        state = State.from_sample(min_sample(self.bqm), self.bqm)
+        response = workflow.run(state)
+    
+        self.assertIsInstance(response, concurrent.futures.Future)
+>       self.assertEqual(response.result().samples.record[0].energy, -3.0)
+
+tests/test_core.py:484: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.8/concurrent/futures/_base.py:444: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+/usr/local/lib/python3.8/concurrent/futures/thread.py:57: in run
+    result = self.fn(*self.args, **self.kwargs)
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/core.py:505: in next
+    result = orig_next(self, state, **runopts)
+hybrid/flow.py:813: in next
+    output_state = self.runnable.run(input_state, **runopts).result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:393: in dispatch
+    new_state = self.next(state, **kwargs)
+hybrid/flow.py:128: in next
+    return state.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__get_result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:389: in __get_result
+    raise self._exception
+hybrid/concurrency.py:55: in submit
+    return Present(result=fn(*args, **kwargs))
+hybrid/core.py:383: in dispatch
+    return self.error(exc)
+hybrid/core.py:355: in error
+    raise exc
+hybrid/core.py:380: in dispatch
+    state = future.result()
+/usr/local/lib/python3.8/concurrent/futures/_base.py:437: in result
+    return self.__g
+[... 101465 chars, full output in /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/22__r5/stage2/exec_outputs/main-0006.txt ...]
+ DeprecationWarning: invalid escape sequence \*
+    """
+
+../venv/lib/python3.8/site-packages/dwave/system/samplers/clique.py:121
+  /venv/lib/python3.8/site-packages/dwave/system/samplers/clique.py:121: DeprecationWarning: invalid escape sequence \p
+    """A sampler for solving clique binary quadratic models on the D-Wave system.
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:173
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:173: DeprecationWarning: invalid escape sequence \c
+    """Returns the number of unbroken paths of qubits
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:182
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:182: DeprecationWarning: invalid escape sequence \c
+    """Returns the number of unbroken paths of qubits
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:342
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:342: DeprecationWarning: invalid escape sequence \l
+    """Compute a maximum set of vertical lines in the unit cells ``(x0,y)``
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:357
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:357: DeprecationWarning: invalid escape sequence \l
+    """Compute a maximum set of horizontal lines in the unit cells ``(x,y0)``
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:371
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:371: DeprecationWarning: invalid escape sequence \{
+    """Return a maximum ell bundle in the rectangle bounded by
+
+../venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:611
+  /venv/lib/python3.8/site-packages/minorminer/utils/polynomialembedder.py:611: DeprecationWarning: invalid escape sequence \l
+    """Returns a native embedding for the complete bipartite graph :math:`K_{n,m}`
+
+../venv/lib/python3.8/site-packages/dwave/embedding/chain_breaks.py:17
+  /venv/lib/python3.8/site-packages/dwave/embedding/chain_breaks.py:17: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+    from collections import Callable
+
+../venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:28
+  /venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:28: DeprecationWarning: invalid escape sequence \p
+    """
+
+../venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:83
+  /venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:83: DeprecationWarning: invalid escape sequence \p
+    """Sample the binary quadratic model using reverse annealing along a given set
+
+../venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:197
+  /venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:197: DeprecationWarning: invalid escape sequence \p
+    """Composite that reverse anneals from multiple initial samples. Each submission is independent
+
+../venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:248
+  /venv/lib/python3.8/site-packages/dwave/system/composites/reversecomposite.py:248: DeprecationWarning: invalid escape sequence \p
+    """Sample the binary quadratic model using reverse annealing from multiple initial states.
+
+../venv/lib/python3.8/site-packages/greedy/sampler.py:28
+  /venv/lib/python3.8/site-packages/greedy/sampler.py:28: DeprecationWarning: invalid escape sequence \_
+    """Steepest descent solver/sampler for binary quadratic models.
+
+tests/test_composers.py: 104 warnings
+  /w/hybrid/composers.py:383: DeprecationWarning: BinaryQuadraticModel.to_networkx_graph() is deprecated since dimod 0.10.0, use bqm.to_networkx_graph() instead.
+    graph = bqm.to_networkx_graph()
+
+tests/test_decomposers.py: 11 warnings
+tests/test_reference_samplers.py: 1 warning
+  /w/hybrid/decomposers.py:263: DeprecationWarning: BinaryQuadraticModel.to_networkx_graph() is deprecated since dimod 0.10.0, use bqm.to_networkx_graph() instead.
+    graph = bqm.to_networkx_graph()
+
+tests/test_decomposers.py::TestRoofDualityDecomposer::test_allfixed
+tests/test_decomposers.py::TestRoofDualityDecomposer::test_energy_correctness
+tests/test_decomposers.py::TestRoofDualityDecomposer::test_sampling_mode
+tests/test_decomposers.py::TestRoofDualityDecomposer::test_sampling_mode
+  /w/hybrid/decomposers.py:465: DeprecationWarning: fix_variables() is deprecated and will be removed in dimod 0.11.0, please install dwave-preprocessing and use dwave.preprocessing.roof_duality instead
+    fixed_vars = dimod.fix_variables(bqm, sampling_mode=self.sampling_mode)
+
+-- Docs: https://docs.pytest.org/en/stable/warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_composers.py::TestSplatComposer::test_default - TypeError: ...
+FAILED tests/test_composers.py::TestSplatComposer::test_dtype - TypeError: 'b...
+FAILED tests/test_composers.py::TestSplatComposer::test_traits_enforced - Typ...
+FAILED tests/test_core.py::TestSampleSet::test_hstack - TypeError: 'builtin_f...
+FAILED tests/test_core.py::TestHybridRunnable::test_racing_workflow_with_oracle_subsolver
+FAILED tests/test_core.py::TestHybridRunnable::test_sampling_parameters_filtering
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_default - Att...
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_key_func - At...
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_no_rolling - ...
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_no_silent_rewind
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_one_component
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_sort - Attrib...
+FAILED tests/test_decomposers.py::TestComponentDecomposer::test_sort_reverse
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_adaptive_vars
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_bfs_on_sequential_eid_calls_over_disconnected_problem_graph
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_multi_vars
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_no_vars - ...
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_one_var - ...
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_pfs_on_impactful_far_subproblem
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_pfs_on_sequential_eid_calls_over_disconnected_problem_graph
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_rolling_subproblem
+FAILED tests/test_decomposers.py::TestEnergyImpactDecomposer::test_rolling_subproblem_larger_than_rolling_history
+FAILED tests/test_decomposers.py::TestRandomSubproblemDecomposer::test_simple
+FAILED tests/test_decomposers.py::TestConstraintDecomposer::test_next - Attri...
+FAILED tests/test_decomposers.py::TestConstraintDecomposer::test_next_on_different_sized_constraints
+FAILED tests/test_decomposers.py::TestConstraintDecomposer::test_partially_disconnected_constraints
+FAILED tests/test_reference_samplers.py::TestKerberos::test_basic_operation
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_clamp - TypeError...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_combine - TypeErr...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_correct_dtype - T...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_from_bqm - TypeEr...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_identity - TypeEr...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_multisample_multivar
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_update - TypeErro...
+FAILED tests/test_utils.py::TestSampleSetUtils::test_hstack_with_empty - Type...
+35 failed, 224 passed, 148 warnings in 9.63s
+
+[sandbox] seq=6 exit=1 (10.1s)

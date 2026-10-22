@@ -1,0 +1,125 @@
+==================================================================================
+qiskit_alice_bob_provider/plugins/sk_synthesis.py:44-165 (class SKSynthesisPlugin)
+  BC 69: line 44 col 24 subclass high via import [pylocate]  subclass qiskit.transpiler.preset_passmanagers.plugin.PassManagerStagePlugin
+   44  class SKSynthesisPlugin(PassManagerStagePlugin):
+   45      """This plugin configures the Solavay-Kitaev synthesis for the special
+   46      case of logical qubits made out of physical cat qubits.
+   47  
+   48      Here's what it does:
+   49      * Compute the basis gates to be used for unitary synthesis. This is
+   50        actually different from the basis gates supported by the backend: not
+   51        all backend basis gates can be used as basis gates for the SK synthesis.
+   52        Unfortunately, Qiskit does not allow setting a different basis gate
+   53        set for the synthesis step, so we hack our way around it.
+   54      * Compute approximations for the SK synthesis using only the 1-qubit gates
+   55        of the SK basis gate set
+   56      * Mix the SK synthesis with the transpilation passes from
+   57        StatePreparationPlugin
+   58  
+   59      This plugin wouldn't exist if Qiskit's transpile exposed more options to
+   60      configure the synthesis method (and didn't override the available options
+   61      in strange ways)."""
+   62  
+   63      def pass_manager(
+   64          self,
+   65          pass_manager_config: PassManagerConfig,
+   66          optimization_level=None,
+   67      ) -> PassManager:
+   68          # Compute the discrete basis gates for the Solovay-Kitaev synthesis
+   69          target: Target = pass_manager_config.target
+   70          discrete_basis_gates: Set[str] = set()
+   71          discrete_1q_basis_gates: Set[str] = set()
+   72          for instr, _ in target.instructions:
+   73              # At this point, the control flow operations
+   74              # are not yet instantiated which means the
+   75              # instruction can be a class. We have to check if
+   76              # the class is a subclass of 'ControlFlowOp',
+   77              # in which case we can skip the rest of the loop
+   78              # iteration to avoid throwing any errors.
+   79              if isclass(instr) and issubclass(instr, ControlFlowOp):
+   80                  continue
+   81  
+   82              assert isinstance(instr, Instruction)
+   83              if len(instr.params) != 0 or instr.name in {
+   84                  'measure',
+   85                  'measure_x',
+   86                  'reset',
+   87                  'delay',
+   88                  'cz',
+   89                  'ccz',
+   90                  'cswap',
+   91              }:
+   92                  continue
+   93              if instr.num_qubits == 1:
+   94                  discrete_1q_basis_gates.add(instr.name)
+   95              discrete_basis_gates.add(instr.name)
+   96  
+   97          # Compute approximations for the Solovay-Kitaev synthesis
+   98          approximations = _memoized_basic_approximations(
+   99              basis_gates=frozenset(discrete_1q_basis_gates),
+  100              depth=(
+  101                  (
+  102                      pass_manager_config.unitary_synthesis_plugin_config or {}
+  103                  ).get('depth', 5)
+  104              ),
+  105          )
+  106  
+  107          # List gates to synthesize (all gates except basis gates)
+  108          synth_gates: Set[str] = set()
+  109          for name, instr in get_standard_gate_name_mapping().items():
+  110              if name in {
+  111                  'measure',
+  112                  'measure_x',
+  113                  'reset',
+  114                  'delay',
+  115                  'cz',
+  116                  'ccz',
+  117                  'cswap',
+  118              }:
+  119                  continue
+  120              synth_gates.add(name)
+  121          synth_gates -= set(discrete_basis_gates)
+  122  
+  123          # The default synthesis method is Solovay-Kitaev
+  124          pass_manager_config.unitary_synthesis_method = (
+  125              'sk'
+  126              if pass_manager_config.unitary_synthesis_method == 'default'
+  127              else pass_manager_config.unitary_synthesis_method
+  128          )
+  129  
+  130          # Use above SK approximations by default
+  131          pass_manager_config.unitary_synthesis_plugin_config = {
+  132              'basic_approximations': approximations,
+  133              'basis_gates': discrete_basis_gates,
+  134              **(pass_manager_config.unitary_synthesis_plugin_config or {}),
+  135          }
+  136  
+  137          # Use as basis the same pass manager as the LocalStatePreparationPlugin
+  138          pm = StatePreparationPlugin().pass_manager(
+  139              pass_manager_config=pass_manager_config,
+  140              optimization_level=optimization_level,
+  141          )
+  142  
+  143          # Update the UnitarySynthesis pass (which controls the
+  144          # SolovayKitaevSynthesis plugin) with the gates to synthesize and basis
+  145          # gates computed above.
+  146          if pass_manager_config.unitary_synthesis_method == 'sk':
+  147              for task in pm._tasks:
+  148                  for subtask in task:
+  149                      if (
+  150                          isinstance(subtask, UnitarySynthesis)
+  151                          and subtask.method == 'sk'
+  152                      ):
+  153                          # There is no option to manually set the gates to
+  154                          # synthesize in UnitarySynthesis, and the default
+  155                          # _synth_gates is just 'unitary'!
+  156                          subtask._synth_gates = synth_gates
+  157                          # Can't pass basis gates in
+  158                          # unitary_synthesis_plugin_config because overridden
+  159                          # by global basis_gates.
+  160                          # This seems to be a Qiskit bug (why give the
+  161                          # possibility to specify basis gates in the plugin
+  162                          # config if that was not the intent?)
+  163                          subtask._basis_gates = discrete_basis_gates
+  164  
+  165          return pm

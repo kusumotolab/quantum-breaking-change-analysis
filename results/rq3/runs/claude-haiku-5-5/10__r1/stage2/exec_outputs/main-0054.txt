@@ -1,0 +1,120 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+____________________ test_reset_becomes_initialize_zero[0] _____________________
+optimization_level = 0
+    @pytest.mark.parametrize('optimization_level', OPTIMIZATION_LEVELS)
+    def test_reset_becomes_initialize_zero(optimization_level: int) -> None:
+        circ = QuantumCircuit(1, 1)
+        circ.x(0)
+        circ.reset(0)
+        circ.measure(0, 0)
+>       transpiled = transpile(
+            circ, _physical_cats_backend(), optimization_level=optimization_level
+        )
+tests/test_custom_instructions.py:72: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/compiler/transpiler.py:313: in transpile
+    out_circuits = pm.run(circuits, callback=callback, num_processes=num_processes)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:419: in run
+    return super().run(circuits, output_name, callback, num_processes=num_processes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:456: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:196: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:239: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:314: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:220: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:102: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/scheduling/asap.py:45: in run
+    {node: self._get_node_duration(node, dag) for node in dag.topological_op_nodes()}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/scheduling/base_scheduler.py:72: in _get_node_duration
+    duration = self.durations.get(node.name, indices, unit=unit)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+qiskit_alice_bob_provider/local/instruction_durations.py:127: in get
+    return self._get(inst_name, qubits, unit, parameters)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+self = <qiskit_alice_bob_provider.local.instruction_durations.ProcessorInstructionDurations object at 0x72546972db50>
+name = 'initialize', qubits = [0], to_unit = 'dt', parameters = []
+    def _get(
+        self,
+        name: str,
+        qubits: List[int],
+        to_unit: str,
+        parameters: Optional[Iterable[float]] = None,
+    ) -> float:
+        if name == 'barrier':
+            return 0
+        parameters = list(parameters) if parameters else []
+        try:
+            candidate_instructions = (
+                # instruction tied to a tuple of qubit
+                self._qiskit_to_proc_mapping.get((name, tuple(qubits)), None)
+                # instruction with all-to-all instruction
+                or self._qiskit_to_proc_mapping[(name, None)]
+            )
+        except KeyError as e:
+            raise ValueError(
+                _instruction_not_found(name, qubits, parameters)
+            ) from e
+        for instr, proc_instr_name in candidate_instructions:
+            if _have_same_params(
+                requested=parameters, definition=instr.params
+            ):
+                applied_instr = self._proc.apply_instruction(
+                    name=proc_instr_name,
+                    qubits=tuple(qubits),
+                    params=parameters,
+                )
+                return self._convert_unit(applied_instr.duration, 's', to_unit)
+>       raise ValueError(_instruction_not_found(name, qubits, parameters))
+E       ValueError: The processor does not support instruction "initialize" on qubits [0] with params "[]"
+qiskit_alice_bob_provider/local/instruction_durations.py:164: ValueError
+____________________ test_reset_becomes_initialize_zero[1] _____________________
+optimization_level = 1
+    @pytest.mark.parametrize('optimization_level', OPTIMIZATION_LEVELS)
+    def test_reset_becomes_initialize_zero(optimization_level: int) -> None:
+        circ = QuantumCircuit(1, 1)
+        circ.x(0)
+        circ.reset(0)
+        circ.measure(0, 0)
+>       transpiled = transpile(
+            circ, _physical_cats_backend(), optimization_level=optimization_level
+        )
+tests/test_custom_instructions.py:72: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/compiler/transpiler.py:313: in transpile
+    out_circuits = pm.run(circuits, callback=callback, num_processes=num_processes)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:419: in run
+    return super().run(circuits, output_name, callback, num_processes=num_processes)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:456: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:196: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:239: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:314: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:220: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:102: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/scheduling/asap.py:45: in run
+    {node: self._get_node_duration(node, dag) for node in dag.topological_op_nodes()}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/scheduling/base_scheduler.py:72: in _get_node_duration
+    duration = self.durations.get(node.name, indices, unit=unit)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

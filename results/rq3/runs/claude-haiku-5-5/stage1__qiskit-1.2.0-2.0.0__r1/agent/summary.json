@@ -1,0 +1,133 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 168
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "ef4b9386-415a-420b-abd1-c35aaf4a396d",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done. `handoff.py validate handoff.json` passed (exit 0). All artifacts are in `work_dir`, and nothing from Stage 2 was run.\n\n## Outputs\n\n| File | Contents |\n|---|---|\n| `bc_final_list.json` | 70 breaking changes, all verified against both tags |\n| `bc_candidate_list.json` | Same 70. Every candidate passed, so the two are identical |\n| `locator.json` | 237 patterns from `transform_targets.py`, covering 68 entries |\n| `locatorN.json` | Precision pass: 57 `?` removed, 67 kept. Differs from `locator.json` only by `?` |\n| `handoff.json` | Old commit `7e2e835e`, new commit `88df8ee7` |\n| `verification_notes.md`, `precision_notes.md` | Dropped candidates, manual checks, and wrong claims in the notes |\n\nStage 1 is complete. 27 entries have `RequireInfoFlag: true`. These either have no in-tree replacement (pulse, the fake V1 backends, `qiskit.result.mitigation`, Qobj) or rest on a claim the source does not confirm.\n\n## Method and evidence\n\n- **Sources:** reno notes from the clone for 1.2.x, 1.3 and 2.0. The 1.4 notes are in the 1.3 folder because the Prepare-1.4.0 commit moved them there. No migration guide exists in the repo, and no `api_diff_dir` was given.\n- **Export and source diffs:** I diffed every public top-level export at both tags. This found removals the notes don't mention, such as `qiskit.circuit.random_circuit` and the module-level `mcrx`/`mcry`/`mcrz`.\n- **Verification:** an AST probe (`work/api_probe.py`) checked every target and parameter claim at both tags, without importing the library. Result: 0 mismatches. Eleven targets are Rust-backed, so I checked them by grep and by reading `dag_node.rs`, `dag_circuit.rs` and `target.py`.\n- **Dropped candidates:** `Bit`/`Register` subclassing (the source still allows it), `QuantumCircuit.duration`/`unit` (not removed), `generate_pre_op_passmanager` and `MCMT` (deprecated only), `control_flow_op_nodes` (not present at 1.2.0).\n\n## Choices I made\n\n- **Behaviour changes:** default changes behind an unchanged signature are recorded with `omits` filters, e.g. `transpile` `optimization_level` (1 → 2, position 16 in the 1.2 signature) and `circuit_drawer` `idle_wires` (None → `\"auto\"`).\n- **Filters I didn't write:** where a positional call could also break, I left the filter out, because a keyword-only filter would hide those calls. The exception is `DAGOpNode(dag=…)`, which is keyword-only, so `keywords: [\"dag\"]` is exact.\n- **Precision:** `?` removed from constructors and from generic names (`duration`, `unit`, `condition`, `op`, `sort_key`, `calibrations`, `draw`). Kept on specific names (`c_if`, `drive_channel`, `measure_active`, `copy_empty_like`).\n\n## Gaps and unconfirmed claims\n\n- The 1.2 client's own usage is unknown, so these are library-level findings only.\n- `PadDelay` and `PadDynamicalDecoupling`: the note says they \"will error\" without a target or durations. `base_padding.py:80` returns `None` instead, and I did not confirm the consequence. Both are flagged.\n- The `mcrx` entry: the module function returned a circuit, and the method appends in place. I did not confirm the 1.2 return shape, so it is flagged.\n- Several notes contain errors, which I corrected in the entries and recorded in `verification_notes.md`. Examples: `NoramlizeRXAngle` should be `NormalizeRXAngle`; `Target.calibration` is `InstructionProperties.calibration`; `target_to_backend_properties` is a module function.",
+  "cost": {
+    "total_cost_usd": 1.36631088,
+    "input_tokens": 136,
+    "output_tokens": 215916,
+    "cache_read_input_tokens": 13898557,
+    "cache_creation_input_tokens": 365262
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1923,
+      "outputTokens": 215950,
+      "cacheReadInputTokens": 13898557,
+      "cacheCreationInputTokens": 365262,
+      "webSearchRequests": 0,
+      "costUSD": 1.36631088,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 136761,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 993.312,
+  "api_duration_s": 984.141,
+  "turns": 82,
+  "tool_calls": {
+    "Read": 10,
+    "Bash": 51,
+    "Write": 2,
+    "Edit": 18
+  },
+  "script_calls": {
+    "transform_targets": 3,
+    "handoff": 3
+  },
+  "bash_commands": 51,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 37,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.2.0-2.0.0__r1/library && W=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.2.0-2.0.0__r1/work && git diff --name-only --diff-filter=AM 1.2.0 2.0.0 -- releasenotes/notes/1.3 releasenotes/notes/2",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 150,
+        "tool": "Bash",
+        "input": "W=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.2.0-2.0.0__r1/work && sort $W/notes_files.txt > $W/a.txt && sort $W/notes_with_upgrade.txt > $W/b.txt && comm -13 $W/a.txt $W/b.txt > $W/extra.txt; cat $W/extra.txt | wc -l; for f in $(cat $W/extra.txt); do echo \"=== $f\"; ",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 771
+  },
+  "launch": {
+    "started": "2026-10-15T20:59:28",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T21:16:02",
+    "wall_s": 994.3,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.2.0\",\n  \"new_version\": \"2.0.0\",\n  \"bc_count\": 70,\n  \"pattern_count\": 237,\n  \"handoff_sha256\": \"5b7c9cfd7b6fe9c0f11a46ec1282ee0261471f6296b3e5a1c20a24f29ddd5a0d\",\n  \"bc_list_sha256\": \"3bed62e85e468c2b12dd4e8881e3c032e07687f92d83a76019a337048f4252f0\",\n  \"pattern_file_sha256\": \"c73e15b8b289ca6e8ecc8acf04f9aaee388333cc4361e28f79bfe79c5bde83da\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.2.0-2.0.0__r1/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.2.0-2.0.0__r1/work/locatorN.json\"\n}\n"
+  }
+}

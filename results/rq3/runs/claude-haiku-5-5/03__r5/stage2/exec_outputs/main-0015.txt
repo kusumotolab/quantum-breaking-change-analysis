@@ -1,0 +1,107 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________________________ test_translation_plugin ____________________________
+
+    def test_translation_plugin() -> None:
+        backend = ProcessorSimulator(SimpleProcessor(1))
+    
+        # if Initialize('+'), do nothing
+        circ = QuantumCircuit(1)
+        circ.initialize('+')
+        transpiled = transpile(circ, backend)
+        _assert_one_initialize(transpiled, '+')
+    
+        # if no reset / initialize, add Initialize('0')
+        circ = QuantumCircuit(1)
+        circ.x(0)
+        transpiled = transpile(circ, backend)
+        _assert_one_initialize(transpiled, '0')
+    
+        # if reset, convert to Intialize('0')
+        circ = QuantumCircuit(1)
+        circ.reset(0)
+        transpiled = transpile(circ, backend)
+        _assert_one_initialize(transpiled, '0')
+    
+        # if reset, convert to Intialize('0')
+        circ = QuantumCircuit(3)
+        circ.initialize(2, [0, 1])
+        circ.reset(2)
+        transpiled = transpile(circ, backend)
+>       _assert_many_initializes(transpiled, ['0', '1', '0'])
+
+tests/local/test_backend.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+circuit = <qiskit.circuit.quantumcircuit.QuantumCircuit object at 0x7ceff6999970>
+expected = ['0', '1', '0']
+
+    def _assert_many_initializes(
+        circuit: QuantumCircuit, expected: List[str]
+    ) -> None:
+        initializes = circuit.get_instructions('initialize')
+        assert len(initializes) == len(expected)
+        for initialize in initializes:
+            assert len(initialize.qubits) == 1
+            qubit = circuit.find_bit(initialize.qubits[0]).index
+            assert isinstance(initialize.operation, Initialize)
+>           assert initialize.operation.params[0] == expected[qubit]
+E           AssertionError: assert '0' == '1'
+E             
+E             - 1
+E             + 0
+
+tests/local/test_backend.py:37: AssertionError
+=============================== warnings summary ===============================
+../venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:70
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+    out_program = dag_to_circuit(passmanager_ir, copy_operations=False)
+
+../venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:70
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+    out_program = dag_to_circuit(passmanager_ir, copy_operations=False)
+
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+    if dag.calibrations:
+
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+    if node.op.condition_bits:
+
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+    t1 = t0 + node.op.duration
+
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+tests/local/test_backend.py::test_translation_plugin
+    self._pad(
+
+tests/local/test_backend.py::test_translation_plugin
+    if node.op.condition_bits:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/local/test_backend.py::test_translation_plugin - AssertionError:...
+1 failed, 34 warnings in 1.82s

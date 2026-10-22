@@ -1,0 +1,137 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 46
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "d5f447f2-5e7f-4e4e-8862-c2aaf227383e",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is finished and `handoff.py validate` passed. The handoff covers 25 BCs and 172 patterns, with both commits passed (`--old-commit 2ce1b09…`, `--new-commit b7b26e0…`).\n\nAll files are in `work_dir`:\n- `bc_final_list.json` (`bc_candidate_list.json` is an identical copy)\n- `locator.json`\n- `locator1.json`\n- `handoff.json`\n\nI read the 1.3 release notes, the deprecation and upgrade sections, the commit log and the source diffs. Each locatable BC is checked against the source at both tags. No API diff was supplied, so none was used.\n\n**What the 25 BCs cover.** Qiskit 1.3 has almost no hard removals, so most entries are deprecations that still work but emit a `DeprecationWarning`.\n- **Deprecations (BCs 0–13, 22):** `Instruction.condition` and `c_if`, `ConvertConditionsToIfOps`, `unit` and `duration`, the whole pulse and calibration surface, deprecated `transpile` arguments, custom `basis_gates`, `StochasticSwap`, `BasicSimulator.configuration`, `qiskit.result.mitigation`, and `PassManagerConfig.from_backend` with BackendV1.\n- **Default-value changes (BCs 14–16):** `transpile` now defaults to optimization level 2 instead of 1, `transpile` and `generate_preset_pass_manager` gain `qubits_initially_zero=True`, and `qpy.dump` defaults to version 13.\n- **Behaviour changes (BCs 17–21, 24):** DAG nodes are no longer shared objects, and Pauli-Y is now diagonalised with the SX gate. `QuantumVolume` produces different circuits for a given seed, `BackendSamplerV2` no longer clears metadata, and `replace_block_with_op` now raises on a size mismatch. `NLocal` circular entanglement also changed.\n- **Environment (BC 23):** the minimum Python version is now 3.9. It is recorded but not locatable.\n\n**Evidence gaps recorded rather than guessed:**\n- **Optimization level default (BC 14):** I found no release note, so the evidence is the source diff plus `c8c53cc6f` for the new `generate_preset_pass_manager` default only. It uses `omits optimization_level@16`.\n- **Pulse and calibration deprecations (BCs 3–8):** I spot-checked these in source, not every item. Several fixes have no mapping in Qiskit itself.\n- **`RequireInfoFlag: true` (BCs 2, 6, 7, 13, 17, 18, 24):** each states what is missing in `RequireInfo`. Examples are no replacement for `ConvertConditionsToIfOps`, no mapping from `qiskit.result.mitigation` to mthree, and the `NLocal` subclasses not being listed.\n- **Not located:** the `unit` and `duration` constructor arguments, the `pulse_channels` and `calibrate_instructions` arguments, and `qpy.dump` with `ScheduleBlock`. I judged any pattern for them too unselective, or lacking a filter the notes support.\n- **Left out:** the `CU1Gate` and `CU3Gate` deprecation warnings exist only in docstrings. The pending-deprecation library circuits and MCX gates emit no warning by default. I did not include either.\n\n**Precision pass.** Eight `?` patterns remain, on `Instruction#c_if`, `InstructionSet#c_if` and `DAGCircuit#replace_block_with_op`. I kept them because those names are specific to Qiskit and the receivers are usually unannotated, so `locator1.json` is identical to `locator.json`.",
+  "cost": {
+    "total_cost_usd": 0.7663594999999999,
+    "input_tokens": 48,
+    "output_tokens": 25577,
+    "cache_read_input_tokens": 1368849,
+    "cache_creation_input_tokens": 94611
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1792,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00019620000000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 48,
+      "outputTokens": 25577,
+      "cacheReadInputTokens": 1368849,
+      "cacheCreationInputTokens": 94611,
+      "webSearchRequests": 0,
+      "costUSD": 0.7661632999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 6342,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 200.615,
+  "api_duration_s": 200.12,
+  "turns": 27,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 25
+  },
+  "script_calls": {
+    "handoff": 2,
+    "transform_targets": 2
+  },
+  "bash_commands": 25,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 23,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-1.3.1__r3/library; W=../work; for f in $(git diff --name-only --diff-filter=A 1.2.4 1.3.1 -- releasenotes); do echo \"#### $f\"; git show 1.3.1:$f | awk '/^[a-z_]+:/{s=$1} s ~ /^(upgrade|deprecations)/{print}'; done > ",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 142
+  },
+  "launch": {
+    "started": "2026-10-16T02:00:13",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T02:03:35",
+    "wall_s": 201.8,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.2.4\",\n  \"new_version\": \"1.3.1\",\n  \"bc_count\": 25,\n  \"pattern_count\": 172,\n  \"handoff_sha256\": \"e2387691361fccb58d42b4ef694efaa1ae0baefeb61ff5126790fd23e9414265\",\n  \"bc_list_sha256\": \"51c698f19b91b19af9bcb76a0be65d709398a8ee9941a05d467d4a6c4595a318\",\n  \"pattern_file_sha256\": \"fab6e0077bec3150f25e5cd20cd5a6640b54acae7f58f63168b7f8d99a20dd45\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-1.3.1__r3/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-1.3.1__r3/work/locator1.json\"\n}\n"
+  }
+}

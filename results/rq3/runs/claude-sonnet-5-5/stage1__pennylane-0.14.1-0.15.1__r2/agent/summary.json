@@ -1,0 +1,128 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 32
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "0afc6edb-9db7-47e0-869b-9bda619fe930",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done for pennylane 0.14.1 → 0.15.1, and `handoff.py validate` passed on `handoff.json`. The handoff has 12 BCs and 68 patterns, with `--old-commit` and `--new-commit` set.\n\nThe deliverables are in `work_dir`:\n- `bc_final_list.json`\n- `locator.json`\n- `locator1.json`\n- `handoff.json`\n\nNo API diff directory was given, so every BC was checked against the library clone at the two tags (file lists, `git diff`, signatures), not through `api_diff_evidence.py`.\n\n**BCs (all source-confirmed unless noted):**\n- **0:** `analytic=` now raises `DeviceError`. The pattern is a call on `pennylane.device` and the built-in devices, filtered to `kw:analytic`.\n- **1:** the `shots` default went from 1000 with `analytic=True` to `None`. A device created with `shots=N` used to be analytic and is now sampled. The pattern is a call filtered to `kw:shots`.\n- **2:** `Device.analytic` is now a read-only property, so assigning to it fails.\n- **3:** `QubitDevice.__init__` swapped `cache` and `analytic` (`analytic` now raises). This one is a subclass pattern.\n- **4:** `QubitDevice.expval`, `var`, `sample`, `probability`, `estimate_probability` and `statistics` gained `shot_range` and `bin_size`. This one is also a subclass pattern.\n- **5:** the `pennylane.qnodes` and `pennylane.variable` modules were removed.\n- **6:** `enable_tape`, `disable_tape` and `tape_mode_active` were removed.\n- **7:** many `pennylane.tape.*` submodules and re-exports no longer exist. This contradicts the changelog's \"no effect on import location\".\n- **8:** the old `OperationRecorder` classes were merged into `pennylane.tape.OperationRecorder`. `RequireInfoFlag` is true because the behavioural differences between the old and new class aren't documented.\n- **9:** the old interface helpers were removed (`to_autograd`, `to_tf`, `to_torch`, `unflatten_tf`, `unflatten_torch`, `kwargs_to_numpy`). `RequireInfoFlag` is true because upstream gives no official migration.\n- **10:** `qml.grad` returns an array instead of a length-1 tuple when only one argument is trainable (null `bc_type`).\n- **11:** the device test suite no longer forwards `analytic`. It is recorded as `environment` and has no pattern.\n\n**Precision pass:** the only `?` patterns are the four on `analytic` in BC 2. I kept them because `analytic` is specific to devices, and device objects often lose their provenance when passed as parameters. So `locator1.json` has the same patterns as `locator.json`.\n\n**Recorded but not made into BCs:**\n- **`shots` argument name:** a QNode function with an argument named `shots` now raises a `UserWarning`. It is a warning rather than a break, and the pattern would match nearly every QNode call.\n- **`QubitUnitary` validation:** it now rejects non-2D input. This is stricter validation with minor impact.\n- **`ExpvalCost` validation:** it now rejects non-expval measures. Same reasoning.\n- **`GaussianState` order:** the parameter order change is docstring-only.\n- **Patch release 0.15.1:** it only changes warning types and fixes bugs.",
+  "cost": {
+    "total_cost_usd": 0.5194628,
+    "input_tokens": 36,
+    "output_tokens": 18574,
+    "cache_read_input_tokens": 796685,
+    "cache_creation_input_tokens": 69647
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1793,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00019630000000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 36,
+      "outputTokens": 18574,
+      "cacheReadInputTokens": 796685,
+      "cacheCreationInputTokens": 69647,
+      "webSearchRequests": 0,
+      "costUSD": 0.5192665,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 5781,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 141.52,
+  "api_duration_s": 141.829,
+  "turns": 19,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 17
+  },
+  "script_calls": {
+    "transform_targets": 1,
+    "handoff": 2
+  },
+  "bash_commands": 17,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 95
+  },
+  "launch": {
+    "started": "2026-10-15T22:17:31",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T22:19:54",
+    "wall_s": 142.8,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"pennylane\",\n  \"import_roots\": [\n    \"pennylane\"\n  ],\n  \"old_version\": \"0.14.1\",\n  \"new_version\": \"0.15.1\",\n  \"bc_count\": 12,\n  \"pattern_count\": 68,\n  \"handoff_sha256\": \"79b01bc7553b23b1e995538286c910d4cc4a5fc1d7a8faf59fc617041485fd74\",\n  \"bc_list_sha256\": \"4457d2809c8873a709b3326a554aaa144419cc352cfc647c70592a62c55263e4\",\n  \"pattern_file_sha256\": \"a123cae9c466625f88c7046ccfc368624918e57756416a5db707cb477c122451\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__pennylane-0.14.1-0.15.1__r2/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__pennylane-0.14.1-0.15.1__r2/work/locator1.json\"\n}\n"
+  }
+}

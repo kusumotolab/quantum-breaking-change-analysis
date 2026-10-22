@@ -1,0 +1,73 @@
+======================================================================
+tests/test_reference_samplers.py:30-34 (function test_basic_operation)
+  BC 10: line 31 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 31 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   30      def test_basic_operation(self):
+   31          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'ca': 1}, 0, dimod.SPIN)
+   32          sampleset = KerberosSampler().sample(
+   33              bqm, max_subproblem_size=1, qpu_sampler=MockDWaveSampler(),
+   34              qpu_params=dict(chain_strength=2))
+=====================================================================================
+tests/test_reference_samplers.py:100-121 (function test_beta_schedule_calc_smoketest)
+  BC 10: line 101 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 101 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  100      def test_beta_schedule_calc_smoketest(self):
+  101          bqm = dimod.BinaryQuadraticModel.from_ising({'a': 1}, {})
+  102          state = hybrid.State.from_problem(bqm)
+  103  
+  104          # linear interp
+  105          calc = CalculateAnnealingBetaSchedule(length=10, interpolation='linear')
+  106          res = calc.run(state).result()
+  107          self.assertIn('beta_schedule', res)
+  108          self.assertEqual(len(res.beta_schedule), 10)
+  109  
+  110          # geometric interp
+  111          calc = CalculateAnnealingBetaSchedule(length=10, interpolation='geometric')
+  112          res = calc.run(state).result()
+  113          self.assertIn('beta_schedule', res)
+  114          self.assertEqual(len(res.beta_schedule), 10)
+  115  
+  116          # user-provided range
+  117          calc = CalculateAnnealingBetaSchedule(
+  118              length=3, interpolation='linear', beta_range=[0, 1])
+  119          res = calc.run(state).result()
+  120          self.assertIn('beta_schedule', res)
+  121          self.assertEqual(list(res.beta_schedule), [0, 0.5, 1])
+==============================================================
+tests/test_reference_samplers.py:126-133 (function test_smoke)
+  BC 10: line 127 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 127 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  126      def test_smoke(self):
+  127          bqm = dimod.BinaryQuadraticModel.from_ising({}, {'ab': 1})
+  128          state = hybrid.State.from_problem(bqm)
+  129  
+  130          pa = PopulationAnnealing()
+  131          ss = pa.run(state).result().samples
+  132  
+  133          self.assertEqual(ss.first.energy, -1)
+==============================================================
+tests/test_reference_samplers.py:135-143 (function test_range)
+  BC 10: line 136 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 136 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  135      def test_range(self):
+  136          bqm = dimod.BinaryQuadraticModel({0: -1, 1: 0.01}, {}, 0, 'BINARY')
+  137          ground = {0: 1, 1: 0}
+  138          state = hybrid.State.from_problem(bqm)
+  139  
+  140          pa = PopulationAnnealing(num_reads=1, num_iter=10, num_sweeps=100)
+  141          ss = pa.run(state).result().samples
+  142  
+  143          self.assertDictEqual(ss.first.sample, ground)
+=============================================================================
+tests/test_reference_samplers.py:145-153 (function test_custom_beta_schedule)
+  BC 10: line 146 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 146 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  145      def test_custom_beta_schedule(self):
+  146          bqm = dimod.BinaryQuadraticModel({0: -1, 1: 0.01}, {}, 0, 'BINARY')
+  147          ground = {0: 1, 1: 0}
+  148          state = hybrid.State.from_problem(bqm)
+  149  
+  150          pa = PopulationAnnealing(num_reads=1, num_iter=10, num_sweeps=10, beta_range=[0, 1000])
+  151          ss = pa.run(state).result().samples
+  152  
+  153          self.assertDictEqual(ss.first.sample, ground)

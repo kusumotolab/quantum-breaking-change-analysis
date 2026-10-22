@@ -1,0 +1,174 @@
+diff --git a/piqture/data_encoder/image_representations/image_embedding.py b/piqture/data_encoder/image_representations/image_embedding.py
+index eb42a81..1a71daa 100644
+--- a/piqture/data_encoder/image_representations/image_embedding.py
++++ b/piqture/data_encoder/image_representations/image_embedding.py
+@@ -37,7 +37,11 @@ class ImageEmbedding(ABC):
+             pixel_vals, list
+         ):
+             raise TypeError("Input pixel_vals must be of the type list[list].")
+-        pixel_vals = np.array(pixel_vals)
++        try:
++            pixel_vals = np.array(pixel_vals)
++        except ValueError:
++            # Ragged input: newer numpy no longer builds an object array implicitly.
++            pixel_vals = np.array(pixel_vals, dtype=object)
+ 
+         self.colored = colored
+         self.validate_number_pixel_lists(pixel_vals)
+diff --git a/piqture/data_encoder/image_representations/neqr.py b/piqture/data_encoder/image_representations/neqr.py
+index efd112c..43d89e8 100644
+--- a/piqture/data_encoder/image_representations/neqr.py
++++ b/piqture/data_encoder/image_representations/neqr.py
+@@ -63,7 +63,7 @@ class NEQR(ImageEmbedding, ImageMixin):
+         control_qubits = list(range(self.feature_dim))
+         for index, color in enumerate(color_byte):
+             if color == "1":
+-                self.circuit.mct(
++                self.circuit.mcx(
+                     control_qubits=control_qubits, target_qubit=self.feature_dim + index
+                 )
+ 
+diff --git a/piqture/gates/two_qubit_unitary.py b/piqture/gates/two_qubit_unitary.py
+index 0a62843..56c1fe3 100644
+--- a/piqture/gates/two_qubit_unitary.py
++++ b/piqture/gates/two_qubit_unitary.py
+@@ -151,7 +151,7 @@ class TwoQubitUnitary(UnitaryBlock):
+         block.rz(np.pi / 2, 0)
+         block.rz(np.pi / 2, 1)
+         block.ry(np.pi / 2, 1)
+-        block.cnot(1, 0)
++        block.cx(1, 0)
+ 
+         block.rz(parameter_vector[0], 0)
+         block.ry(parameter_vector[1], 0)
+@@ -161,7 +161,7 @@ class TwoQubitUnitary(UnitaryBlock):
+         block.ry(parameter_vector[4], 1)
+         block.rz(parameter_vector[5], 1)
+ 
+-        block.cnot(1, 0)
++        block.cx(1, 0)
+         block.ry(-np.pi / 2, 1)
+         block.rz(-np.pi / 2, 0)
+         block.rz(-np.pi / 2, 1)
+@@ -195,14 +195,14 @@ class TwoQubitUnitary(UnitaryBlock):
+         block.rz(parameter_vector[3], 1)
+         block.ry(parameter_vector[4], 1)
+         block.rz(parameter_vector[5] + np.pi / 2, 1)
+-        block.cnot(1, 0)
++        block.cx(1, 0)
+ 
+         block.rz((2 * parameter_vector[6]) - np.pi / 2, 0)
+         block.ry(np.pi / 2 - (2 * parameter_vector[7]), 1)
+-        block.cnot(0, 1)
++        block.cx(0, 1)
+         block.ry((2 * parameter_vector[8]) - np.pi / 2, 1)
+ 
+-        block.cnot(1, 0)
++        block.cx(1, 0)
+         block.rz(parameter_vector[9], 1)
+         block.ry(parameter_vector[10], 1)
+         block.rz(parameter_vector[11], 1)
+diff --git a/requirements.txt b/requirements.txt
+index bce6f93..6ab8291 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,9 +1,9 @@
+ ipython==8.12.3
+ matplotlib==3.7.4
+-qiskit==0.44.0
+-qiskit_algorithms==0.2.2
+-qiskit_ibmq_provider==0.20.2
+-qiskit_machine_learning==0.7.1
++qiskit==1.0.2
++qiskit_algorithms==0.3.0
++qiskit_ibm_provider==0.10.0
++qiskit_machine_learning==0.7.2
+ setuptools==69.0.3
+ torch==2.2.0
+ torchvision==0.17.0
+diff --git a/tests/data_encoder/image_representations/test_ineqr.py b/tests/data_encoder/image_representations/test_ineqr.py
+index 7f8fcac..a7505d5 100644
+--- a/tests/data_encoder/image_representations/test_ineqr.py
++++ b/tests/data_encoder/image_representations/test_ineqr.py
+@@ -31,20 +31,20 @@ def circuit_2_2():
+     # Pixel vals = [[40, 128], [65, 2]]
+     # Pixel-00
+     circuit.x([0, 1])
+-    circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 2)
+-    circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 4)
++    circuit.mcx(control_qubits=list(range(2)), target_qubit=2 + 2)
++    circuit.mcx(control_qubits=list(range(2)), target_qubit=2 + 4)
+     circuit.x([0, 1])
+     # Pixel-01
+     circuit.x(0)
+-    circuit.mct(control_qubits=list(range(2)), target_qubit=2)
++    circuit.mcx(control_qubits=list(range(2)), target_qubit=2)
+     circuit.x(0)
+     # Pixel-10
+     circuit.x(1)
+-    circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 1)
+-    circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 7)
++    circuit.mcx(control_qubits=list(range(2)), target_qubit=2 + 1)
++    circuit.mcx(control_qubits=list(range(2)), target_qubit=2 + 7)
+     circuit.x(1)
+     # Pixel-11
+-    circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 6)
++    circuit.mcx(control_qubits=list(range(2)), target_qubit=2 + 6)
+ 
+     return circuit
+ 
+@@ -57,19 +57,19 @@ def circuit_4_2():
+     # Pixel vals = [[128, 64, 1, 2], [0, 0, 0, 1]]
+     # Pixel-000
+     circuit.x([0, 1, 2])
+-    circuit.mct(control_qubits=list(range(3)), target_qubit=3)
++    circuit.mcx(control_qubits=list(range(3)), target_qubit=3)
+     circuit.x([0, 1, 2])
+     # Pixel-001
+     circuit.x([0, 1])
+-    circuit.mct(control_qubits=list(range(3)), target_qubit=3 + 1)
++    circuit.mcx(control_qubits=list(range(3)), target_qubit=3 + 1)
+     circuit.x([0, 1])
+     # Pixel-010
+     circuit.x([0, 2])
+-    circuit.mct(control_qubits=list(range(3)), target_qubit=3 + 7)
++    circuit.mcx(control_qubits=list(range(3)), target_qubit=3 + 7)
+     circuit.x([0, 2])
+     # Pixel-011
+     circuit.x(0)
+-    circuit.mct(control_qubits=list(range(3)), target_qubit=3 + 6)
++    circuit.mcx(control_qubits=list(range(3)), target_qubit=3 + 6)
+     circuit.x(0)
+     # Pixel-100
+     circuit.x([1, 2])
+@@ -81,7 +81,7 @@ def circuit_4_2():
+     circuit.x(2)
+     circuit.x(2)
+     # Pixel-111
+-    circuit.mct(control_qubits=list(range(3)), target_qubit=3 + 7)
++    circuit.mcx(control_qubits=list(range(3)), target_qubit=3 + 7)
+ 
+     return circuit
+ 
+@@ -156,7 +156,7 @@ class TestINEQR:
+                 pixel_val_bin = f"{int(x_val):0>8b}"
+                 for index, val in enumerate(pixel_val_bin):
+                     if val == "1":
+-                        test_circuit.mct(
++                        test_circuit.mcx(
+                             control_qubits=list(range(3)), target_qubit=3 + index
+                         )
+ 
+diff --git a/tests/data_encoder/image_representations/test_neqr.py b/tests/data_encoder/image_representations/test_neqr.py
+index f0994af..f9c5c3c 100644
+--- a/tests/data_encoder/image_representations/test_neqr.py
++++ b/tests/data_encoder/image_representations/test_neqr.py
+@@ -34,7 +34,7 @@ def neqr_pixel_value_fixture():
+         # Add gates to test_circuit
+         for index, color in enumerate(pixel_val_bin):
+             if color == "1":
+-                test_circuit.mct(list(range(feature_dim)), feature_dim + index)
++                test_circuit.mcx(list(range(feature_dim)), feature_dim + index)
+         return test_circuit
+ 
+     return _circuit

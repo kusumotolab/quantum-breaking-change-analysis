@@ -1,0 +1,131 @@
+diff --git a/example.py b/example.py
+index 6e0532a..eb95989 100644
+--- a/example.py
++++ b/example.py
+@@ -1,6 +1,6 @@
+ from qdao import Engine
+ from qiskit.circuit.random import random_circuit
+-from qiskit import transpile
++from qiskit import transpile, qasm2
+ from qiskit_aer import Aer
+ 
+ num_qubits = 12
+@@ -20,7 +20,7 @@ eng.run()
+ # First transform qiskit circuit to a quafu circuit
+ from quafu import QuantumCircuit
+ quafu_circ = QuantumCircuit(1)
+-quafu_circ.from_openqasm(circ.qasm())
++quafu_circ.from_openqasm(qasm2.dumps(circ))
+ 
+ # Create a new engine using quafu backend
+ eng = Engine(circuit=quafu_circ, num_primary=num_primary, num_local=num_local, backend="quafu")
+diff --git a/qdao/qiskit/gate.py b/qdao/qiskit/gate.py
+index d07ecb7..40d45db 100644
+--- a/qdao/qiskit/gate.py
++++ b/qdao/qiskit/gate.py
+@@ -68,7 +68,7 @@ class Gate(Instruction):
+         Raises:
+             CircuitError: If Gate is not unitary
+         """
+-        from qiskit.extensions.unitary import (
++        from qiskit.circuit.library import (
+             UnitaryGate,
+         )  # pylint: disable=cyclic-import
+         from qiskit.quantum_info.operators import (
+diff --git a/qdao/qiskit/instruction.py b/qdao/qiskit/instruction.py
+index 84d214f..09b81d5 100644
+--- a/qdao/qiskit/instruction.py
++++ b/qdao/qiskit/instruction.py
+@@ -42,7 +42,7 @@ from qiskit.circuit.exceptions import CircuitError
+ from qiskit.circuit.operation import Operation
+ from qiskit.circuit.parameter import ParameterExpression
+ from qiskit.circuit.quantumregister import QuantumRegister
+-from qiskit.qasm.exceptions import QasmError
++from qiskit.exceptions import QiskitError
+ from qiskit.qobj.qasm_qobj import QasmQobjInstruction
+ 
+ from .tools import pi_check
+@@ -476,7 +476,7 @@ class Instruction(Operation):
+         if self.condition is None:
+             return string
+         if not isinstance(self.condition[0], ClassicalRegister):
+-            raise QasmError(
++            raise QiskitError(
+                 "OpenQASM 2 can only condition on registers, but got '{self.condition[0]}'"
+             )
+         return "if(%s==%d) " % (self.condition[0].name, self.condition[1]) + string
+diff --git a/tests/qdao/engine_test.py b/tests/qdao/engine_test.py
+index c517b46..7b615d7 100644
+--- a/tests/qdao/engine_test.py
++++ b/tests/qdao/engine_test.py
+@@ -6,6 +6,7 @@ from qiskit import QuantumCircuit, qiskit
+ 
+ from qiskit.compiler import transpile
+ from qiskit.quantum_info import Statevector
++from qiskit import qasm2
+ from qdao.circuit import BaselinePartitioner
+ from qdao.simulator import QdaoSimObj
+ 
+@@ -181,7 +182,7 @@ class TestEngine(QdaoBaseTest):
+             circ = random_circuit(NQ, D, max_operands=MAX_OP, measure=False)
+             circ = transpile(circ, self._sv_sim)
+             with open(QCS_BENCHMARKS_DIR + circ_name, "w") as f:
+-                f.write(circ.qasm())
++                f.write(qasm2.dumps(circ))
+         else:
+             print(
+                 "\n:::Reusing existing bench:::::{}::::::::\n".format(
+@@ -231,7 +232,7 @@ class TestEngine(QdaoBaseTest):
+         from quafu.circuits.quantum_circuit import QuantumCircuit
+ 
+         quafu_circ = QuantumCircuit(1)
+-        quafu_circ.from_openqasm(circ.qasm())
++        quafu_circ.from_openqasm(qasm2.dumps(circ))
+         # quafu_circ = qasm_to_circuit(circ.qasm())
+ 
+         from quafu.simulators.simulator import simulate
+@@ -261,7 +262,7 @@ class TestEngine(QdaoBaseTest):
+         from quafu.circuits.quantum_circuit import QuantumCircuit
+ 
+         quafu_circ = QuantumCircuit(1)
+-        quafu_circ.from_openqasm(circ.qasm())
++        quafu_circ.from_openqasm(qasm2.dumps(circ))
+         # quafu_circ = qasm_to_circuit(circ.qasm())
+ 
+         from quafu.simulators.simulator import simulate
+@@ -291,7 +292,7 @@ class TestEngine(QdaoBaseTest):
+         from quafu.circuits.quantum_circuit import QuantumCircuit
+ 
+         quafu_circ = QuantumCircuit(1)
+-        quafu_circ.from_openqasm(circ.qasm())
++        quafu_circ.from_openqasm(qasm2.dumps(circ))
+         # quafu_circ = qasm_to_circuit(circ.qasm())
+         print("\nOriginal Circ")
+         quafu_circ.draw_circuit()
+@@ -351,7 +352,7 @@ class TestEngine(QdaoBaseTest):
+         from quafu.circuits.quantum_circuit import QuantumCircuit
+ 
+         quafu_circ = QuantumCircuit(1)
+-        quafu_circ.from_openqasm(circ.qasm())
++        quafu_circ.from_openqasm(qasm2.dumps(circ))
+         # quafu_circ = qasm_to_circuit(circ.qasm())
+         # print("\nOriginal Circ")
+         # quafu_circ.draw_circuit()
+@@ -446,7 +447,7 @@ class TestEngine(QdaoBaseTest):
+             circ = random_circuit(NQ, D, max_operands=MAX_OP, measure=False)
+             circ = transpile(circ, self._sv_sim)
+             with open(QCS_BENCHMARKS_DIR + circ_name, "w") as f:
+-                f.write(circ.qasm())
++                f.write(qasm2.dumps(circ))
+         else:
+             print(
+                 "\n:::Reusing existing bench:::::{}::::::::\n".format(
+@@ -531,7 +532,7 @@ class TestEngine(QdaoBaseTest):
+         from quafu.circuits.quantum_circuit import QuantumCircuit
+ 
+         quafu_circ = QuantumCircuit(1)
+-        quafu_circ.from_openqasm(circ.qasm())
++        quafu_circ.from_openqasm(qasm2.dumps(circ))
+         # quafu_circ = qasm_to_circuit(circ.qasm())
+ 
+         from quafu.simulators.simulator import simulate

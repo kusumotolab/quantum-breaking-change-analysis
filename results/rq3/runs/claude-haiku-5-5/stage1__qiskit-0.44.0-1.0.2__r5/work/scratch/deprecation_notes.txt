@@ -1,0 +1,192 @@
+=== releasenotes/notes/0.45/add-passmanager-module-3ae30cff52cb83f1.yaml
+deprecations:
+  - |
+    The flow controller factory method :meth:`.FlowController.controller_factory` is deprecated
+    along with :meth:`.FlowController.add_flow_controller` and
+    :meth:`.FlowController.remove_flow_controller`,
+    as we are also going to deprecate task construction with
+    keyword arguments in the :meth:`.BasePassManager.append` method.
+    Controllers must be explicitly instantiated and appended to the pass manager.
+    For example, conventional syntax
+
+    .. code-block:: python
+
+        pm.append([task1, task2], condition=lambda x: x["value1"] > 10)
+
+    must be replaced with
+
+    .. code-block:: python
+
+        controller = ConditionalController([task1, task2], condition=lambda x: x["value1"] > 10)
+        pm.append(controller)
+
+    The latter allows more precise control on the order of controllers
+    especially when multiple keyword arguments are specified together, and allows for the
+    construction of general flow controllers that may have more than one pipeline or do not take a
+    single simple conditional function in their constructors.
+  - |
+    The :meth:`.FlowControllerLinear.append`, :meth:`.DoWhileController.append`,
+    and :meth:`.ConditionalController.append` methods are all deprecated immediately.
+    The construction of pass manager task pipeline is the role of :class:`.BasePassManager`,
+    and individual flow controller do not need to implement method like this.  For a flow
+    controller, you should pass all the passes in one go directly to the constructor.
+  - |
+    The general attribute and variable name :code:`passes` is replaced with :code:`tasks`
+    all over the :mod:`qiskit.passmanager` module. Note that a task must indicate a union of pass
+    and controller, and the singular form `pass` conflicts with the Python keyword.
+    In this sense, use of `tasks` is much preferable.
+=== releasenotes/notes/0.45/dag-deprecate-none-args-e6ef868148da275d.yaml
+deprecations:
+  - |
+    Passing ``None`` as the ``qargs`` or ``cargs`` arguments to :meth:`.DAGCircuit.apply_operation_back`
+    or :meth:`~.DAGCircuit.apply_operation_front` is deprecated and will be removed in Qiskit 1.0.
+    This has been explicitly against the typing documentation for some time, but silently accepted
+    by Qiskit.  Instead, simply pass ``()`` rather than ``None``.
+=== releasenotes/notes/0.45/deprecate-algorithm-utils-6cdc5856015a7e65.yaml
+deprecations:
+  - |
+    The algorithm utils in ``qiskit.utils.validation`` and ``qiskit.utils.algorithm_globals``
+    are now deprecated and will be removed in no less than 3 months from the release date.
+    These utils were introduced with the ``qiskit.algorithms`` module to support
+    legacy and primitive-based algorithm workflows. Now that ``qiskit.algorithms`` is deprecated
+    and the primitive-based algorithms codebase has been migrated to a standalone
+    `library <https://github.com/qiskit-community/qiskit-algorithms>`_, these utils are no
+    longer used in the context of Qiskit. If your application allows it, we recommend that
+    you migrate your code to use ``qiskit_algorithms``, where you will be able to import
+    the relevant utilities in ``algorithm_globals`` and ``validation`` from
+    ``qiskit_algorithms.utils``. Please note that legacy functionality has not been migrated
+    to the new package.
+=== releasenotes/notes/0.45/deprecate-bind-parameters-283c94069e8a9142.yaml
+deprecations:
+  - |
+    The method :meth:`.QuantumCircuit.bind_parameters` is now deprecated and will be removed
+    from the codebase in no less than 3 months from the release date. Its functionality
+    overlapped highly with :meth:`.QuantumCircuit.assign_parameters`, and can be totally
+    replaced by it. Please use :meth:`.QuantumCircuit.assign_parameters` instead.
+
+=== releasenotes/notes/0.45/deprecate-duplicates-a871f83bbbe1c96f.yaml
+deprecations:
+  - |
+    Deprecate duplicate gate methods on :class:`.QuantumCircuit`. The rule applied is that
+    the method names reflect that gate names, e.g. the :class:`.CXGate` is added via
+    :meth:`.QuantumCircuit.cx` and not :meth:`.QuantumCircuit.cnot`.
+    The deprecations are:
+
+    * :meth:`.QuantumCircuit.cnot` in favor of :meth:`.QuantumCircuit.cx`
+    * :meth:`.QuantumCircuit.toffoli` in favor of :meth:`.QuantumCircuit.ccx`
+    * :meth:`.QuantumCircuit.fredkin` in favor of :meth:`.QuantumCircuit.cswap`
+    * :meth:`.QuantumCircuit.mct` in favor of :meth:`.QuantumCircuit.mcx`
+    * :meth:`.QuantumCircuit.i` in favor of :meth:`.QuantumCircuit.id`
+
+    Note that :meth:`.QuantumCircuit.i` is the only exception to the rule above, but since
+    :meth:`.QuantumCircuit.id` more intuively represents the identity and is used more, we chose
+    it over its counterpart.
+=== releasenotes/notes/0.45/deprecate-extensions-d7ab3fca19962e2e.yaml
+deprecations:
+  - |
+    To streamline the structure of Qiskit's gates and operations, the :mod:`qiskit.extensions`
+    module is pending deprecation and will be deprecated in a future release.
+    The following objects have been moved to :mod:`qiskit.circuit.library`
+
+    * :class:`~.library.DiagonalGate`,
+    * :class:`~.library.HamiltonianGateGate`,
+    * :class:`~.library.Initialize`,
+    * :class:`~.library.Isometry`,
+    * :class:`~.library.generalized_gates.mcg_up_diag.MCGupDiag`,
+    * :class:`~.library.UCGate`,
+    * :class:`~.library.UCPauliRotGate`,
+    * :class:`~.library.UCRXGate`,
+    * :class:`~.library.UCRYGate`,
+    * :class:`~.library.UCRZGate`,
+    * :class:`~.library.UnitaryGate`.
+
+    These instructions have already been deprecated in this release,
+
+    * :class:`~.SingleQubitUnitary`, instead use :class:`.library.UnitaryGate`,
+    * :class:`~.extensions.Snapshot`, which has been superseded by Qiskit Aer's save instructions,
+
+    along with their circuit methods
+
+    * :meth:`.QuantumCircuit.snapshot`,
+    * :meth:`.QuantumCircuit.squ`.
+
+    In addition, the following circuit methods are pending deprecation
+
+    * :meth:`.QuantumCircuit.diagonal`,
+    * :meth:`.QuantumCircuit.hamiltonian`,
+    * :meth:`.QuantumCircuit.isometry` and :meth:`.QuantumCircuit.iso`,
+    * :meth:`.QuantumCircuit.uc`,
+    * :meth:`.QuantumCircuit.ucrx`,
+    * :meth:`.QuantumCircuit.ucry`,
+    * :meth:`.QuantumCircuit.ucrz`.
+
+    Since the entire module is pending deprecation, so is :class:`.ExtensionError`.
+=== releasenotes/notes/0.45/deprecate-unroller-2081d35d6d83e7e9.yaml
+deprecations:
+  - |
+    The :class:`.Unroller` transpiler pass has been deprecated and will be removed
+    in a future release. The :class:`.Unroller` has been superseded by the
+    :class:`.BasisTranslator` which provides a similar set of functionality but
+    offers it in a more general manner so that you're able to translate a circuit
+    to any universal basis set. The :class:`.Unroller` class only works in situations
+    where the circuit's gate definitions are recursively defined in terms of the target
+    basis; for Qiskit's standard library gates this means :class:`.UGate` and
+    :class:`.CXGate`. If you are using the :class:`.Unroller` pass it can be replaced by
+    using a custom pass manager of the form::
+
+        from qiskit.transpiler import PassManager
+        from qiskit.transpiler.passes import UnrollCustomDefinitions, BasisTranslator
+        from qiskit.circuit.equivalence_library import SessionEquivalenceLibrary as sel
+
+        pm = PassManager(
+            [
+                UnrollCustomDefinitions(sel, basis_gates=basis_gates),
+                BasisTranslator(sel, target_basis=basis_gates),
+            ]
+        )
+        pm.run(circuit)
+  - |
+    The use of the value ``"unroller"`` for the ``translation_method`` keyword
+    argument on the :func:`.transpile` and :func:`.generate_preset_pass_manager`
+    has been deprecated. This translation stage plugin will be removed from
+    Qiskit in a future release as it has been superseded by the default
+    ``"translator"`` method which will work similarly to the ``"unroller"`` plugin
+    but support a broader set of target backends.
+
+=== releasenotes/notes/0.45/fix-timeline-draw-unscheduled-warning-873f7a24c6b51e2c.yaml
+deprecations:
+  - |
+    Passing a circuit to :func:`qiskit.visualization.timeline_drawer` that does not have scheduled
+    node start-time information is deprecated.  Only circuits that have gone through one of the
+    scheduling analysis passes (for example :class:`.ALAPScheduleAnalysis` or
+    :class:`.ASAPScheduleAnalysis`) can be visualised.  If you have used one of the old-style
+    scheduling passes (for example :class:`.ALAPSchedule` or :class:`.ASAPSchedule`), you can
+    propagate the scheduling information by running::
+
+      from qiskit import transpile
+      from qiskit.transpiler import InstructionDurations
+
+      scheduled = transpile(
+        my_old_style_circuit,
+        optimization_level=0,
+        scheduling_method="alap",
+        instruction_durations=InstructionDurations(),
+      )
+
+    This behaviour was previously intended to be deprecated in Qiskit 0.37, but due to a bug in the
+    warning, it was not displayed to users until now.  The behaviour will be removed in Qiskit 1.0.
+=== releasenotes/notes/0.45/qasm2-new-api-4e1e4803d6a5a175.yaml
+deprecations:
+  - |
+    The little-used :class:`.QuantumCircuit` class data attributes
+    :attr:`~.QuantumCircuit.header` and :attr:`~.QuantumCircuit.extension_lib`
+    are deprecated and scheduled for removal.  These respectively held strings
+    of the OpenQASM 2.0 version header statement and ``qelib1.inc`` include
+    statement.  No alternative will be provided; these were mostly intended
+    as internal details.
+=== releasenotes/notes/1.0/update-primitive-job-f5c9b31f68c3ec3d.yaml
+deprecations_primitives:
+  - |
+    The methods :meth:`.PrimitiveJob.submit` and :meth:`.PrimitiveJob.wait_for_final_state`
+    have been removed following their deprecation in Qiskit 0.46.  These were not intended to be
+    public methods, but were a legacy of an incorrect inheritance structure.

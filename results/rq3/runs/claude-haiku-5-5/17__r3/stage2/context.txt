@@ -1,0 +1,425 @@
+=============================================
+app/model/response_cut_circuits.py:43-61 (if)
+  BC 32: line 44 col 32 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#qasm?
+  BC 33: line 44 col 32 call low via untraced [pylocate]  ref qiskit.circuit.Instruction#qasm?
+  BC 34: line 44 col 32 call low via untraced [pylocate]  ref qiskit.circuit.QuantumRegister#qasm?
+  BC 32: line 46 col 16 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#qasm?
+  BC 33: line 46 col 16 call low via untraced [pylocate]  ref qiskit.circuit.Instruction#qasm?
+  BC 34: line 46 col 16 call low via untraced [pylocate]  ref qiskit.circuit.QuantumRegister#qasm?
+   43          if format == "openqasm2":
+   44              self.subcircuits = [circ.qasm() for circ in subcircuits]
+   45              self.individual_subcircuits = [
+   46                  circ.qasm() for circ in individual_subcircuits
+   47              ]
+   48          elif format == "openqasm3":
+   49              self.subcircuits = [qasm3.dumps(circ) for circ in subcircuits]
+   50              self.individual_subcircuits = [
+   51                  qasm3.dumps(circ) for circ in individual_subcircuits
+   52              ]
+   53          elif format == "qiskit":
+   54              self.subcircuits = [
+   55                  codecs.encode(pickle.dumps(circ), "base64").decode()
+   56                  for circ in subcircuits
+   57              ]
+   58              self.individual_subcircuits = [
+   59                  codecs.encode(pickle.dumps(circ), "base64").decode()
+   60                  for circ in individual_subcircuits
+   61              ]
+=== exit=0
+==================================================
+app/model/response_gate_cut_circuits.py:37-49 (if)
+  BC 32: line 39 col 16 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#qasm?
+  BC 33: line 39 col 16 call low via untraced [pylocate]  ref qiskit.circuit.Instruction#qasm?
+  BC 34: line 39 col 16 call low via untraced [pylocate]  ref qiskit.circuit.QuantumRegister#qasm?
+   37          if format == "openqasm2":
+   38              self.individual_subcircuits = [
+   39                  circ.qasm() for circ in individual_subcircuits
+   40              ]
+   41          elif format == "openqasm3":
+   42              self.individual_subcircuits = [
+   43                  qasm3.dumps(circ) for circ in individual_subcircuits
+   44              ]
+   45          elif format == "qiskit":
+   46              self.individual_subcircuits = [
+   47                  codecs.encode(pickle.dumps(circ), "base64").decode()
+   48                  for circ in individual_subcircuits
+   49              ]
+=== exit=0
+========================================================================
+test/test_gate_cutting.py:24-87 (function _generate_reconstruction_test)
+  BC 31: line 39 col 14 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#bind_parameters?
+   24  def _generate_reconstruction_test(num_qubits=4, partition_labels=None, reps=2):
+   25  
+   26      if partition_labels is None:
+   27          partition_labels = ("A" * (num_qubits // 2)) + ("B" * math.ceil(num_qubits / 2))
+   28  
+   29      circuit = EfficientSU2(
+   30          num_qubits=num_qubits,
+   31          reps=reps,
+   32          entanglement="linear",
+   33          su2_gates=["ry"],
+   34      )
+   35  
+   36      circuit = circuit.decompose()
+   37  
+   38      params = [np.random.random() * 2 * np.pi for _ in circuit.parameters]
+   39      circuit = circuit.bind_parameters(params)
+   40  
+   41      partitioned_problem = partition_problem(
+   42          circuit=circuit,
+   43          partition_labels=partition_labels,
+   44          observables=PauliList(["Z" * circuit.num_qubits]),
+   45      )
+   46      subexperiments, coefficients = generate_cutting_experiments(
+   47          circuits=partitioned_problem.subcircuits,
+   48          observables=partitioned_problem.subobservables,
+   49          num_samples=np.inf,
+   50      )
+   51  
+   52      individual_subcircuits = []
+   53      subcircuit_labels = []
+   54  
+   55      for label, circs in subexperiments.items():
+   56          for sub_circ in circs:
+   57              individual_subcircuits.append(sub_circ)
+   58              subcircuit_labels.append(label)
+   59  
+   60      sampler = Sampler(run_options={"shots": 2 ** 12})
+   61      # Retrieve results from each partition's subexperiments
+   62      results = sampler.run(individual_subcircuits).result()
+   63  
+   64      results_dict = defaultdict(list)
+   65      for label, res in zip(subcircuit_labels, results.quasi_dists):
+   66          results_dict[label].append(res)
+   67  
+   68      reconstructed_counts = reconstruct_distribution(
+   69          results_dict, coefficients, partition_labels
+   70      )
+   71  
+   72      reconstructed_dist = counts_to_array(reconstructed_counts, num_qubits)
+   73  
+   74      results = [
+   75          {"{0:b}".format(key): val for key, val in res.items()}
+   76          for res in results.quasi_dists
+   77      ]
+   78  
+   79      return (
+   80          circuit,
+   81          individual_subcircuits,
+   82          subcircuit_labels,
+   83          reconstructed_dist,
+   84          results,
+   85          coefficients,
+   86          partition_labels,
+   87      )
+================================================================
+test/test_gate_cutting.py:122-154 (function test_reconstruction)
+  BC 32: line 137 col 31 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#qasm?
+  BC 33: line 137 col 31 call low via untraced [pylocate]  ref qiskit.circuit.Instruction#qasm?
+  BC 34: line 137 col 31 call low via untraced [pylocate]  ref qiskit.circuit.QuantumRegister#qasm?
+  122      def test_reconstruction(self):
+  123          (
+  124              circuit,
+  125              subcircuits,
+  126              subcircuit_labels,
+  127              expected,
+  128              results,
+  129              coefficients,
+  130              partition_labels,
+  131          ) = _generate_reconstruction_test(6, reps=1)
+  132  
+  133          response = self.client.post(
+  134              "/gate-cutting/combineResultsQuokka",
+  135              data=json.dumps(
+  136                  {
+  137                      "circuit": circuit.qasm(),
+  138                      "subcircuit_results": results,
+  139                      "cuts": {
+  140                          "subcircuit_labels": subcircuit_labels,
+  141                          "coefficients": [(c, w.value) for c, w in coefficients],
+  142                          "partition_labels": partition_labels,
+  143                      },
+  144                  },
+  145                  cls=NumpyEncoder,
+  146              ),
+  147              content_type="application/json",
+  148          )
+  149          self.assertEqual(response.status_code, 200)
+  150          print(response.get_json())
+  151          actual = counts_to_array(
+  152              {int(key, 2): val for key, val in response.get_json()["result"].items()}, 6
+  153          )
+  154          self.assertTrue((expected == actual).all())
+=== exit=0
+==========================================================
+test/test_partition.py:9-32 (function test_get_partitions)
+  BC 31: line 21 col 18 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#bind_parameters?
+    9      def test_get_partitions(self):
+   10          num_qubits = 7
+   11          num_partitions = 2
+   12          circuit = EfficientSU2(
+   13              num_qubits=num_qubits,
+   14              reps=2,
+   15              entanglement="full",
+   16              su2_gates=["ry"],
+   17          )
+   18          circuit = circuit.decompose()
+   19  
+   20          params = [(np.pi * i) / 16 for i in range(len(circuit.parameters))]
+   21          circuit = circuit.bind_parameters(params)
+   22          partitions, partition_sizes = get_partitions(
+   23              circuit,
+   24              num_partitions=num_partitions,
+   25              max_partition_size=int(np.ceil(num_qubits / 2)),
+   26          )
+   27          print(partitions)
+   28          print(partition_sizes)
+   29          self.assertEquals(len(partition_sizes), num_partitions)
+   30          self.assertTrue(
+   31              all([size <= np.ceil(num_qubits / 2) for size in partition_sizes])
+   32          )
+=== exit=0
+==============================================================
+test/test_reconstruction.py:38-73 (function generate_su2_test)
+  BC 31: line 49 col 14 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#bind_parameters?
+  BC 32: line 67 col 27 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#qasm?
+  BC 33: line 67 col 27 call low via untraced [pylocate]  ref qiskit.circuit.Instruction#qasm?
+  BC 34: line 67 col 27 call low via untraced [pylocate]  ref qiskit.circuit.QuantumRegister#qasm?
+  BC 32: line 69 col 38 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#qasm?
+  BC 33: line 69 col 38 call low via untraced [pylocate]  ref qiskit.circuit.Instruction#qasm?
+  BC 34: line 69 col 38 call low via untraced [pylocate]  ref qiskit.circuit.QuantumRegister#qasm?
+   38  def generate_su2_test(num_qubits):
+   39      circuit = EfficientSU2(
+   40          num_qubits=num_qubits,
+   41          reps=2,
+   42          entanglement="linear",
+   43          su2_gates=["ry"],
+   44      )
+   45  
+   46      circuit = circuit.decompose()
+   47  
+   48      params = [(np.pi * i) / 16 for i in range(len(circuit.parameters))]
+   49      circuit = circuit.bind_parameters(params)
+   50      cuts = cut_circuit_wires(
+   51          circuit=circuit,
+   52          method="automatic",
+   53          max_subcircuit_width=5,
+   54          max_cuts=2,
+   55          num_subcircuits=[2],
+   56      )
+   57      subcircuit_instance_probs_test = evaluate_subcircuits(cuts)
+   58      expected = reconstruct_full_distribution(
+   59          circuit, subcircuit_instance_probs_test, cuts
+   60      )
+   61      individual_subcircuits, init_meas_subcircuit_map = _create_individual_subcircuits(
+   62          cuts["subcircuits"], cuts["complete_path_map"], cuts["num_cuts"]
+   63      )
+   64  
+   65      subcircuit_instance_probabilities = run_subcircuits(individual_subcircuits)
+   66  
+   67      cuts["subcircuits"] = [sc.qasm() for sc in cuts["subcircuits"]]
+   68      cuts["complete_path_map"] = jsonpickle.encode(cuts["complete_path_map"], keys=True)
+   69      cuts["individual_subcircuits"] = [sc.qasm() for sc in individual_subcircuits]
+   70      cuts["init_meas_subcircuit_map"] = jsonpickle.encode(
+   71          init_meas_subcircuit_map, keys=True
+   72      )
+   73      return circuit, subcircuit_instance_probabilities, cuts, expected
+==================================================================
+test/test_reconstruction.py:100-119 (function test_reconstruction)
+  BC 32: line 109 col 31 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#qasm?
+  BC 33: line 109 col 31 call low via untraced [pylocate]  ref qiskit.circuit.Instruction#qasm?
+  BC 34: line 109 col 31 call low via untraced [pylocate]  ref qiskit.circuit.QuantumRegister#qasm?
+  100      def test_reconstruction(self):
+  101          circuit, subcircuit_instance_probabilities, cuts, expected = generate_su2_test(
+  102              8
+  103          )
+  104          print(expected)
+  105          response = self.client.post(
+  106              "/combineResults",
+  107              data=json.dumps(
+  108                  {
+  109                      "circuit": circuit.qasm(),
+  110                      "subcircuit_results": subcircuit_instance_probabilities,
+  111                      "cuts": cuts,
+  112                  },
+  113                  cls=NumpyEncoder,
+  114              ),
+  115              content_type="application/json",
+  116          )
+  117          self.assertEqual(response.status_code, 200)
+  118          print(response.get_json())
+  119          self.assertTrue((expected == np.array(response.get_json()["result"])).all())
+=========================================================================
+test/test_reconstruction.py:121-142 (function test_reconstruction_quokka)
+  BC 32: line 133 col 31 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#qasm?
+  BC 33: line 133 col 31 call low via untraced [pylocate]  ref qiskit.circuit.Instruction#qasm?
+  BC 34: line 133 col 31 call low via untraced [pylocate]  ref qiskit.circuit.QuantumRegister#qasm?
+  121      def test_reconstruction_quokka(self):
+  122          circuit, subcircuit_instance_probabilities, cuts, expected = generate_su2_test(
+  123              8
+  124          )
+  125          subcircuit_instance_probabilities = convert_subcircuit_probabilites(
+  126              subcircuit_instance_probabilities
+  127          )
+  128  
+  129          response = self.client.post(
+  130              "/combineResultsQuokka",
+  131              data=json.dumps(
+  132                  {
+  133                      "circuit": circuit.qasm(),
+  134                      "subcircuit_results": subcircuit_instance_probabilities,
+  135                      "cuts": cuts,
+  136                  },
+  137                  cls=NumpyEncoder,
+  138              ),
+  139              content_type="application/json",
+  140          )
+  141          self.assertEqual(response.status_code, 200)
+  142          print(response.get_json())
+============================================================================
+test/test_reconstruction.py:144-223 (function test_based_on_cutting_request)
+  BC 78: line 176 col 31 call high via import [pylocate]  call qiskit.transpile
+  BC 79: line 176 col 31 call high via import [pylocate]  call qiskit.transpile
+  BC 80: line 176 col 31 call high via import [pylocate]  call qiskit.transpile
+  BC 81: line 176 col 31 call high via import [pylocate]  call qiskit.transpile
+  144      def test_based_on_cutting_request(self):
+  145          cutting_response_json = {
+  146              "classical_cost": 64,
+  147              "complete_path_map": '{"json://{\\"py/object\\": \\"qiskit.circuit.quantumregister.Qubit\\", \\"_index\\": 0, \\"_register\\": {\\"py/object\\": \\"qiskit.circuit.quantumregister.QuantumRegister\\", \\"py/state\\": {\\"py/tuple\\": [\\"q\\", 4, 5599971484694983219, \\"QuantumRegister(4, \'q\')\\", [{\\"py/id\\": 1}, {\\"py/object\\": \\"qiskit.circuit.quantumregister.Qubit\\", \\"_index\\": 1, \\"_register\\": {\\"py/id\\": 2}, \\"_repr\\": \\"Qubit(QuantumRegister(4, \'q\'), 1)\\", \\"_hash\\": 4542223105230405115}, {\\"py/object\\": \\"qiskit.circuit.quantumregister.Qubit\\", \\"_index\\": 2, \\"_register\\": {\\"py/id\\": 2}, \\"_repr\\": \\"Qubit(QuantumRegister(4, \'q\'), 2)\\", \\"_hash\\": -7396880212377148076}, {\\"py/object\\": \\"qiskit.circuit.quantumregister.Qubit\\", \\"_index\\": 3, \\"_register\\": {\\"py/id\\": 2}, \\"_repr\\": \\"Qubit(QuantumRegister(4, \'q\'), 3)\\", \\"_hash\\": 6156789832359707174}]]}}, \\"_repr\\": \\"Qubit(QuantumRegister(4, \'q\'), 0)\\", \\"_hash\\": -1965417650871593310}": [{"subcircuit_idx": 0, "subcircuit_qubit": {"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 0, "_register": {"py/object": "qiskit.circuit.quantumregister.QuantumRegister", "py/state": {"py/tuple": ["q", 3, 3490688111577352922, "QuantumRegister(3, \'q\')", [{"py/id": 9}, {"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 1, "_register": {"py/id": 10}, "_repr": "Qubit(QuantumRegister(3, \'q\'), 1)", "_hash": -7824235478619360208}, {"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 2, "_register": {"py/id": 10}, "_repr": "Qubit(QuantumRegister(3, \'q\'), 2)", "_hash": -1316594722517361783}]]}}, "_repr": "Qubit(QuantumRegister(3, \'q\'), 0)", "_hash": 4114867838988192983}}], "json://{\\"py/id\\": 4}": [{"subcircuit_idx": 0, "subcircuit_qubit": {"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 1, "_register": {"py/object": "qiskit.circuit.quantumregister.QuantumRegister", "py/state": {"py/tuple": ["q", 3, 3490688111577352922, "QuantumRegister(3, \'q\')", [{"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 0, "_register": {"py/id": 17}, "_repr": "Qubit(QuantumRegister(3, \'q\'), 0)", "_hash": 4114867838988192983}, {"py/id": 16}, {"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 2, "_register": {"py/id": 17}, "_repr": "Qubit(QuantumRegister(3, \'q\'), 2)", "_hash": -1316594722517361783}]]}}, "_repr": "Qubit(QuantumRegister(3, \'q\'), 1)", "_hash": -7824235478619360208}}], "json://{\\"py/id\\": 5}": [{"subcircuit_idx": 0, "subcircuit_qubit": {"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 2, "_register": {"py/object": "qiskit.circuit.quantumregister.QuantumRegister", "py/state": {"py/tuple": ["q", 3, 3490688111577352922, "QuantumRegister(3, \'q\')", [{"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 0, "_register": {"py/id": 24}, "_repr": "Qubit(QuantumRegister(3, \'q\'), 0)", "_hash": 4114867838988192983}, {"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 1, "_register": {"py/id": 24}, "_repr": "Qubit(QuantumRegister(3, \'q\'), 1)", "_hash": -7824235478619360208}, {"py/id": 23}]]}}, "_repr": "Qubit(QuantumRegister(3, \'q\'), 2)", "_hash": -1316594722517361783}}, {"subcircuit_idx": 1, "subcircuit_qubit": {"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 0, "_register": {"py/object": "qiskit.circuit.quantumregister.QuantumRegister", "py/state": {"py/tuple": ["q", 2, 8383762140550049288, "QuantumRegister(2, \'q\')", [{"py/id": 29}, {"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 1, "_register": {"py/id": 30}, "_repr": "Qubit(QuantumRegister(2, \'q\'), 1)", "_hash": 6383189422651298800}]]}}, "_repr": "Qubit(QuantumRegister(2, \'q\'), 0)", "_hash": 4273906049533668503}}], "json://{\\"py/id\\": 6}": [{"subcircuit_idx": 1, "subcircuit_qubit": {"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 1, "_register": {"py/object": "qiskit.circuit.quantumregister.QuantumRegister", "py/state": {"py/tuple": ["q", 2, 8383762140550049288, "QuantumRegister(2, \'q\')", [{"py/object": "qiskit.circuit.quantumregister.Qubit", "_index": 0, "_register": {"py/id": 36}, "_repr": "Qubit(QuantumRegister(2, \'q\'), 0)", "_hash": 4273906049533668503}, {"py/id": 35}]]}}, "_repr": "Qubit(QuantumRegister(2, \'q\'), 1)", "_hash": 6383189422651298800}}]}',
+  148              "counter": {
+  149                  "0": {"O": 1, "d": 3, "depth": 3, "effective": 2, "rho": 0, "size": 3},
+  150                  "1": {"O": 0, "d": 2, "depth": 1, "effective": 2, "rho": 1, "size": 1},
+  151              },
+  152              "individual_subcircuits": [
+  153                  'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[3];\nh q[0];\ncx q[0],q[1];\ncx q[1],q[2];\n',
+  154                  'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[3];\nh q[0];\ncx q[0],q[1];\ncx q[1],q[2];\nh q[2];\n',
+  155                  'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[3];\nh q[0];\ncx q[0],q[1];\ncx q[1],q[2];\nsdg q[2];\nh q[2];\n',
+  156                  'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\ncx q[0],q[1];\n',
+  157                  'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\nx q[0];\ncx q[0],q[1];\n',
+  158                  'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\nh q[0];\ncx q[0],q[1];\n',
+  159                  'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\nh q[0];\ns q[0];\ncx q[0],q[1];\n',
+  160              ],
+  161              "init_meas_subcircuit_map": '{"json://0": {"json://{\\"py/tuple\\": [{\\"py/tuple\\": [\\"zero\\", \\"zero\\", \\"zero\\"]}, {\\"py/tuple\\": [\\"comp\\", \\"comp\\", \\"I\\"]}]}": 0, "json://{\\"py/tuple\\": [{\\"py/tuple\\": [\\"zero\\", \\"zero\\", \\"zero\\"]}, {\\"py/tuple\\": [\\"comp\\", \\"comp\\", \\"Z\\"]}]}": 0, "json://{\\"py/tuple\\": [{\\"py/tuple\\": [\\"zero\\", \\"zero\\", \\"zero\\"]}, {\\"py/tuple\\": [\\"comp\\", \\"comp\\", \\"X\\"]}]}": 1, "json://{\\"py/tuple\\": [{\\"py/tuple\\": [\\"zero\\", \\"zero\\", \\"zero\\"]}, {\\"py/tuple\\": [\\"comp\\", \\"comp\\", \\"Y\\"]}]}": 2}, "json://1": {"json://{\\"py/tuple\\": [{\\"py/tuple\\": [\\"zero\\", \\"zero\\"]}, {\\"py/tuple\\": [\\"comp\\", \\"comp\\"]}]}": 3, "json://{\\"py/tuple\\": [{\\"py/tuple\\": [\\"one\\", \\"zero\\"]}, {\\"py/tuple\\": [\\"comp\\", \\"comp\\"]}]}": 4, "json://{\\"py/tuple\\": [{\\"py/tuple\\": [\\"plus\\", \\"zero\\"]}, {\\"py/tuple\\": [\\"comp\\", \\"comp\\"]}]}": 5, "json://{\\"py/tuple\\": [{\\"py/tuple\\": [\\"plusI\\", \\"zero\\"]}, {\\"py/tuple\\": [\\"comp\\", \\"comp\\"]}]}": 6}}',
+  162              "max_subcircuit_width": 3,
+  163              "num_cuts": 1,
+  164              "subcircuits": [
+  165                  'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[3];\nh q[0];\ncx q[0],q[1];\ncx q[1],q[2];\n',
+  166                  'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\ncx q[0],q[1];\n',
+  167              ],
+  168          }
+  169  
+  170          circuits = [
+  171              QuantumCircuit.from_qasm_str(circ_string)
+  172              for circ_string in cutting_response_json["individual_subcircuits"]
+  173          ]
+  174          [circ.measure_all() for circ in circuits]
+  175          ibm_qpu = AerSimulator()
+  176          transpiled_circuits = [transpile(c, backend=ibm_qpu) for c in circuits]
+  177  
+  178          def execute(transpiled_circuit, shots, backend):
+  179              """Execute the quantum circuit."""
+  180              try:
+  181                  job = backend.run(transpiled_circuit, shots=shots)
+  182                  sleep_timer = 0.5
+  183                  job_status = job.status()
+  184                  while job_status not in JOB_FINAL_STATES:
+  185                      print("The execution is still running")
+  186                      time.sleep(sleep_timer)
+  187                      job_status = job.status()
+  188                      if sleep_timer < 10:
+  189                          sleep_timer = sleep_timer + 1
+  190  
+  191                  return job.result().get_counts()
+  192              except (JobError, JobTimeoutError):
+  193                  return None
+  194  
+  195          exec_results = execute(transpiled_circuits, 1000, ibm_qpu)
+  196          print(exec_results)
+  197  
+  198          response = self.client.post(
+  199              "/combineResultsQuokka",
+  200              data=json.dumps(
+  201                  {
+  202                      "circuit": 'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[4];\ncreg meas[4];\nh q[0];\ncx q[0],q[1];\ncx q[1],q[2];\ncx q[2],q[3];\nbarrier q[0],q[1],q[2],q[3];\nmeasure q[0] -> meas[0];\nmeasure q[1] -> meas[1];\nmeasure q[2] -> meas[2];\nmeasure q[3] -> meas[3];\n',
+  203                      "subcircuit_results": exec_results,
+  204                      "cuts": {
+  205                          "individual_subcircuits": cutting_response_json[
+  206                              "individual_subcircuits"
+  207                          ],
+  208                          "subcircuits": cutting_response_json["subcircuits"],
+  209                          "complete_path_map": cutting_response_json["complete_path_map"],
+  210                          "init_meas_subcircuit_map": cutting_response_json[
+  211                              "init_meas_subcircuit_map"
+  212                          ],
+  213                          "num_cuts": cutting_response_json["num_cuts"],
+  214                      },
+  215                      "circuit_format": "openqasm2",
+  216                      "unnormalized_results": "True",
+  217                      "shot_scaling_factor": 100,
+  218                  }
+  219              ),
+  220              content_type="application/json",
+  221          )
+  222          self.assertEqual(response.status_code, 200)
+  223          print(response.get_json())
+=== exit=0
+=======================================================================================
+test/test_reconstruction_gate_cutting.py:36-91 (function _generate_reconstruction_test)
+  BC 31: line 51 col 14 call low via untraced [pylocate]  ref qiskit.circuit.QuantumCircuit#bind_parameters?
+   36  def _generate_reconstruction_test(num_qubits=4, partition_labels=None, reps=2):
+   37  
+   38      if partition_labels is None:
+   39          partition_labels = ("A" * (num_qubits // 2)) + ("B" * math.ceil(num_qubits / 2))
+   40  
+   41      circuit = EfficientSU2(
+   42          num_qubits=num_qubits,
+   43          reps=reps,
+   44          entanglement="linear",
+   45          su2_gates=["ry"],
+   46      )
+   47  
+   48      circuit = circuit.decompose()
+   49  
+   50      params = [np.random.random() * 2 * np.pi for _ in circuit.parameters]
+   51      circuit = circuit.bind_parameters(params)
+   52  
+   53      observables = PauliList(["Z" * num_qubits])
+   54  
+   55      partitioned_problem = partition_problem(
+   56          circuit=circuit, partition_labels=partition_labels, observables=observables
+   57      )
+   58      subcircuits = partitioned_problem.subcircuits
+   59      subobservables = partitioned_problem.subobservables
+   60      bases = partitioned_problem.bases
+   61  
+   62      subexperiments, coefficients = generate_cutting_experiments(
+   63          circuits=subcircuits, observables=subobservables, num_samples=np.inf
+   64      )
+   65      # Set up a Qiskit Aer Sampler primitive for each circuit partition
+   66      samplers = {
+   67          label: Sampler(run_options={"shots": 2 ** 12})
+   68          for label in subexperiments.keys()
+   69      }
+   70  
+   71      # Retrieve results from each partition's subexperiments
+   72      results = {
+   73          label: sampler.run(subexperiments[label]).result()
+   74          for label, sampler in samplers.items()
+   75      }
+   76  
+   77      sampler_exact = Sampler(run_options={"shots": None})
+   78      qc_meas = circuit.measure_all(inplace=False)
+   79      result_exact = sampler_exact.run(qc_meas).result()
+   80  
+   81      exact_experiment = result_exact.experiments[0]
+   82      exact_distribution = counts_to_array(
+   83          exact_experiment["quasi_dists"],
+   84          exact_experiment["metadata"]["simulator_metadata"]["num_qubits"],
+   85      )
+   86  
+   87      reconstructed_counts = reconstruct_distribution(
+   88          results, coefficients, partition_labels
+   89      )
+   90      reconstructed_dist = counts_to_array(reconstructed_counts, num_qubits)
+   91      return exact_distribution, reconstructed_dist
+=== exit=0

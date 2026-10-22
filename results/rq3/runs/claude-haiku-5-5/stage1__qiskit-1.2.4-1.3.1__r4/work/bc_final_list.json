@@ -1,0 +1,483 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "BC_description": "qiskit.circuit no longer binds random_circuit or random_clifford_circuit. At 1.2.4 qiskit/circuit/__init__.py imports them with 'from .random import random_circuit, random_clifford_circuit'; at 1.3.1 that line is gone (replaced by 'from .twirling import pauli_twirl_2q_gates') and the names are only defined in qiskit.circuit.random (qiskit/circuit/random/__init__.py:15). 'from qiskit.circuit import random_circuit' therefore fails at 1.3.1. Introduced in the 1.3 series (no release note documents the move).",
+      "Reference": [
+        "library qiskit/circuit/__init__.py @1.2.4 (line 1265 'from .random import random_circuit, random_clifford_circuit')",
+        "library qiskit/circuit/__init__.py @1.3.1 (import removed; twirling import added in 3e136d701 'Add pauli_twirl_2q_gates function (#13331)')",
+        "library qiskit/circuit/random/__init__.py @1.3.1:15"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.random_circuit",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.random_clifford_circuit",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from qiskit.circuit import random_circuit, random_clifford_circuit\nAfter: from qiskit.circuit.random import random_circuit, random_clifford_circuit",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 1,
+      "BC_description": "The module qiskit.synthesis.two_qubit.weyl is removed in 1.3.1 (qiskit/synthesis/two_qubit/weyl.py is deleted; no file of that name exists at 1.3.1). It defined the public-looking functions weyl_coordinates and transform_to_magic_basis at 1.2.4. Python-level weyl_coordinates was deleted in 54fe09b21 'Remove duplicated weyl_coordinates python function (#13193)'; its implementation now lives in the Rust extension (crates/accelerate/src/two_qubit_decompose.rs) which is not part of the public Python API. transform_to_magic_basis has no public counterpart at 1.3.1 (the Rust crate has private magic_basis_transform / transform_from_magic_basis helpers, not Python-exposed under that name). The 1.2.4 tests imported weyl_coordinates from this module (test/python/synthesis/test_weyl.py:21 and xx_decompose/test_circuits.py:26).",
+      "Reference": [
+        "library qiskit/synthesis/two_qubit/weyl.py @1.2.4:30 (transform_to_magic_basis), :49 (weyl_coordinates)",
+        "library git ls-tree 1.3.1: no qiskit/synthesis/two_qubit/weyl.py; xx_decompose/weyl.py exists with different functions (apply_reflection, apply_shift, canonical_rotation_circuit)",
+        "library commit 54fe09b21 'Remove duplicated weyl_coordinates python function (#13193)'",
+        "library crates/accelerate/src/two_qubit_decompose.rs:227 @1.3.1"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.synthesis.two_qubit.weyl",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No public replacement at 1.3.1. Before: from qiskit.synthesis.two_qubit.weyl import weyl_coordinates. After: no documented import path; the Rust implementation is private (qiskit._accelerate). Client-side decision required.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No public replacement for weyl_coordinates or transform_to_magic_basis exists at 1.3.1 in the sources checked. Whether a client needs a different computation depends on how it used these functions (weyl coordinates of a 2-qubit unitary, or the magic-basis transform)."
+    },
+    {
+      "Id": 2,
+      "BC_description": "The modules qiskit.circuit.library.data_preparation.z_feature_map and ...zz_feature_map are removed in 1.3.1: at 1.2.4 they held the classes ZFeatureMap and ZZFeatureMap; at 1.3.1 the files are renamed to _z_feature_map.py and _zz_feature_map.py (private) and the package-level names z_feature_map and zz_feature_map are now functions re-exported from pauli_feature_map. Importing the old module path fails. The classes ZFeatureMap and ZZFeatureMap remain exported from qiskit.circuit.library, but are pending-deprecated since 1.3 (@deprecate_func(since='1.3', pending=True)) with the message that the z_feature_map function replaces them and returns a QuantumCircuit rather than a BlueprintCircuit.",
+      "Reference": [
+        "library qiskit/circuit/library/data_preparation/z_feature_map.py @1.2.4 -> _z_feature_map.py @1.3.1 (rename, commit 1ff636130 'Oxidize PauliFeatureMap (#13045)')",
+        "library qiskit/circuit/library/data_preparation/_z_feature_map.py @1.3.1:81 (deprecation message)",
+        "library qiskit/circuit/library/data_preparation/__init__.py @1.3.1:41-43",
+        "library qiskit/circuit/library/__init__.py @1.3.1:650-655 (z_feature_map, ZFeatureMap exports)",
+        "releasenotes/notes/1.3/rust-paulifm-1dc7b1c2dc756614.yaml"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.data_preparation.z_feature_map",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.library.data_preparation.zz_feature_map",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from qiskit.circuit.library.data_preparation.z_feature_map import ZFeatureMap\nAfter: from qiskit.circuit.library import ZFeatureMap (class still exported; deprecated pending). Or use the function: from qiskit.circuit.library import z_feature_map. Note the function returns a plain QuantumCircuit, not a BlueprintCircuit, so code that relied on BlueprintCircuit behaviour (e.g. reps/ .parameters setting) must be re-checked. Same for zz_feature_map / ZZFeatureMap.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 3,
+      "BC_description": "The 15 transpiler HLS plugin classes that were defined in qiskit.transpiler.passes.synthesis.high_level_synthesis at 1.2.4 are moved to qiskit.transpiler.passes.synthesis.hls_plugins (new module in 1.3.x, commit 072548ff0 'Adding MCX synthesis plugins (#12961)'). The old module path no longer binds these names at 1.3.1, so importing them from it fails. The classes themselves exist unchanged in hls_plugins.py at 1.3.1. The module still exports HighLevelSynthesis and HLSConfig.",
+      "Reference": [
+        "library qiskit/transpiler/passes/synthesis/high_level_synthesis.py @1.2.4 (class definitions)",
+        "library qiskit/transpiler/passes/synthesis/hls_plugins.py @1.3.1 (class definitions, e.g. :474 DefaultSynthesisClifford)",
+        "library commit 072548ff0 (adds hls_plugins.py)"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.ACGSynthesisPermutation",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.AGSynthesisClifford",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.BMSynthesisClifford",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.BasicSynthesisPermutation",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.DefaultSynthesisClifford",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.DefaultSynthesisLinearFunction",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.GreedySynthesisClifford",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.KMSSynthesisLinearFunction",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.KMSSynthesisPermutation",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.LayerLnnSynthesisClifford",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.LayerSynthesisClifford",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.PMHSynthesisLinearFunction",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.QFTSynthesisFull",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.QFTSynthesisLine",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.TokenSwapperSynthesisPermutation",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from qiskit.transpiler.passes.synthesis.high_level_synthesis import DefaultSynthesisClifford\nAfter: from qiskit.transpiler.passes.synthesis.hls_plugins import DefaultSynthesisClifford (same for each class listed in the targets)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 4,
+      "BC_description": "Module-level helper functions were removed from Python in 1.3.x during the Rust migration of PauliEvolutionGate and the two-qubit/commutation code. None of them is documented at 1.2.4 (no docs hit); some are used by 1.2.4 library tests. At 1.3.1 these names are not defined in any Python module: product_formula.evolve_pauli, cnot_chain, cnot_fountain, diagonalizing_clifford (commit db0433920 'Prepare PauliEvolutionGate for Rustiq & port it to Rust (#13295)'); two_qubit_decompose.rz_array (no definition at 1.3.1); two_qubit_decompose.Ud and trace_to_fid (now in the private qiskit._accelerate.two_qubit_decompose extension; 1.3.1 tests import Ud from there, commit 653b5b66f); commutation_checker.is_commutation_supported (commit df0ad77fd 'Oxidize commutation checker (#12870)').",
+      "Reference": [
+        "library qiskit/synthesis/evolution/product_formula.py @1.2.4 (def evolve_pauli, cnot_chain, cnot_fountain, diagonalizing_clifford)",
+        "library qiskit/synthesis/two_qubit/two_qubit_decompose.py @1.2.4 (def Ud, rz_array, trace_to_fid)",
+        "library qiskit/circuit/commutation_checker.py @1.2.4 (def is_commutation_supported)",
+        "library test/python/circuit/library/test_evolution_gate.py @1.2.4:23,339-340 (imports cnot_chain, diagonalizing_clifford)",
+        "library test/python/synthesis/test_synthesis.py @1.3.1:66 (imports Ud from qiskit._accelerate.two_qubit_decompose)",
+        "library commits db0433920, 653b5b66f, df0ad77fd"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.synthesis.evolution.product_formula.evolve_pauli",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.synthesis.evolution.product_formula.cnot_chain",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.synthesis.evolution.product_formula.cnot_fountain",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.synthesis.evolution.product_formula.diagonalizing_clifford",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.synthesis.two_qubit.two_qubit_decompose.rz_array",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.synthesis.two_qubit.two_qubit_decompose.Ud",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.synthesis.two_qubit.two_qubit_decompose.trace_to_fid",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.circuit.commutation_checker.is_commutation_supported",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No public replacement at 1.3.1 in the sources checked. Ud/trace_to_fid are only available from the private qiskit._accelerate.two_qubit_decompose module, and must not be imported by client code. For is_commutation_supported, the 1.3 'Parameterized-commutation-checker' note points to the public CommutationChecker class, but it does not state that it replaces this function.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Not documented at 1.2.4 and no public replacement found at 1.3.1. The fix depends on what the client used these helpers for: CommutationChecker for commutation queries; the public PauliEvolutionGate / synthesis APIs for evolution circuits; nothing public for Ud, rz_array, trace_to_fid, cnot_fountain. Whether a client is affected at all needs a check of client imports. Do not replace with private _accelerate imports."
+    },
+    {
+      "Id": 5,
+      "BC_description": "Three helper classes of the basis-translation and calibration passes are removed at 1.3.1: BasisSearchVisitor and StopIfBasisRewritable (qiskit/transpiler/passes/basis/basis_translator.py @1.2.4) and RZXTemplateMap (qiskit/transpiler/passes/calibration/rzx_templates.py @1.2.4). They are not defined anywhere in the 1.3.1 Python or Rust sources checked. The basis translator moved to Rust (crates/accelerate). None is documented at 1.2.4 and none is referenced by 1.2.4 tests.",
+      "Reference": [
+        "library qiskit/transpiler/passes/basis/basis_translator.py @1.2.4 (class BasisSearchVisitor, class StopIfBasisRewritable)",
+        "library qiskit/transpiler/passes/calibration/rzx_templates.py @1.2.4 (class RZXTemplateMap)",
+        "library qiskit/transpiler/passes/calibration/rzx_templates.py @1.3.1 (file still exists; class absent)"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.transpiler.passes.basis.basis_translator.BasisSearchVisitor",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.basis.basis_translator.StopIfBasisRewritable",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.calibration.rzx_templates.RZXTemplateMap",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No public replacement at 1.3.1 in the sources checked.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Undocumented internal classes with no 1.3.1 replacement found. Impact only if a client imports them directly; no client usage evidence is available here."
+    },
+    {
+      "Id": 6,
+      "BC_description": "transpile() and HighLevelSynthesis gain a keyword qubits_initially_zero (default True), which tells the high-level synthesis that all qubits start in |0>. A call that does not pass it now gets this assumption, which can change the output for circuits whose qubits are not zero-initialised. Verified: the keyword is absent from qiskit/ at 1.2.4 and present at 1.3.1 (qiskit/compiler/transpiler.py:98, qiskit/transpiler/passes/synthesis/high_level_synthesis.py:206). Release note: 'The transpile now assumes that the qubits are initially in the state |0>'. Introduced by commit 11e769f30 'Auxiliary qubit tracking in HighLevelSynthesis (#12911)' (release 1.3.0).",
+      "Reference": [
+        "releasenotes/notes/1.3/hls-with-ancillas-d6792b41dfcf4aac.yaml (upgrade_transpiler)",
+        "library qiskit/compiler/transpiler.py @1.3.1:98",
+        "library qiskit/transpiler/passes/synthesis/high_level_synthesis.py @1.3.1:206,244,276",
+        "library commit 11e769f30 (#12911)"
+      ],
+      "bc_type": "optional_param_addition",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.compiler.transpile",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.HighLevelSynthesis",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.HighLevelSynthesis",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.transpiler.passes.synthesis.high_level_synthesis.HighLevelSynthesis",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "qubits_initially_zero",
+              "position": null
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "Before: transpile(qc, backend=backend) for a circuit whose qubits are not in |0>.\nAfter: transpile(qc, backend=backend, qubits_initially_zero=False)\nSame keyword for HighLevelSynthesis(..., qubits_initially_zero=False). Leave the default for circuits that start in |0>.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 7,
+      "BC_description": "qpy.dump now writes format version 13 by default. The signature text of qiskit.qpy.dump is unchanged; its default version = common.QPY_VERSION changes value from 12 (qiskit/qpy/common.py:28 @1.2.4) to 13 (@1.3.1). Payloads written with the default can only be loaded by Qiskit >= 1.3.0. Supported versions at 1.3.1 are 10 to 13, so version=12 keeps 1.2-compatible output. Introduced by commit 0a7690d5a 'Add Qiskit native QPY ParameterExpression serialization (#13356)'.",
+      "Reference": [
+        "releasenotes/notes/1.3/add-qpy-v13-3b22ae33045af6c1.yaml (upgrade_qpy)",
+        "library qiskit/qpy/common.py @1.2.4:28 (QPY_VERSION = 12), @1.3.1:28 (QPY_VERSION = 13), :29 (QPY_COMPATIBILITY_VERSION = 10)",
+        "library qiskit/qpy/interface.py @1.3.1:82-88 (dump signature, version: int = common.QPY_VERSION), :195 (accepted range)",
+        "library commit 0a7690d5a (#13356)"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.qpy.dump",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "version",
+              "position": 4
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "Before: qpy.dump(circuit, fd)\nAfter (for payloads that must load on Qiskit < 1.3): qpy.dump(circuit, fd, version=12)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 8,
+      "BC_description": "QuantumVolume generates different circuits for the same seed. The class now calls the Rust quantum_volume generator (qiskit/circuit/library/quantum_volume.py @1.3.1: 'from qiskit._accelerate.circuit_library import quantum_volume as qv_rs'), whereas 1.2.4 built the circuit with np.random.default_rng(seed) in Python (quantum_volume.py:82 @1.2.4). Unitaries and permutations for a given seed therefore differ. This is a behaviour change behind an unchanged signature, confirmed from the source. Introduced by commit 642debf8b 'Add Rust quantum volume function (#13238)' (release 1.3.0).",
+      "Reference": [
+        "releasenotes/notes/1.3/add-qv-function-a8990e248d5e7e1a.yaml (upgrade_circuits)",
+        "library qiskit/circuit/library/quantum_volume.py @1.2.4:82 (np.random.default_rng), @1.3.1:22 (qv_rs import), :102 (quantum_volume call inside __init__)",
+        "library commit 642debf8b (#13238)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.QuantumVolume",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "No code change is required for correctness in general. For tests or fixtures that pin exact circuits for a seed, regenerate the expected values, or keep the old circuits from Qiskit 1.2 by generating them there with flatten=True and exporting with qpy.dump, then loading them with 1.3.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 9,
+      "BC_description": "BackendSamplerV2 no longer clears circuit metadata before calling the wrapped BackendV2.run(). At 1.2.4 the shared helper in qiskit/primitives/backend_estimator.py (lines 49-63) set circ.metadata = {} for each circuit before running it on the backend. At 1.3.1 the sampler passes clear_metadata=False (qiskit/primitives/backend_sampler_v2.py:192), so the backend sees the circuit metadata. The release note says so explicitly. Introduced by commit 2efb59ce4 'Add meas_level, meas_return, and noise_model options to BackendSamplerV2 (#13357)' (release 1.3.0).",
+      "Reference": [
+        "releasenotes/notes/1.3/backend-sampler-v2-level1-dc13af460cd38454.yaml (upgrade_primitives)",
+        "library qiskit/primitives/backend_estimator.py @1.2.4:49-63 (metadata clearing helper)",
+        "library qiskit/primitives/backend_sampler_v2.py @1.3.1:192 (clear_metadata=False)",
+        "library commit 2efb59ce4 (#13357)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.primitives.BackendSamplerV2",
+            "member": "run",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: sampler = BackendSamplerV2(backend=b); sampler.run(pubs) — the backend received circuits with metadata cleared.\nAfter: for each circuit in the pubs, call circuit.metadata.clear() before sampler.run(pubs) if the backend must see empty metadata.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 10,
+      "BC_description": "Assigning to DAGOpNode.op no longer changes the DAG. DAGOpNode objects returned by DAGCircuit methods are now created on the fly; each is a separate Python object, and the DAG keeps its own copy. The setter (crates/circuit/src/dag_node.rs:305-318 @1.3.1, fn set_op) updates only the node wrapper's instruction, so 'node.op = new_op' inside 'for node in dag.op_nodes()' is silently lost. This was unsound before but is now a silent no-op. The release note states that the mutation must go through DAGCircuit.substitute_node. Introduced by the DAG migration to Rust; release 1.3.0.",
+      "Reference": [
+        "releasenotes/notes/1.3/dag-oxide-60b3d7219cb21703.yaml (upgrade_transpiler)",
+        "library crates/circuit/src/dag_node.rs @1.3.1:305-318 (set_op)",
+        "library crates/circuit/src/dag_circuit.rs @1.3.1:3333 (pyo3 name = substitute_node)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "write",
+        "targets": [
+          {
+            "fqn": "qiskit.dagcircuit.DAGOpNode",
+            "member": "op",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: for node in dag.op_nodes():\n    node.op = new_op\nAfter: for node in dag.op_nodes():\n    dag.substitute_node(node, new_op)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 11,
+      "BC_description": "DAGCircuit.replace_block_with_op now raises DAGCircuitError when an n-qubit operation is placed onto a block of m qubits. At 1.2.4 this was allowed and left the DAG in an invalid state. The fixes note says so explicitly; the Rust method is at crates/circuit/src/dag_circuit.rs:2781 @1.3.1 and returns DAGCircuitError for an empty node_block and when the operation's qargs+cargs count differs from the block's wires (around dag_circuit.rs:2889-2895).",
+      "Reference": [
+        "releasenotes/notes/1.3/raise-on-illegal-replace-block-50cef8da757a580a.yaml (fixes)",
+        "library crates/circuit/src/dag_circuit.rs @1.3.1:2781-2800 (fn replace_block_with_op, DAGCircuitError)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.dagcircuit.DAGCircuit",
+            "member": "replace_block_with_op",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: dag.replace_block_with_op(block_nodes, op, wire_pos_map) with op.num_qubits different from the block width (accepted silently).\nAfter: pass an op whose qubit count equals the block width (the number of entries in wire_pos_map), or catch DAGCircuitError.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 12,
+      "BC_description": "PauliEvolutionGate, EvolvedOperatorAnsatz and PauliFeatureMap now diagonalise Pauli-Y using SX (the SXGate) instead of H·S or RX(-pi/2). The construction calls are unchanged, but the decomposed circuit differs in gate names and counts. Verified: pauli_feature_map.py uses rotation_blocks=HGate() at 1.2.4 (line 148) and circuit.sx(i) at 1.3.1 (line 591). Introduced by commit db0433920 'Prepare PauliEvolutionGate for Rustiq & port it to Rust (#13295)' (release 1.3.0).",
+      "Reference": [
+        "releasenotes/notes/1.3/pauli-evo-plugins-612850146c3f7d49.yaml (upgrade)",
+        "library qiskit/circuit/library/data_preparation/pauli_feature_map.py @1.2.4:148 (HGate rotation block), @1.3.1:591 (circuit.sx(i))",
+        "library commit db0433920 (#13295)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.PauliEvolutionGate",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.EvolvedOperatorAnsatz",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.PauliFeatureMap",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "The note gives no code migration. It recommends building the circuits with Qiskit 1.2 and exporting with qpy.dump, or writing a custom TransformationPass that rewrites SX to the previous basis gate.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No concrete migration is given in the sources. Impact is limited to client code that inspects the decomposed gates, the basis gate names, or exact gate counts. The fix depends on whether the client relies on those, so it must be decided per client."
+    },
+    {
+      "Id": 13,
+      "BC_description": "Python 3.8 is no longer supported. pyproject.toml requires-python changes from '>=3.8' at 1.2.4 (line 8) to '>=3.9' at 1.3.1 (line 8), and the Python 3.8 DeprecationWarning in qiskit/__init__.py is removed. Introduced in release 1.3.0 (commit 775039db4).",
+      "Reference": [
+        "releasenotes/notes/1.3/py3.9-min-now-c9781484a0eb288e.yaml (upgrade)",
+        "library pyproject.toml @1.2.4:8 and @1.3.1:8",
+        "library commit 775039db4 (#13397)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment",
+        "targets": []
+      },
+      "Adaptation_method": "Run the client on Python 3.9 or newer. No code change.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 14,
+      "BC_description": "Gate.control() (the generic control method) now skips translating a gate into the supported basis when the gate is already supported. This can change the synthesis of controlled gates slightly, though the two-qubit gate count should not increase (upgrade note in the 1.3.1 patch release). Verified: Gate.control is defined at qiskit/circuit/gate.py:107 @1.3.1; the change is in the 1.3.1 root-level note.",
+      "Reference": [
+        "releasenotes/notes/fix-mcrz-19d14a8d973a82cb.yaml (upgrade_circuits; root-level note added in the 1.3.1 range, prepared in b7b26e000 'Prepare 1.3.1 (#13556)')",
+        "library qiskit/circuit/gate.py @1.3.1:107 (def control)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.Gate",
+            "member": "control",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "No API change. Re-check any test or fixture that pins the exact gate counts or gate names of a controlled gate.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The upgrade note gives no migration, only that synthesis of controlled gates may change slightly. The impact can only be judged from the client's own tests or expected outputs."
+    }
+  ]
+}

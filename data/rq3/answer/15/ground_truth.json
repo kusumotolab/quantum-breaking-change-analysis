@@ -1,0 +1,67 @@
+{
+  "task_id": "15",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "0.30.1 (qiskit-terra 0.18.3)",
+  "new_version": "0.37.0 (qiskit-terra 0.21.0)",
+  "break_observed": "AttributeError: 'DAGOpNode' object has no attribute 'type' (qvtsim/transpiler_passes.py:146)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "qvtsim/transpiler_passes.py",
+      "before_lines": [146],
+      "before": "preds = [nd for nd in dag.predecessors(node) if nd.type == 'op']",
+      "after": "preds = [nd for nd in dag.predecessors(node) if hasattr(nd, 'op')]",
+      "api": "qiskit.dagcircuit.DAGNode.type",
+      "change": "The DAGNode of terra 0.18.3 had a type attribute ('op'/'in'/'out'), but in 0.19 the nodes were split into DAGOpNode / DAGInNode / DAGOutNode, and the DAGOpNode of 0.21.0 (__slots__ = op, qargs, cargs, sort_key) has no type",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "qvtsim/transpiler_passes.py",
+      "before_lines": [179],
+      "before": "new_dag.apply_operation_back(\n    block[0].op, \n    [qubit_map[q] for q in block[0].qargs],\n    block[0].cargs, block[0].condition\n)",
+      "after": "new_dag.apply_operation_back(\n    block[0].op, \n    [qubit_map[q] for q in block[0].qargs],\n    block[0].cargs\n)",
+      "api": "The condition argument of qiskit.dagcircuit.DAGCircuit.apply_operation_back, and DAGNode.condition",
+      "change": "apply_operation_back(op, qargs, cargs, condition) of terra 0.18.3 became apply_operation_back(op, qargs, cargs) in 0.21.0, and the condition attribute of DAGOpNode is gone too (op.condition holds the condition)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "qvtsim/transpiler_passes.py",
+      "before_lines": [236],
+      "before": "new_dag.apply_operation_back(\n    nd.op, \n    [qubit_map[q] for q in nd.qargs], \n    nd.cargs, \n    nd.condition\n)",
+      "after": "new_dag.apply_operation_back(\n    nd.op, \n    [qubit_map[q] for q in nd.qargs], \n    nd.cargs, \n)",
+      "api": "The condition argument of qiskit.dagcircuit.DAGCircuit.apply_operation_back, and DAGNode.condition",
+      "change": "As S2 (the condition argument and DAGOpNode.condition removed)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "requirements.txt",
+      "before": "qiskit==0.30.1",
+      "after": "qiskit==0.37.0\nqiskit-ignis==0.6.0"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "qvtsim/transpiler_passes.py (line 28 and lines 354-363)",
+      "summary": "In the arbitrary_angles branch of write_circuit, rewrites the decomposition with RXXGate/RYYGate/RZZGate as one with RZZGate only, between basis rotations of U3, and changes the import to RZZGate, U3Gate. RXXGate and RYYGate still exist in terra 0.21.0, so the change is not forced (the review of the benchmark also judged it unrelated to the migration and not forced). The validation notebook uses arbitrary_angles=False (the default), so it does not pass through it."
+    },
+    {
+      "file": "notebooks/QV fitter example.ipynb",
+      "summary": "Adds text (a note that the old way of qiskit-ignis is kept), changes the outputs by running again (ignis's deprecation warnings, numbers, execution counts), and deletes an unused import numpy as np from the first cell. Not a migration."
+    }
+  ]
+}

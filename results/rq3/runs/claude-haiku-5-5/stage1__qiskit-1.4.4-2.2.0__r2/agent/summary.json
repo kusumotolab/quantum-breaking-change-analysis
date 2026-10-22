@@ -1,0 +1,133 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 114
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "6a840b03-553b-42e9-9f07-d4ff2b89d534",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done and `handoff.py validate handoff.json` passed (exit 0). Everything is in `work/`.\n\n**Artifacts in `work/`**\n- `bc_final_list.json`: 63 breaking changes (ids 0–62), checked against the source at both tags.\n- `locator.json`: 173 patterns, compiled by `transform_targets.py`.\n- `locator2.json`: the precision-reviewed patterns.\n- `handoff.json`: created with `--old-commit 4e9c0233…` and `--new-commit c3e4977e…`, `precision_reviewed: true`.\n- `bc_candidate_list.json`: my first draft. The final list supersedes it: I set the `uncertain` flags and corrected two descriptions afterward.\n- `scratch/`: the extracted upgrade-note sections and the precision script.\n\n**What the BCs cover**\n- Removals in 2.0: BackendV1 and the V1 fakes, Provider and ProviderV1, qobj and assemble, Pulse and scheduler, pulse calibrations, the V1 primitives, the deprecated decorators, `Instruction.c_if`/`condition`/`duration`, `InstructionSet.c_if`, `DAGOpNode(dag=)`, the removed transpile and Target arguments, and the legacy passes.\n- Default and behaviour changes in source: `generate_routing_passmanager` `seed_transpiler` None→-1, `qpy.dump` version 13→16 and `use_symengine` True→False, `SolovayKitaev` `recursion_degree` 3→5, `qs_decomposition` `opt_a1`/`opt_a2`, `circuit_drawer` `idle_wires`, `ProductFormula` `atomic_evolution` callable signature.\n- Environment-only records (6): 32-bit, Rust MSRV, Python 3.9, sympy, symengine, dateutil. These are not locatable.\n\n**Precision pass**\n- 19 member targets I judged to be specific names on objects clients often pass untyped got `?` (for example `QuantumCircuit#measure_active`, `BackendV2#drive_channel`). `Instruction#c_if` and `InstructionSet#c_if` keep theirs.\n- Generic names (`params`, `control`, `condition`, `duration`, `sort_key`, `configuration`) stay strict.\n- Not run against a client, so the patterns are unverified against real code.\n\n**Dropped**\n- The `Bit`/`Register` \"can no longer be subclassed\" note. The 2.2.0 `Bit` pyclass still has `subclass`, so the source contradicts it.\n\n**Left out on purpose**\n- Decomposition-only changes (HalfAdder, ModularAdder, MCX synthesis, ExcitationPreserving), the C API `size_t` change, the `\"default\"` routing and translation alias, and deprecations that are not yet removals (MCMT, `QuantumCircuit.duration`, `CircuitInstruction` tuple access, circuit-library classes, `propagate_condition`).\n\n**Open items (`RequireInfoFlag: true`, 15 BCs)**\n- Ids 1, 2, 14, 16, 17, 34, 38, 41, 43: no field-level or code-level migration in the sources.\n- Id 28: the notes say `BooleanExpression` was removed, but `qiskit/synthesis/boolean/boolean_expression.py` exists at 2.2.0.\n- Id 42: the error for passing neither `target` nor `durations` is not located in source.\n- Id 52: `use_symengine` default change is in the source but not in any release note.\n- Id 59: `draw()` is not added as a target; its forwarding code was not traced.\n- Id 61: the `UnitaryGate` params change rests on the release note only.\n- Id 62: the subclass target matches every stage plugin, not only translation plugins.",
+  "cost": {
+    "total_cost_usd": 0.6828652950000001,
+    "input_tokens": 92,
+    "output_tokens": 137619,
+    "cache_read_input_tokens": 5935935,
+    "cache_creation_input_tokens": 250605
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1873,
+      "outputTokens": 137653,
+      "cacheReadInputTokens": 5935935,
+      "cacheCreationInputTokens": 250605,
+      "webSearchRequests": 0,
+      "costUSD": 0.6828652950000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 81376,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 601.306,
+  "api_duration_s": 592.155,
+  "turns": 50,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 45,
+    "Write": 1,
+    "Edit": 2
+  },
+  "script_calls": {
+    "transform_targets": 5,
+    "handoff": 5
+  },
+  "bash_commands": 45,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 52,
+        "tool": "Bash",
+        "input": "for d in 2.0 2.1 2.2; do for f in $(git ls-tree -r --name-only 2.2.0 releasenotes/notes/$d); do git show 2.2.0:$f | awk -v F=\"$f\" '/^[A-Za-z_]+:/{p = ($0 ~ /^(upgrade|deprecat|features|fixes|issues)/); if (p) print \"## \" F \" :: \" $0; next} p{print}'; done; done > /home/usr/experiment-pybdupdater",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 57,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.4.4-2.2.0__r2/work/scratch && awk '/^## /{p = ($0 ~ /:: (upgrade|deprecat)/); if(p) print; next} p' upgrade_sections.txt > upg_only.txt; wc -l upg_only.txt; grep '^## ' upg_only.txt | wc -l; sed -n '1,400p' upg_only.txt\nF",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 493
+  },
+  "launch": {
+    "started": "2026-10-16T02:57:08",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T03:07:11",
+    "wall_s": 602.3,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.4.4\",\n  \"new_version\": \"2.2.0\",\n  \"bc_count\": 63,\n  \"pattern_count\": 173,\n  \"handoff_sha256\": \"309e2c405584eaf257dff701e9b75a3c1d392012950db3c2c05797300f4cff61\",\n  \"bc_list_sha256\": \"da7842ce6ab67ca21676e9cdf37471b4240ee20b922dd47a91f76b264021a348\",\n  \"pattern_file_sha256\": \"80fac7cd3c1f1a40ab79fd61d44fee57e7c8f1411f7d70815e53d81d237b9528\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.4.4-2.2.0__r2/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.4.4-2.2.0__r2/work/locator2.json\"\n}\n"
+  }
+}

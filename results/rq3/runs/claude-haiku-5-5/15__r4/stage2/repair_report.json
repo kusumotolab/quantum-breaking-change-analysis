@@ -1,0 +1,450 @@
+{
+  "schema_version": "py-1",
+  "handoff": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/15__r4/stage1/handoff.json",
+  "handoff_sha256": "8a4598d462511b4ed5f41dacfdd4fe056ca5ffd373dc34039cf0c2c4b9ed828d",
+  "bc_list_sha256": "9b30e7f101794fdc96b3f41f37975837e30cb219e6408af2cade706cb086d0bc",
+  "pattern_file_sha256": "3c43c427b4a12fb813b699f7fa50d342ff25fa7bb526c118c5fdbe9e7764e6ae",
+  "preflight": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/15__r4/stage2/preflight.json",
+  "preflight_sha256": "84459f1466e43c23ba83cc04cd0c5a4e81ad82154b9241464cacc605b5a9113e",
+  "locate_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/15__r4/stage2/locate-run.json",
+  "locate_run_sha256": "4a8fae3c19f4672a459d6c07397645dac3ac7db0a942f1b25ebf766878e2add4",
+  "supplemental_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/15__r4/stage2/supplemental-run.json",
+  "supplemental_run_sha256": "6daba33c4f0912cd02dfcbae6819784a7c30cbd21772775e3522e12be591a91b",
+  "locations_sha256": "1249adfb963539a239d75b425b9e5c2d4213b470bb4bc739117d3f30d5684c88",
+  "target_client_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/15__r4/workspace",
+  "package_name": "qiskit",
+  "new_version": "0.37.0",
+  "state_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/15__r4/stage2",
+  "entries": [
+    {
+      "bc_id": 0,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[0] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 1,
+      "status": "not_found",
+      "hit_count": 12,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[1] = 0 (complete run)",
+        "grep scan: DAGCircuit.compose is never called; compose calls are on QuantumCircuit (qvtsim/utils.py:88,91; qvtsim/transpiler_passes.py:347-364) and QuantumError (qvtsim/error_models.py:98,107)"
+      ],
+      "notes": "No DAGCircuit.compose call site in the client. The compose calls found by text scan are QuantumCircuit / QuantumError receivers, outside this BC."
+    },
+    {
+      "bc_id": 2,
+      "status": "repaired",
+      "hit_count": 6,
+      "changed_files": [
+        "qvtsim/transpiler_passes.py"
+      ],
+      "evidence": [
+        "locator hits: transpiler_passes.py:176 (affected), :217 (unaffected: two arguments), :232 (affected)",
+        "0.37 signature in sandbox: DAGCircuit.apply_operation_back(self, op, qargs=(), cargs=()); reads the condition from op.condition",
+        "probe (seq 11, not a validation command): conditional u2/u1 ops keep their condition through the pass",
+        "validation exec_seq 9 passed"
+      ],
+      "notes": "Removed the fourth positional argument (the old node condition) at :176-180 and :232-237. The BC's c_if Adaptation is not needed: in 0.37 the condition is read from op.condition, so it travels with the instruction. Line :217 passes two arguments and is unchanged. Limit: the 0.18.3 source could not be checked in this stage (GitHub access refused by the isolation hook), so the claim that the old node condition always equals op.condition is not verified against the old version; the QV notebook does not exercise conditional ops, so validation does not cover this branch; the probe does."
+    },
+    {
+      "bc_id": 3,
+      "status": "repaired",
+      "hit_count": 1,
+      "changed_files": [
+        "qvtsim/transpiler_passes.py"
+      ],
+      "evidence": [
+        "validation exec_seq 6 (unedited code) failed: AttributeError 'DAGOpNode' object has no attribute 'type' at transpiler_passes.py:146",
+        "locator: 0 hits (nd is untraced via dag.predecessors); found by the supplemental text scan at :146",
+        "0.37: DAGOpNode is exported from qiskit.dagcircuit; DAGNode has no type attribute (sandbox probe)",
+        "validation exec_seq 9 passed"
+      ],
+      "notes": "Replaced nd.type == 'op' with isinstance(nd, DAGOpNode) and added DAGOpNode to the qiskit.dagcircuit import. RequireInfo asked for a per-call-site check: dag.predecessors() yields in/out wire nodes as well as op nodes, so the isinstance test matches the old 'op' filter. The other DAGNode attribute reads (op/qargs/cargs at :177-179, :185, :201-203, :233-235) are on block nodes that are DAGOpNodes, and those attributes remain on DAGOpNode in 0.37; unchanged."
+    },
+    {
+      "bc_id": 4,
+      "status": "not_found",
+      "hit_count": 10,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[4] = 0 (complete run)",
+        "grep scan: no Pauli import or use; text hits are np.kron and np.random only"
+      ],
+      "notes": "No qiskit.quantum_info.Pauli use in the client. np.kron (error_models.py:60) and np.random (analysis_functions.py, confidence_interval_funcs.py, utils.py) are numpy, not Pauli."
+    },
+    {
+      "bc_id": 5,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[5] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 6,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[6] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 7,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[7] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 8,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[8] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 9,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[9] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 10,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[10] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 11,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[11] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 12,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[12] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 13,
+      "status": "unaffected",
+      "hit_count": 2,
+      "changed_files": [],
+      "evidence": [
+        "locator hits: transpiler_passes.py:118 (self.mirror = mirror) and :209 (self.mirror in mirror_decomposer call)",
+        "source context: self is ApproxBlocks(TransformationPass); mirror is its own __init__ parameter, not an Instruction",
+        "grep scan: no .mirror() call anywhere in the client"
+      ],
+      "notes": "Both low-confidence hits are attribute reads/writes on the pass object, not Instruction.mirror(). Nothing to repair."
+    },
+    {
+      "bc_id": 14,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[14] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 15,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[15] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 16,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[16] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 17,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[17] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 18,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[18] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 19,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[19] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 20,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[20] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 21,
+      "status": "not_found",
+      "hit_count": 1,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[21] = 0 (complete run)",
+        "grep scan: the only 'optimize' text hit is the import of scipy.optimize.root_scalar (utils.py:24)"
+      ],
+      "notes": "The client does not call Optimizer.optimize(). The text hit is an import from scipy, not qiskit."
+    },
+    {
+      "bc_id": 22,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[22] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 23,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[23] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 24,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[24] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 25,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[25] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 26,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[26] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 27,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[27] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 28,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[28] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 29,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[29] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 30,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[30] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 31,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[31] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 32,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[32] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 33,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[33] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 34,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "locate-run hits_per_bc[34] = 0 (complete run)"
+      ],
+      "notes": "No affected use in the client; the locator is complete and no text-scan candidate for this BC is affected."
+    },
+    {
+      "bc_id": 35,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "workspace/setup.py python_requires='>=3.8'",
+        "sandbox image pybd-py:3.9 (Python 3.9.25 per uv venv)"
+      ],
+      "notes": "The client's minimum Python is 3.8, above the 3.7 minimum; the image is 3.9. Nothing to change."
+    },
+    {
+      "bc_id": 36,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep: no python-constraint / constraint / CSPLayout reference in the client (setup.py, requirements.txt, qvtsim/, notebooks/)",
+        "env/locks/new.txt does not list python-constraint"
+      ],
+      "notes": "The client needs no csp-layout extra and does not import python-constraint. Nothing to change."
+    },
+    {
+      "bc_id": 37,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "env/locks/new.txt pins retworkx==0.11.0 (installed in sandbox)",
+        "client does not declare retworkx"
+      ],
+      "notes": "The installed retworkx meets the 0.11.0 minimum. Declared by the lock, not by the client; nothing to change."
+    },
+    {
+      "bc_id": 38,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "env/locks/new.txt pins matplotlib==3.5.1 (installed in sandbox)",
+        "workspace/setup.py matplotlib>=3.5.1"
+      ],
+      "notes": "The installed matplotlib meets the 3.3 minimum for the mpl drawers. Nothing to change."
+    },
+    {
+      "bc_id": 39,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "the sandbox install of env/locks/new.txt succeeded without any source build (42 packages installed; wheels only)"
+      ],
+      "notes": "No Rust build is needed in this environment. The only source build in the install step is the client itself (pure Python)."
+    }
+  ],
+  "extra_install_commands": [],
+  "validation": {
+    "overall": "passed",
+    "commands": [
+      {
+        "command": "cd /w/notebooks && python /tools/nb2py.py '/w/notebooks/QV fitter example.ipynb' /tmp/nb.py && python /tmp/nb.py",
+        "status": "passed",
+        "exec_seq": 12
+      }
+    ]
+  }
+}

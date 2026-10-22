@@ -1,0 +1,109 @@
+diff --git a/README.md b/README.md
+index e34f757..b643a62 100644
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,7 @@ A Python package for generating quantum circuits to simulate lattice SU(N) gauge
+ This codebase is currently at an 'alpha' stage of development. Breaking changes should be expected.
+ 
+ ## Installation
+-The Makefile is configured to automatically set up a Python virtual environment with version ~1.2 of qiskit. To use it:
++The Makefile is configured to automatically set up a Python virtual environment with version ~2.2 of qiskit. To use it:
+ 
+ 1. Run `make venv` to create the Python virtual environment.
+ 2. Run `source .venv/bin/activate` to activate the virtual environment.
+diff --git a/archived-work/trailhead_III_B1.py b/archived-work/trailhead_III_B1.py
+index c54a804..1898be0 100644
+--- a/archived-work/trailhead_III_B1.py
++++ b/archived-work/trailhead_III_B1.py
+@@ -10,7 +10,7 @@ from qiskit.circuit import QuantumCircuit, Parameter
+ from qiskit.quantum_info import Operator
+ 
+ from qiskit_aer.primitives import Sampler#, Estimator
+-from qiskit.primitives import Estimator
++from qiskit.primitives import StatevectorEstimator
+ 
+ from decompose_pauli import to_pauli_vec, from_pauli_vec, remove_zero_entries
+ from Trotter_evol import Trotter_evol2
+@@ -158,13 +158,13 @@ def run_Trotter_electric(tmin, tmax, tsteps, order, trotter_steps):
+     evs = []
+     time = Parameter("time")
+     for _dt in dts:
+-        estimator = Estimator()
++        estimator = StatevectorEstimator()
+         Trotter_steps = [Tstep1_circ(3+17/6, -1.5, -1.5, time), 
+                         Tstep2_circ(-1/4, -1/4, 1/6, time), 
+                         Tstep3_circ(-0.5, -0.5, time)]
+         circuit = Trotter_evol2([], Trotter_steps, time, _dt, order=order, nsteps=trotter_steps)
+-        job = estimator.run(circuit, Operator(electric_energy(1.)), run_options={'nshots': 1000})
+-        evs.append(job.result().values[0])
++        job = estimator.run([(circuit, Operator(electric_energy(1.)))])
++        evs.append(job.result()[0].data.evs)
+ 
+     return dts, evs
+ 
+diff --git a/archived-work/trailhead_IV_A1.py b/archived-work/trailhead_IV_A1.py
+index ebde0f8..8d37669 100644
+--- a/archived-work/trailhead_IV_A1.py
++++ b/archived-work/trailhead_IV_A1.py
+@@ -10,7 +10,7 @@ from qiskit.circuit import QuantumCircuit, Parameter
+ from qiskit.quantum_info import Operator
+ 
+ from qiskit_aer.primitives import Sampler#, Estimator
+-from qiskit.primitives import Estimator
++from qiskit.primitives import StatevectorEstimator
+ 
+ from decompose_pauli import to_pauli_vec, from_pauli_vec, remove_zero_entries
+ from Trotter_evol import Trotter_evol2
+diff --git a/requirements.txt b/requirements.txt
+index 7ec824c..81134de 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -4,8 +4,8 @@ numpy~=2.1
+ pandas~=2.2
+ pytest~=8.3
+ pylatexenc~=2.10
+-qiskit~=1.2
+-qiskit-aer~=0.15
++qiskit~=2.2
++qiskit-aer~=0.17
+ qiskit-qasm3-import~=0.6
+ scipy~=1.14
+ typing_extensions~=4.12
+diff --git a/run/functions.py b/run/functions.py
+index c6fad93..a1337e8 100644
+--- a/run/functions.py
++++ b/run/functions.py
+@@ -337,14 +337,15 @@ def save_circuit(circuit: QuantumCircuit, simulation_identifier: str, script_opt
+         qpy_circuit_filename = simulation_identifier + ".qpy"
+         qpy_file_path = circuits_dir / qpy_circuit_filename
+         with open(qpy_file_path, "wb") as qpy_file:
+-            qpy.dump(circuit, qpy_file)
++            qpy.dump(circuit, qpy_file, version=13)
+     if script_options["save_circuit_diagrams"] is True and circuit_diagram_dir is not None:
+         diagram_filename = simulation_identifier + ".pdf"
+         diagram_file_path = circuit_diagram_dir / diagram_filename
+         circuit.draw(
+             output="mpl",
+             filename=diagram_file_path,
+-            fold=False
++            fold=False,
++            idle_wires=True
+         )
+ 
+ 
+diff --git a/ymcirc/circuit.py b/ymcirc/circuit.py
+index 6621188..066da4f 100644
+--- a/ymcirc/circuit.py
++++ b/ymcirc/circuit.py
+@@ -614,6 +614,11 @@ class LatticeCircuitManager:
+                         bs1_bs2_circuit, inplace=True
+                     )
+             if optimize_circuits is True:
++                # Qiskit >= 2.0 no longer decomposes v-chain MCX gates during transpilation
++                # when no target or basis gates are given, so decompose them explicitly.
++                plaquette_local_rotation_circuit = plaquette_local_rotation_circuit.decompose(
++                    "mcx_vchain*", reps=2
++                )
+                 plaquette_local_rotation_circuit = transpile(
+                     plaquette_local_rotation_circuit, optimization_level=3
+                 )

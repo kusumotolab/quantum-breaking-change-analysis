@@ -1,0 +1,205 @@
+## releasenotes/notes/0.45/expr-rvalue-conditions-8b5d5f7c015658c0.yaml :: features:
+  - |
+    The fields :attr:`.IfElseOp.condition`, :attr:`.WhileLoopOp.condition` and
+    :attr:`.SwitchCaseOp.target` can now be instances of the new runtime classical-expression type
+    :class:`.expr.Expr`.  This is distinct from :class:`.ParameterExpression` because it is
+    evaluated *at runtime* for backends that support such operations.
+
+    These new expressions have significantly more power than the old two-tuple form of supplying
+    classical conditions.  For example, one can now represent equality constraints between two
+    different classical registers, or the logic "or" of two classical bits.  These two examples
+    would look like::
+
+      from qiskit.circuit import QuantumCircuit, ClassicalRegister, QuantumRegister
+      from qiskit.circuit.classical import expr
+
+      qr = QuantumRegister(4)
+      cr1 = ClassicalRegister(2)
+      cr2 = ClassicalRegister(2)
+      qc = QuantumCircuit(qr, cr1, cr2)
+      qc.h(0)
+      qc.cx(0, 1)
+      qc.h(2)
+      qc.cx(2, 3)
+      qc.measure([0, 1, 2, 3], [0, 1, 2, 3])
+
+      # If the two registers are equal to each other.
+      with qc.if_test(expr.equal(cr1, cr2)):
+        qc.x(0)
+
+      # While either of two bits are set.
+      with qc.while_loop(expr.logic_or(cr1[0], cr1[1])):
+        qc.reset(0)
+        qc.reset(1)
+        qc.measure([0, 1], cr1)
+
+    For more examples, see the documentation for :mod:`qiskit.circuit.classical`.
+
+    This is a feature that hardware is only just beginning to support, so Qiskit's support is
+    starting conservatively, and you may well find rough edges in places where hardware doesn't
+    support expressions that look simple in Qiskit.  Please bear with us, and your hardware vendors!
+
+    In this initial release, Qiskit has added the operations:
+
+    * :func:`~.expr.bit_not`
+    * :func:`~.expr.logic_not`
+    * :func:`~.expr.bit_and`
+    * :func:`~.expr.bit_or`
+    * :func:`~.expr.bit_xor`
+    * :func:`~.expr.logic_and`
+    * :func:`~.expr.logic_or`
+    * :func:`~.expr.equal`
+    * :func:`~.expr.not_equal`
+    * :func:`~.expr.less`
+    * :func:`~.expr.less_equal`
+    * :func:`~.expr.greater`
+    * :func:`~.expr.greater_equal`
+
+    These can act on Python integer and Boolean literals, or on :class:`.ClassicalRegister`
+    and :class:`.Clbit` instances.
+
+    All these classical expressions are fully supported through the Qiskit transpiler stack, through
+    QPY serialisation (:mod:`qiskit.qpy`) and for export to OpenQASM 3 (:mod:`qiskit.qasm3`). Import
+    from OpenQASM 3 is currently managed by `a separate package <https://github.com/Qiskit/qiskit-qasm3-import>`__
+    (which is re-exposed via :mod:`qiskit.qasm3`), which we hope will be extended to match the new
+    features in Qiskit.
+  - |
+    In addition to the new representations of classical runtime expressions, some tools for working
+    with these objects have also been added.  A general :class:`~.expr.ExprVisitor` is provided for
+    consumers of these expressions to subclass.  Two utilities based on this structure,
+    :func:`~.expr.iter_vars` and :func:`~.expr.structurally_equivalent`, are also provided, which
+    respectively produce an iterator through the :class:`~.expr.Var` nodes and check whether two
+    :class:`~.expr.Expr` instances are structurally the same, up to some mapping of the
+    :class:`~.expr.Var` nodes contained.
+  - |
+    For those who wish to convert all old-style conditions into new-style :class:`~.expr.Expr` nodes
+    immediately, the function :func:`~.expr.lift_legacy_condition` is provided, though these new
+    expression nodes are not permitted in old-style :attr:`.Instruction.condition` fields, which are
+    due to be replaced by more advanced classical handling such as :class:`.IfElseOp`.
+## releasenotes/notes/0.45/remove-toqm-optional-extra-90e974b64ec4a3bd.yaml :: upgrade:
+  - |
+    The ``toqm`` optional setuptools extra that previously enabled running
+    ``pip install qiskit-terra[topm]`` has been removed as nothing in the
+    Qiskit code base is currently using that package anymore. If you'd like
+    to use the qiskit TOQM transpiler plugin you should install the
+    ``qiskit-toqm`` package directly.
+## releasenotes/notes/1.0/add-token-swapper-synthesis-plugin-4ed5009f5f21519d.yaml :: upgrade:
+  - |
+    Qiskit 1.0 now requires version 0.14.0 of ``rustworkx``. The minimum
+    version requirement was raised to support the new ``token_swapper``
+    :class:`.PermutationGate` synthesis plugin for :class:`.HighLevelSynthesisPlugin`.
+## releasenotes/notes/1.0/bump-msrv-f1449061b057cac5.yaml :: upgrade:
+  - |
+    The minimum supported Rust version for building Qiskit from source is now
+    1.70. This has been raised from the previous minimum supported Rust
+    version of 1.64 in the Qiskit 0.45.x and 0.46.0 release series.
+## releasenotes/notes/1.0/platform-support-f7f693aaf5dec044.yaml :: upgrade:
+  - |
+    The ``symengine`` library is now a hard requirement for all platforms.
+    Previously, ``symengine`` was required only on platforms that had
+    pre-compiled packages available and ``sympy`` would be used as a fallback
+    if it wasn't installed. These split requirements were resulting in increased
+    complexity, as it was necessary to determine which libraries were installed
+    to debug an issue. Requiring ``symengine`` for all systems greatly decreases
+    the complexity and optimizes Qiskit for higher performance. However,
+    users on i686 Linux, 32 bit Windows, and s390x Linux (the platforms without
+    precompiled packages on PyPI) will need to build Symengine from source.
+  - |
+    Support for 32 bit platforms, i686 Linux and 32 bit Windows, on
+    Python < 3.10 has been downgraded from Tier 2 to Tier 3, as documented in
+    the `platform support page <https://docs.quantum.ibm.com/start/install#operating-system-support>`_. This is a consequence of making
+    ``symengine`` required for all users, as there is a lack of pre-compiled packages
+    available for these platforms, so users will need to build Symengine from
+    source.
+  - |
+    For macOS users, the minimum version of macOS is now 10.12. Previously, the
+    precompiled binary wheel packages for macOS x86_64 were published with
+    support for >=10.9. However, because of changes in the
+    `support policy <https://blog.rust-lang.org/2023/09/25/Increasing-Apple-Version-Requirements.html>`__
+    for the Rust programming language the minimum version needed to raised
+    to macOS 10.12. If you're using Qiskit on macOS 10.9 you can probably
+    build Qiskit from source while the Qiskit MSRV (minimum supported Rust
+    version) is < 1.74, but the precompiled binaries published to PyPI will
+    only be compatible with macOS >= 10.12.
+## releasenotes/notes/1.0/psutil-dependancy-removed-bf5366f516d92378.yaml :: upgrade:
+  - |
+    The dependency on `psutil <https://pypi.org/project/psutil/>`__ has been removed. The
+    psutil library was previously only used for detecting the number of physical CPUs and
+    total system memory, however this information provided does not add sufficient value
+    to justify the additional dependencies and overhead so it has been removed. This does
+    mean that the default number of processes used by :func:`.parallel_map` and functions that
+    internally can use :func:`.parallel_map` such as :func:`.transpile` and :meth:`.PassManager.run`
+    may use more or less parallel processes than in previous releases. If you'd like to adjust the
+    number of processes used you can use the new ``num_processes`` argument to those functions, or
+    the ``QISKIT_NUM_PROCS`` environment variable or ``num_processes`` field in a user configuration
+    file (see the `local configuration guide
+    <https://docs.quantum.ibm.com/start/configure-qiskit-local>`__
+    for more details) if you need to adjust the number of processes that Qiskit potentially uses.
+## releasenotes/notes/1.0/remove-pulse-scoped-parameters-fa897399900f2ef2.yaml :: upgrade:
+  - |
+    The ``scoped_parameters`` and ``search_parameters`` methods have been
+    removed from the :class:`.ScheduleBlock` class. These methods returned
+    :class:`.Parameter` objects that partially linked to the parameters in the
+    :class:`.ScheduleBlock` instance but assigning values using these objects did not
+    work correctly. Users should use :attr:`.ScheduleBlock.parameters` instead and
+    iterate through :attr:`.ScheduleBlock.references` and compare to the
+    :attr:`.Schedule.parameters` attributes of the subreferences when needing to
+    distinguish which subroutine a parameter is used in. See `#11654
+    <https://github.com/Qiskit/qiskit/issues/11654>`__ for more information.
+## releasenotes/notes/1.0/remove-qiskit-algorithms-a43541fe24b72208.yaml :: upgrade:
+  - |
+    The ``qiskit.algorithms`` module has been removed, following its deprecation in
+    Qiskit 0.44. The primitive-based algorithms from this module have been migrated to a standalone library (``qiskit_algorithms``)
+    and can be found on PyPI or `GitHub <https://github.com/qiskit-community/qiskit-algorithms>`_.
+    The decision to migrate the algorithms module to a separate package
+    was made to clarify the purpose Qiskit and make a distinction between the tools
+    and libraries built on top of it.
+## releasenotes/notes/1.0/remove_deprecated_legacy_pulse_builder_commands-61b85da62d82fb8c.yaml :: upgrade:
+  - |
+    Removed logic for injecting :class:`.QuantumCircuit` and :class:`.Gate` operations into the
+    pulse context (such as in :func:`.pulse.builder.call`), which was legacy behavior deprecated in
+    Qiskit 0.46. Pulse schedules should be built up as a full schedule context; circuits and gates
+    are a higher level of abstraction.
+
+    This includes the removal of the related functions:
+
+    * ``pulse.builder.call_gate``
+    * ``pulse.builder.cx``
+    * ``pulse.builder.u1``
+    * ``pulse.builder.u2``
+    * ``pulse.builder.u3``
+    * ``pulse.builder.x``
+    * ``pulse.builder.active_transpiler_settings``
+    * ``pulse.builder.active_circuit_scheduler_settings``
+    * ``pulse.builder.transpiler_settings``
+    * ``pulse.builder.circuit_scheduler_settings``
+
+    The ``default_transpiler_settings`` and ``default_circuit_scheduler_settings`` arguments
+    to :func:`.pulse.builder.build` are similarly removed.
+
+    .. code-block:: python
+
+      from qiskit import transpile, schedule, QuantumCircuit, pulse
+      from qiskit.providers.fake_provider import Fake7QPulseV1
+
+      backend = Fake7QPulseV1()
+
+      # Create a schedule from a hardware-based circuit.
+      qc = QuantumCircuit(2)
+      qc.cx(0, 1)
+      qc = transpile(qc, backend)
+      sched = schedule(qc, backend)
+
+      # These pulse schedules can still be called in builder contexts.
+      with pulse.build(backend) as qc_sched:
+        pulse.call(sched)
+
+      # Schedules for certain operations can also be directly retrieved
+      # from BackendV1 instances:
+      sched = backend.defaults().instruction_schedule_map.get('x', (0,))
+
+      # ... and from BackendV2 instances:
+      sched = backend.target['x'][(0,)].calibration
+## releasenotes/notes/1.0/symengine_1-c907ed541eeb9a02.yaml :: upgrade:
+  - |
+    The minimum version required for symengine was bumped to >=0.11.

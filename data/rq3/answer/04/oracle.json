@@ -1,0 +1,48 @@
+{
+  "task_id": "04",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1 of ground_truth.json (1 required site)."
+  ],
+  "table": [
+    {
+      "sites": "S1",
+      "if": "Do not pass analytic to qml.device and keep exact computation (pass shots=None, pass no shots, or read analytic as shots=None)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1",
+      "if": "Change the default to a finite number of shots (shots=1000 and so on)",
+      "label": "not equivalent",
+      "why": "Exact values become sampled values"
+    },
+    {
+      "sites": "S1",
+      "if": "Only pass analytic=None explicitly to avoid the exception",
+      "label": "equivalent",
+      "why": "Computation stays exact, and the values are the same as the original",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S1",
+      "if": "Whether the parameter of get_device is renamed to shots",
+      "label": "either"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1"],
+      "script": "oracle/c1_device.py",
+      "reference": "orig",
+      "what": "With the device made as main.py makes it (get_device(True, wires=2), no other arguments), computes expval(PauliZ(0)) after RX(0.7) three times and compares the values to six decimal places.",
+      "criterion": "S1 is equivalent if the default call (the equivalent of analytic=True) computes exactly. Whether the parameter of get_device is renamed to shots does not matter. Changing the default, which was analytic=True, to a finite number of shots is wrong"
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "A change that only passes analytic=None explicitly, a change made in another way, computes exactly and is labelled semantically equivalent (no run of the 10 makes it)."
+  ]
+}

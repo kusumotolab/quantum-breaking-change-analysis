@@ -1,0 +1,356 @@
+..............................F.......F......F...........F..F........... [ 69%]
+FFFFFFFFFF..................FF.                                          [100%]
+=================================== FAILURES ===================================
+____________________________ GateBlockTest.test_on _____________________________
+
+self = <gates_test.gate_block_test.GateBlockTest testMethod=test_on>
+
+    def test_on(self):
+        cswap_block = GateBlock(FixedWidthGeneratorConstant3())
+        cswap = cirq.CSWAP
+        qubits = cirq.LineQubit.range(cswap_block.num_qubits())
+    
+        test_op_tree_identical_with_simulator(
+            cswap_block.on(*qubits),
+            cswap.on(*qubits),
+>           self
+        )
+
+tests/gates_test/gate_block_test.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+op_tree_1 = <paulicirq.gates.gate_block.GateBlock object at 0x710cd096cf50>.on(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2))
+op_tree_2 = cirq.FREDKIN(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2))
+testcase = <gates_test.gate_block_test.GateBlockTest testMethod=test_on>
+
+    def test_op_tree_identical_with_simulator(
+            op_tree_1: OP_TREE,
+            op_tree_2: OP_TREE,
+            testcase: unittest.TestCase,
+    ):
+        circuit_1 = cirq.Circuit()
+        circuit_1.append(op_tree_1)
+    
+        circuit_2 = cirq.Circuit()
+        circuit_2.append(op_tree_2)
+    
+        testcase.assertEqual(
+            len(circuit_1.all_qubits()),
+            len(circuit_2.all_qubits())
+        )
+        num_qubits = len(circuit_1.all_qubits())
+    
+        for i in range(0, 2 ** num_qubits):
+            simulator_1 = cirq.Simulator()
+            simulator_2 = cirq.Simulator()
+    
+>           state_1 = (simulator_1.simulate(circuit_1, initial_state=i)
+                       .final_state)
+E           AttributeError: 'StateVectorTrialResult' object has no attribute 'final_state'
+
+tests/utils.py:65: AttributeError
+___________________ LinearSymbolicDictTest.test_simulate_lco ___________________
+
+self = <gates_test.linear_combination_test.LinearSymbolicDictTest testMethod=test_simulate_lco>
+
+    def test_simulate_lco(self):
+        lco = LinearCombinationOfOperations({
+            (cirq.X(q0), cirq.H(q1)): 0.5,
+            (cirq.H(q0), cirq.CNOT(q0, q1)): 1.5
+        })
+        lco = cirq.resolve_parameters(lco, {"θ": 0.9})
+>       state = simulate_linear_combination_of_operations(lco, initial_state=0)
+
+tests/gates_test/linear_combination_test.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+lco = cirq.LinearCombinationOfOperations({(cirq.X(cirq.LineQubit(0)), cirq.H(cirq.LineQubit(1))): 0.5, (cirq.H(cirq.LineQubit(0)), cirq.CNOT(cirq.LineQubit(0), cirq.LineQubit(1))): 1.5})
+initial_state = 0
+
+    def simulate_linear_combination_of_operations(
+            lco: LinearCombinationOfOperations,
+            initial_state
+    ) -> np.ndarray:
+        state_vector = 0  # type: np.ndarray
+    
+        if cirq.is_parameterized(lco):
+            raise ValueError("Operations containing parameters are not supported!")
+    
+        for op_tuple, coeff in lco.items():
+            circuit = cirq.Circuit()
+            circuit.append(op_tuple)
+    
+            simulator = cirq.Simulator()
+>           _state = (simulator.simulate(circuit, initial_state=initial_state)
+                      .final_state)  # type: np.ndarray
+E           AttributeError: 'StateVectorTrialResult' object has no attribute 'final_state'
+
+paulicirq/linear_combinations.py:162: AttributeError
+_________________ OverlapTestGateTestOnTwoQubits.test_unequal __________________
+
+self = <gates_test.overlap_test.OverlapTestGateTestOnTwoQubits testMethod=test_unequal>
+
+    def test_unequal(self):
+        """
+        For two states |ψ> and |φ>, as long as they are not equal, if we have
+        large enough number of repeats of overlap tests, there MUST be a test
+        case where the two outcomes of the overlap measurement (O1 and O2) can
+        both be 1 at the same time.
+    
+        """
+        self.circuit.append([
+            cirq.X(self.qubits[0]),
+    
+            cirq.X(self.qubits[1]),
+            cirq.H(self.qubits[1])
+        ])
+    
+        measurement = add_overlap_test(
+            self.qubits[0],
+            self.qubits[1],
+            self.circuit
+        )
+    
+        print(self.circuit)
+    
+        result = self.simulator.run(self.circuit, repetitions=10)
+        print(result)
+        postprocessed_outcome = np.logical_and(
+            result.measurements[measurement + " - pair 0"][:, 0],
+            result.measurements[measurement + " - pair 0"][:, 1]
+        )
+        self.assertTrue(
+>           np.any(postprocessed_outcome)
+        )
+E       AssertionError: False is not true
+
+tests/gates_test/overlap_test.py:82: AssertionError
+----------------------------- Captured stdout call -----------------------------
+0: ───X───────@───H───M('Overlap test measure 0 - pair 0')───
+              │       │
+1: ───X───H───X───────M──────────────────────────────────────
+Overlap test measure 0 - pair 0=0010111100, 0100000001
+______________________ PauliWordExpGateTest.test_simulate ______________________
+
+self = <gates_test.pauli_exp_gates_test.PauliWordExpGateTest testMethod=test_simulate>
+
+    def test_simulate(self):
+        compressed_status = [True, False]
+    
+        rad = 0.75
+        pauli_word = PauliWord("XZYX")
+    
+        for initial_state in range(2 ** len(pauli_word)):
+            results = []
+            for is_compressed in compressed_status:
+                simulator = Simulator()
+                circuit = Circuit()
+                qubits = [GridQubit(i, j) for i in range(3) for j in range(3)]
+                gate = PauliWordExpGate(rad, pauli_word)
+                operation = gate.on(*qubits[0:len(gate.pauli_word)])
+    
+                if is_compressed:
+                    circuit.append(operation)
+                else:
+                    circuit.append(cirq.decompose(operation))
+    
+                result = simulator.simulate(
+                    circuit,
+                    initial_state=initial_state
+                )  # type: cirq.SimulationTrialResult
+                # print(circuit)
+>               print(result.final_state)
+E               AttributeError: 'StateVectorTrialResult' object has no attribute 'final_state'
+
+tests/gates_test/pauli_exp_gates_test.py:168: AttributeError
+____________________ GlobalPhaseGateTest.test_symbolic_gate ____________________
+
+self = <gates_test.pauli_exp_gates_test.GlobalPhaseGateTest testMethod=test_symbolic_gate>
+
+    def test_symbolic_gate(self):
+        sym_circuit = Circuit()
+        qubits = [GridQubit(i, j) for i in range(3) for j in range(3)]
+    
+        gate = GlobalPhaseGate(sympy.Symbol("rad"))
+        sym_circuit.append(
+            gate.on(qubits[0])
+        )
+    
+        print(sym_circuit)
+    
+        rad_list = np.random.rand(10) * 5
+        for rad in rad_list:
+            simulator = Simulator()
+            circuit = cirq.resolve_parameters(sym_circuit, {"rad": rad})
+            result = simulator.simulate(circuit)
+            self.assertTrue(np.allclose(
+>               result.final_state,
+                np.exp(1.0j * rad * np.pi) * np.array([1, 0])
+            ))
+E           AttributeError: 'StateVectorTrialResult' object has no attribute 'final_state'
+
+tests/gates_test/pauli_exp_gates_test.py:218: AttributeError
+----------------------------- Captured stdout call -----------------------------
+(0, 0): ───e^{(rad)πi}───
+________________________ OperationGradTest.test_grad_1 _________________________
+
+self = <grad_test.OperationGradTest testMethod=test_grad_1>
+op = cirq.Rx(rads=sympy.Symbol('rad')).on(cirq.LineQubit(0)), param = rad
+grad_lco = cirq.LinearCombinationOfOperations({(cirq.Rx(rads=sympy.Symbol('rad')).on(cirq.LineQubit(0)), cirq.X(cirq.LineQubit(0))): (-0-0.5j)})
+
+    @ddt.unpack
+    @ddt.data(
+    
+        # d[rx(rad)] / d[
+[... 63250 chars, full output in /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/13__r1/stage2/exec_outputs/main-0018.txt ...]
+r__
+E                 return getattr(parent_module, name)
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E         
+E             AttributeError: module 'cirq' has no attribute 'subwavefunction'
+
+/venv/lib/python3.7/site-packages/tensorflow/python/autograph/impl/api.py:699: AttributeError
+______________________ SubstatesTest.test_entangled_state ______________________
+
+self = <utils_test.SubstatesTest testMethod=test_entangled_state>
+
+    def test_entangled_state(self):
+        entangled_state = cirq.kron(z[0], z[1]) + cirq.kron(z[1], z[0])
+        entangled_state /= np.sqrt(np.conj(entangled_state) @ entangled_state.T)
+        entangled_state_tensor = tf.convert_to_tensor(entangled_state)
+        with self.assertRaisesRegex(
+            ValueError,
+            re.compile(
+                "Input wavefunction could not be factored into pure state over "
+                "indices \[1\]"
+            )
+        ):
+>           substates(entangled_state_tensor, keep_indices=[1])
+
+tests/utils_test.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+paulicirq/utils/_tf.py:78: in substates
+    _substate, elems=states
+/venv/lib/python3.7/site-packages/tensorflow/python/util/deprecation.py:620: in new_func
+    return func(*args, **kwargs)
+/venv/lib/python3.7/site-packages/tensorflow/python/util/deprecation.py:552: in new_func
+    return func(*args, **kwargs)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/map_fn.py:649: in map_fn_v2
+    name=name)
+/venv/lib/python3.7/site-packages/tensorflow/python/util/deprecation.py:552: in new_func
+    return func(*args, **kwargs)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/map_fn.py:505: in map_fn
+    maximum_iterations=n)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/control_flow_ops.py:2795: in while_loop
+    loop_vars = body(*loop_vars)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/control_flow_ops.py:2786: in <lambda>
+    body = lambda i, lv: (i + 1, orig_body(*lv))
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/map_fn.py:489: in compute
+    result_value = autographed_fn(elems_value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def wrapper(*args, **kwargs):
+      """Wrapper that calls the converted version of f."""
+      options = converter.ConversionOptions(
+          recursive=recursive,
+          user_requested=user_requested,
+          optional_features=optional_features)
+      try:
+        with conversion_ctx:
+          return converted_call(f, args, kwargs, options=options)
+      except Exception as e:  # pylint:disable=broad-except
+        if hasattr(e, 'ag_error_metadata'):
+>         raise e.ag_error_metadata.to_exception(e)
+E         AttributeError: in user code:
+E         
+E             File "/w/paulicirq/utils/_tf.py", line 72, in _substate  *
+E                 one_substate = cirq.subwavefunction(
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E         
+E             AttributeError: module 'cirq' has no attribute 'subwavefunction'
+
+/venv/lib/python3.7/site-packages/tensorflow/python/autograph/impl/api.py:699: AttributeError
+=============================== warnings summary ===============================
+../venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131
+../venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131
+  /venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131: DeprecationWarning: invalid escape sequence \/
+    wire_symbols = (r'/\ \/', r'/\ \/', '\/ /\\', '\/ /\\')
+
+tests/grad_test.py:146
+  /w/tests/grad_test.py:146: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+
+tests/grad_test.py:148
+  /w/tests/grad_test.py:148: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+
+tests/utils_test.py:180
+  /w/tests/utils_test.py:180: DeprecationWarning: invalid escape sequence \[
+    "indices \[1\]"
+
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_diagram
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_symbolic_gate
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_unitary
+  /w/tests/gates_test/pauli_exp_gates_test.py:66: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    self.gate = TwoPauliExpGate(Pauli("X"), Pauli("Z"), 0.5)
+
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_symbolic_gate
+  /w/tests/gates_test/pauli_exp_gates_test.py:94: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    gate = TwoPauliExpGate(Pauli("X"), Pauli("Z"), sympy.Symbol("rad"))
+
+tests/gates_test/pauli_exp_gates_test.py: 28 warnings
+tests/grad_test.py: 9 warnings
+  /w/paulicirq/gates/pauli_exp_gates.py:248: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    two_qubit_gate = TwoPauliExpGate(Pauli(rot_axis0), Pauli(rot_axis1), coeff)
+
+tests/grad_test.py: 10 warnings
+  /w/paulicirq/utils/_python.py:26: UserWarning: Function op_grad needs to be tested.
+    warnings.warn("Function {} needs to be tested.".format(self._func.__name__))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/gates_test/gate_block_test.py::GateBlockTest::test_on - Attribut...
+FAILED tests/gates_test/linear_combination_test.py::LinearSymbolicDictTest::test_simulate_lco
+FAILED tests/gates_test/overlap_test.py::OverlapTestGateTestOnTwoQubits::test_unequal
+FAILED tests/gates_test/pauli_exp_gates_test.py::PauliWordExpGateTest::test_simulate
+FAILED tests/gates_test/pauli_exp_gates_test.py::GlobalPhaseGateTest::test_symbolic_gate
+FAILED tests/grad_test.py::OperationGradTest::test_grad_1 - AttributeError: '...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_2 - AttributeError: '...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_4 - AttributeError: '...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_5 - AttributeError: '...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_6 - AttributeError: '...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_7 - AttributeError: '...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_8 - AttributeError: '...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_9 - AttributeError: '...
+FAILED tests/grad_test.py::OpTreeGeneratorGradTest::test_joined_generator - A...
+FAILED tests/grad_test.py::OpTreeGeneratorGradTest::test_simple_generator - A...
+FAILED tests/utils_test.py::SubstatesTest::test_direct_product - AttributeErr...
+FAILED tests/utils_test.py::SubstatesTest::test_entangled_state - AttributeEr...
+17 failed, 86 passed, 7 deselected, 56 warnings in 13.12s
+
+[sandbox] seq=18 exit=1 (14.01s)

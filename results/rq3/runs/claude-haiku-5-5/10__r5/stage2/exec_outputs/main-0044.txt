@@ -1,0 +1,37 @@
+            )
+        self.property_set["node_start_time"] = {}
+
+    def _get_node_duration(
+        self,
+        node: DAGOpNode,
+        dag: DAGCircuit,
+    ) -> int:
+        """A helper method to get duration from node"""
+        indices = [dag.find_bit(qarg).index for qarg in node.qargs]
+
+        if node.name == "delay":
+            # `TimeUnitConversion` already handled the unit conversions.
+            duration = node.op.duration
+        else:
+            unit = "s" if self.durations.dt is None else "dt"
+            try:
+                duration = self.durations.get(node.name, indices, unit=unit)
+            except TranspilerError:
+                duration = None
+
+        if isinstance(duration, ParameterExpression):
+            try:
+                duration = duration.numeric()
+            except TypeError as exc:
+                raise TranspilerError(
+151:    def get(
+152-        self,
+153-        inst: str | qiskit.circuit.Instruction,
+154-        qubits: int | list[int],
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:100:        return self.durations.get(node.name, indices)
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/dynamical_decoupling.py:243:                gate_length = durations.get(gate, physical_index)
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/context_aware_dynamical_decoupling.py:354:            x_duration = instruction_durations.get("x", index)
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/context_aware_dynamical_decoupling.py:365:        dd_sequence_duration = sum(instruction_durations.get(gate, index) for gate in dd_sequence)
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/context_aware_dynamical_decoupling.py:390:                time += instruction_durations.get(gate, index)
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/context_aware_dynamical_decoupling.py:641:        return instruction_durations.get(node.op, indices)
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/scheduling/base_scheduler.py:72:                duration = self.durations.get(node.name, indices, unit=unit)

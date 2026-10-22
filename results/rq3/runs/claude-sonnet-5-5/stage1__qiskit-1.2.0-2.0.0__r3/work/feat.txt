@@ -1,0 +1,95 @@
+### 
+  - |
+    Added a new class :class:`~qiskit.circuit.library.QFTGate` for
+    natively representing Quantum Fourier Transforms (QFTs). The older way
+    of representing QFTs via quantum circuits, see
+    :class:`~qiskit.circuit.library.QFT`, remains for backward compatibility.
+    The new way of representing a QFT via a gate avoids synthesizing its
+    definition circuit when the gate is declared, delaying the actual synthesis to
+    the transpiler. It also allows to easily choose between several different
+    algorithms for synthesizing QFTs, which are available as high-level-synthesis
+    plugins.
+  - |
+    Added a synthesis method :func:`.synth_qft_full` for constructing a QFT circuit
+    assuming a fully-connected architecture.
+  - |
+    Added two high-level-synthesis plugins for synthesizing a
+    :class:`~qiskit.circuit.library.QFTGate`.
+    The class :class:`.QFTSynthesisFull` is based on :func:`.synth_qft_full` and synthesizes
+    a QFT gate assuming all-to-all connectivity.
+    The class :class:`.QFTSynthesisLine` is based on :func:`.synth_qft_line` and synthesizes
+    a QFT gate assuming linear nearest neighbor connectivity.
+### 
+  - |
+    :class:`.MCXVChain` has two new Boolean parameters `relative_phase` and `action_only`.
+    If `action_only` the circuit does not clean the dirty qubits. If `relative_phase`
+    the gate is implemented up to a global phase. Both parameters are used to optimize the
+    decomposition of MCXVChain.
+### 
+  - |
+    Support for level 1 data was added to :class:`~.BackendSamplerV2` as was
+    support for passing options through to the ``run()`` method of the wrapped
+    :class:`~.BackendV2`. The run options can be specified using a
+    ``"run_options"`` entry inside of the ``options`` dicitonary passed to
+    :class:`~.BackendSamplerV2`. The ``"run_options"`` entry should be a
+    dictionary mapping argument names to values for passing to the backend's
+    ``run()`` method. When a ``"meas_level"`` option with a value of 1 is set
+    in the run options, the results from the backend will be treated as level 1
+    results rather as bit arrays (the level 2 format).
+### 
+  - |
+    Added two parameters to :class:`.GenericBackendV2` to exclude error (`noise_info`) and
+    pulse channel information (`pulse_channels`) from the construction of the backend. These parameters
+    are true by default, replicating the initial default behavior of the constructor. A memory-sensitive
+    user may set these options to `False` to reduce the memory overhead by 40x when transpiling on large-
+    scale :class:`.GenericBackendV2`.
+### 
+  - |
+    Support for the Linux aarch64 platform has been promoted to tier 1 support as documented in:
+
+    https://quantum.cloud.ibm.com/docs/guides/install-qiskit#operating-system-support
+
+    from its previous support level of tier 2 in the v1.x release series.
+    
+### 
+  - |
+    Introduced a new C API to build and interact with sparse observables.
+    While the API surface in this release is fairly small - covering only the 
+    :class:`.SparseObservable` class - it represents an important milestone in the evolution
+    of Qiskit, as this is the first time the SDK exposes a public interface in C and it lays the
+    foundation for future expansions of  the Qiskit C interface. 
+    As this is the first public interface in C this is an experimental feature, and if necessary
+    the API may change in a minor version release.
+
+    Detailed syntax and additional information can be found in the 
+    `C API documentation <https://quantum.cloud.ibm.com/docs/api/qiskit-c>`__.
+    A minimal example to construct the 100-qubit observable ``2 X0 Y1 Z2`` is:
+
+    .. code:: c
+
+      #include <complex.h>
+      #include <qiskit.h>
+      #include <stdint.h>
+      #include <stdio.h>
+
+      int main(int argc, char *argv[]) {
+          // build a 100-qubit empty observable
+          uint32_t num_qubits = 100;
+          QkObs *obs = qk_obs_zero(num_qubits);
+
+          // add the term 2 * (X0 Y1 Z2) to the observable
+          complex double coeff = 2;
+          QkBitTerm bit_terms[3] = {QkBitTerm_X, QkBitTerm_Y, QkBitTerm_Z};
+          uint32_t indices[3] = {0, 1, 2};
+          QkObsTerm term = {coeff, 3, bit_terms, indices, num_qubits};
+          qk_obs_add_term(obs, &term);
+
+          // print some properties
+          printf("num_qubits: %u\n", qk_obs_num_qubits(obs));
+          printf("num_terms: %lu\n", qk_obs_num_terms(obs));
+
+          // free the memory allocated for the observable
+          qk_obs_free(obs);
+
+          return 0;
+      }

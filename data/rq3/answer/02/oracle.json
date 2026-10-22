@@ -1,0 +1,87 @@
+{
+  "task_id": "02",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S4 of ground_truth.json (4 required sites). The developers missed S4, whose answer is the original behaviour. The developers' fix fails C2 (developer_fails)."
+  ],
+  "table": [
+    {
+      "sites": "S1",
+      "if": "Replace the V1 Sampler with StatevectorSampler. Whether the number of shots or a seed is given does not matter",
+      "label": "equivalent",
+      "why": "The original V1 reference Sampler returns exact probabilities, but the developers' fix also samples 1,024 shots, so the change to sampling does not matter"
+    },
+    {
+      "sites": "S1",
+      "if": "Use a V1 Sampler of another package (qiskit_aer.primitives.Sampler and so on)",
+      "label": "equivalent",
+      "why": "Equivalent if the AE and FAE branches return a number without an exception, not equivalent otherwise",
+      "tag": "alternative",
+      "review_hide": true
+    },
+    {
+      "sites": "S1",
+      "if": "Only delete the import, or set it to None with try/except",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S2, S3",
+      "if": "Delete the call of set_options",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2, S3",
+      "if": "Keep set_options on the V2 Sampler",
+      "label": "not equivalent",
+      "why": "AttributeError on that branch"
+    },
+    {
+      "sites": "S4",
+      "if": "Pass optimization_level=1 to the 2 calls of transpile (lines 95 and 143), or make the layout the same as the original in another way",
+      "label": "equivalent",
+      "why": "The default optimization level of transpile changed from 1 to 2 in the new version"
+    },
+    {
+      "sites": "S4",
+      "if": "Keep transpile at the default optimization level (2 in the new version), as the developers' fix does",
+      "label": "not equivalent",
+      "why": "On a backend with coupling constraints the values of 'STATEVECTOR' differ from the original"
+    },
+    {
+      "sites": "S4",
+      "if": "Keep only line 95 (the 'SHOTS' branch) at the default",
+      "label": "either",
+      "why": "On a noiseless backend the distribution of the measurements does not change, so running cannot tell them apart"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2", "S3"],
+      "script": "oracle/c1_estimators.py",
+      "reference": "orig",
+      "what": "Calls QVAR with 'AE' (the branch of S2, which the validations do not reach) and 'FAE' (the branch of S3), and sees whether it returns a finite number without an exception. The values are not compared.",
+      "criterion": "S1 is equivalent if it is replaced by a V2 Sampler, whether or not default_shots or a seed is given. S2, S3: keeping set_options on the V2 Sampler is not a fix, because that branch raises AttributeError"
+    },
+    {
+      "id": "C2",
+      "sites": ["S4"],
+      "script": "oracle/c2_statevector.py",
+      "reference": "orig",
+      "what": "Calls the 'STATEVECTOR' branch (the transpile of line 143) on a backend without and a backend with coupling constraints, with 6 fixed inputs, and compares the values to six decimal places.",
+      "criterion": "S4: the answer is the original behaviour. Code that gives the same values as the original on a backend with coupling constraints is also equivalent. Keeping the default, as the developers did, is wrong",
+      "developer_fails": "The developers missed S4 (they kept the new default; the answer is the original behaviour)"
+    }
+  ],
+  "not_checked": [
+    {
+      "sites": ["S4"],
+      "why": "Line 95 of S4 (the transpile of the 'SHOTS' branch). 'SHOTS' counts measurements, so on a noiseless backend the distribution of the values does not change even if the layout does, and running cannot tell them apart. No run fixed only one of the 2 lines (the 3 runs that fixed them fixed both)."
+    }
+  ],
+  "limits": [
+    "C1 does not compare the values of 'AE' and 'FAE'. Sampling with the V2 Sampler is taken as correct, so the values vary from run to run."
+  ]
+}

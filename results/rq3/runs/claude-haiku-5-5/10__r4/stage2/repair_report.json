@@ -1,0 +1,424 @@
+{
+  "schema_version": "py-1",
+  "handoff": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/10__r4/stage1/handoff.json",
+  "handoff_sha256": "c7bb26a9e825779609fa78d1046444dd04d9727c1e87a245a66591221a5d455f",
+  "bc_list_sha256": "89c689047fa0a38d620f946a84e0f52eb001af333b00441d3087d4032010ba45",
+  "pattern_file_sha256": "45f6ef7afcf53a8a968922df7f6375ad4a3c955aab519ff78a86af2c2e6b6f20",
+  "preflight": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/10__r4/stage2/preflight.json",
+  "preflight_sha256": "8b0d6e5c63a99d7d84779f1d3e536b28fda188218fb1dffd2cfd60b181e0b2df",
+  "locate_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/10__r4/stage2/locate-run.json",
+  "locate_run_sha256": "12529fcfaf8265b4d807b749037ab37ab26c652e3e145547b10f9a48f9807c1a",
+  "supplemental_run": null,
+  "supplemental_run_sha256": null,
+  "locations_sha256": "5af4cc68b73f8aef2cbf412fdecffadf04579831ae6b9ba7ff67c517ae12dcf5",
+  "target_client_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/10__r4/workspace",
+  "package_name": "qiskit",
+  "new_version": "2.5.2",
+  "state_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/10__r4/stage2",
+  "entries": [
+    {
+      "bc_id": 0,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "No BackendV1, BackendV2Converter, backend_compat or providers.models use in the client (grep)."
+    },
+    {
+      "bc_id": 1,
+      "status": "repaired",
+      "hit_count": 0,
+      "changed_files": [
+        "qiskit_alice_bob_provider/remote/job.py"
+      ],
+      "evidence": [
+        "stage1 BC 1 Reference: qiskit/qobj absent at 2.5.2",
+        "pytest tests/remote/test_backend.py and tests/remote/test_provider.py pass in the final run"
+      ],
+      "notes": "remote/job.py: QobjExperimentHeader (removed with the qobj workflow) replaced by the free-form dict header that Qiskit 2.5.2 Result reads (result.py: header is a dict, header.get(\"name\")). Result(qobj_id=...) is still accepted and unchanged. The locator had no assemble hits."
+    },
+    {
+      "bc_id": 2,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "No qiskit.primitives Estimator/Sampler/Backend* use in the client."
+    },
+    {
+      "bc_id": 3,
+      "status": "repaired",
+      "hit_count": 3,
+      "changed_files": [
+        "tests/remote/test_backend.py"
+      ],
+      "evidence": [
+        "stage1 BC 3 Reference: qiskit.pulse absent at 2.5.2",
+        "pytest tests/remote/test_backend.py collects and passes"
+      ],
+      "notes": "tests/remote/test_backend.py: the qiskit.pulse Schedule import is removed; the two Schedule() inputs become object(). remote/backend.py run() takes the same NotImplementedError branch for any non-QuantumCircuit input, so the assertions are unchanged. This is a test edit: please review it. Locator hits: 3."
+    },
+    {
+      "bc_id": 4,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "No pulse-calibration transpiler pass use in the client."
+    },
+    {
+      "bc_id": 5,
+      "status": "repaired",
+      "hit_count": 0,
+      "changed_files": [
+        "qiskit_alice_bob_provider/plugins/ab_asap.py"
+      ],
+      "evidence": [
+        "DAGCircuit has no calibrations attribute at 2.5.2 (probe in sandbox)"
+      ],
+      "notes": "plugins/ab_asap.py: CustomTimeUnitConversion read dag.calibrations, which Qiskit 2.5.2 DAGCircuit no longer has (checked: hasattr is False). The branch is removed; calibrations no longer exist in 2.x so it contributed nothing. The locator did not flag it (untraced receiver)."
+    },
+    {
+      "bc_id": 6,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "No Target calibration or pulse-channel member use in the client."
+    },
+    {
+      "bc_id": 7,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "GenericBackendV2 is not used in the client."
+    },
+    {
+      "bc_id": 8,
+      "status": "manual",
+      "hit_count": 5,
+      "changed_files": [
+        "qiskit_alice_bob_provider/local/quantum_errors.py",
+        "tests/local/test_simulation.py"
+      ],
+      "evidence": [
+        "stage1 BC 8 Reference: 2.5.2 Instruction has no condition/duration/unit",
+        "pytest: tests/local/test_simulation.py::test_conditional_instruction FAILED"
+      ],
+      "notes": "Repaired: local/quantum_errors.py drops the instruction.condition check (no condition attribute in 2.x; Delay.duration/unit still exist, so the Delay reads are unaffected). tests/local/test_simulation.py: two c_if(0, 0) calls become if_test((clbits[0], 0)) blocks, same assertions. NOT FINISHED: test_conditional_instruction fails ({\"00\": 1} != {\"10\": 1}) because local/patch/local_noise_pass.py iterates only top-level DAG nodes, so the X inside the if_test block gets no Z-flip noise. Deciding how noise should apply inside control-flow blocks (and checking it against the 1.x semantics) is needed; not changed here."
+    },
+    {
+      "bc_id": 9,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "qiskit.circuit.add_control is not used in the client."
+    },
+    {
+      "bc_id": 10,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "classical_function is not used in the client."
+    },
+    {
+      "bc_id": 11,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "PhaseOracle is not used in the client."
+    },
+    {
+      "bc_id": 12,
+      "status": "repaired",
+      "hit_count": 34,
+      "changed_files": [
+        "qiskit_alice_bob_provider/plugins/state_preparation.py",
+        "qiskit_alice_bob_provider/plugins/ab_asap.py"
+      ],
+      "evidence": [
+        "PassManagerConfig fields at 2.5.2 (probe in sandbox)",
+        "generate_scheduling signature at 2.5.2 (probe in sandbox)"
+      ],
+      "notes": "Transpile calls in tests/ and the client pass no removed kwarg (inst_map, backend_properties, instruction_durations, timing_constraints), so they are unaffected. Repaired: plugins/state_preparation.py drops backend_props=config.backend_properties (no such PassManagerConfig field in 2.5.2); plugins/ab_asap.py drops inst_map= from generate_scheduling (2.5.2 signature: instruction_durations, scheduling_method, timing_constraints, target). Out of the BC list, found by validation and repaired here: (a) ab_asap.py CustomASAPScheduleAnalysis looks up durations with the instruction, because 2.5.2 BaseScheduler passes node.name only and the client durations need params (instruction_durations.py uses inst.params when given an Instruction); (b) ab_asap.py CustomPadDelay reads durations from the target durations, because 2.5.2 BasePadding reads target instruction properties, which hold no duration for the all-to-all entries; (c) ab_asap.py pm.replace() was called with the position inside a task instead of the task index. Also not in the BC list: state_preparation.py DefaultUnitarySynthesis moved to qiskit.transpiler.passes.synthesis.default_unitary_synth_plugin. NOT FINISHED: test_all_gates fails for dcx, ch, cry, crz with QiskitError(\"Failed to decompose unitary\") on the sk_synthesis translation path. Root cause not established."
+    },
+    {
+      "bc_id": 13,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "generate_routing_passmanager is not used in the client."
+    },
+    {
+      "bc_id": 14,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "DenseLayout is not used in the client."
+    },
+    {
+      "bc_id": 15,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "StochasticSwap and routing_method=\"stochastic\" are not used in the client."
+    },
+    {
+      "bc_id": 16,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "CXCancellation is not used in the client."
+    },
+    {
+      "bc_id": 17,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "The client uses ASAPScheduleAnalysis, which 2.5.2 still has; no ASAPSchedule, ALAPSchedule, DynamicalDecoupling or AlignMeasures use."
+    },
+    {
+      "bc_id": 18,
+      "status": "repaired",
+      "hit_count": 4,
+      "changed_files": [
+        "qiskit_alice_bob_provider/local/provider.py",
+        "qiskit_alice_bob_provider/remote/provider.py"
+      ],
+      "evidence": [
+        "qiskit.providers at 2.5.2 exports BackendV2, QiskitBackendNotFoundError and no ProviderV1"
+      ],
+      "notes": "local/provider.py and remote/provider.py: ProviderV1 import and base class removed (no ProviderV1 in 2.5.2 qiskit.providers). remote/provider.py get_backend() no longer calls super().get_backend(); it looks the backend up with self.backends(name) and raises QiskitBackendNotFoundError for zero or several matches. The two error messages are written from memory of the 1.x ProviderV1.get_backend; the 1.3.1 source was not available in this environment, so verify them."
+    },
+    {
+      "bc_id": 19,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "deprecate_function and deprecate_arguments are not used in the client."
+    },
+    {
+      "bc_id": 20,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "BasicSimulator.configuration/run_experiment are not used in the client."
+    },
+    {
+      "bc_id": 21,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "No V1 fake backend is used in the client."
+    },
+    {
+      "bc_id": 22,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "qiskit.result.mitigation is not used in the client."
+    },
+    {
+      "bc_id": 23,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "The internal QuantumCircuit helpers in BC 23 are not used in the client."
+    },
+    {
+      "bc_id": 24,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "DAGCircuit.control_flow_op_nodes is not used in the client."
+    },
+    {
+      "bc_id": 25,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "measure_active is not used in the client."
+    },
+    {
+      "bc_id": 26,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "copy_empty_like is not used in the client."
+    },
+    {
+      "bc_id": 27,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "QuantumCircuit.draw is not called in the client code. README.md line 105 shows transpile(...).draw(); documentation only, not changed."
+    },
+    {
+      "bc_id": 28,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "circuit_drawer is not used in the client."
+    },
+    {
+      "bc_id": 29,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "ProductFormula and atomic_evolution are not used in the client."
+    },
+    {
+      "bc_id": 30,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "qpy is not used in the client."
+    },
+    {
+      "bc_id": 31,
+      "status": "repaired",
+      "hit_count": 0,
+      "changed_files": [
+        "qiskit_alice_bob_provider/plugins/sk_synthesis.py"
+      ],
+      "evidence": [
+        "2.5.2 solovay_kitaev_synthesis.py run(): config.get(\"recursion_degree\", 5)"
+      ],
+      "notes": "plugins/sk_synthesis.py: the plugin config passes recursion_degree=3 (before the caller override), keeping the 1.x default. 2.5.2 SolovayKitaevSynthesis.run() reads config.get(\"recursion_degree\", 5). Tests still pass with 3."
+    },
+    {
+      "bc_id": 32,
+      "status": "repaired",
+      "hit_count": 0,
+      "changed_files": [
+        "qiskit_alice_bob_provider/plugins/sk_synthesis.py",
+        "qiskit_alice_bob_provider/plugins/state_preparation.py"
+      ],
+      "evidence": [
+        "2.5.2 generate_basis_approximations.py: deprecate_func(since=\"2.3\")",
+        "pytest: test_all_gates still FAILED for controlled 2q gates"
+      ],
+      "notes": "plugins/sk_synthesis.py: GateSequence now comes from qiskit.synthesis.discrete_basis.solovay_kitaev (the gate_sequence module is gone) and generate_basic_approximations from qiskit.synthesis.discrete_basis.generate_basis_approximations. The function is deprecated since 2.3 but still works; migrating to SolovayKitaevDecomposition is a follow-up. The client does not load or save basis-approximation files. Also in plugins/state_preparation.py: basis_gates is removed from the kwargs when basic_approximations is set, because 2.5.2 SolovayKitaevDecomposition rejects both together. This is not in the BC list."
+    },
+    {
+      "bc_id": 33,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "qs_decomposition is not used in the client."
+    },
+    {
+      "bc_id": 34,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "No control(annotated=...) use in the client."
+    },
+    {
+      "bc_id": 35,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "excitation_preserving and ExcitationPreserving are not used in the client."
+    },
+    {
+      "bc_id": 36,
+      "status": "repaired",
+      "hit_count": 0,
+      "changed_files": [
+        "pyproject.toml"
+      ],
+      "evidence": [
+        "pyproject.toml requires-python >=3.10 after edit"
+      ],
+      "notes": "pyproject.toml: requires-python raised from >=3.9 to >=3.10 (qiskit 2.5.2 requires >=3.10). The sandbox runs CPython 3.12.15."
+    },
+    {
+      "bc_id": 37,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "The client does not declare numpy or scipy. The sandbox environment has numpy 2.5.3 and scipy 1.18.1, which satisfy NumPy>=2.0 and SciPy>=1.14."
+    },
+    {
+      "bc_id": 38,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "The client does not import sympy, symengine or dateutil (grep). The sandbox has python-dateutil from the lock and no sympy or symengine; no QPY v10-v12 loading."
+    },
+    {
+      "bc_id": 39,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "Sandbox platform: x86_64 (uname -m)."
+    },
+    {
+      "bc_id": 40,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "Sandbox base: Debian 12 with glibc 2.36, which is at or above the 2.28 floor."
+    }
+  ],
+  "extra_install_commands": [],
+  "validation": {
+    "overall": "failed",
+    "commands": [
+      {
+        "command": "cd /w && python -m qiskit_alice_bob_provider.local.quantum_errors",
+        "status": "passed",
+        "exec_seq": 78
+      },
+      {
+        "command": "cd /w && python -c \"import qiskit_alice_bob_provider.local.provider\"",
+        "status": "passed",
+        "exec_seq": 79
+      },
+      {
+        "command": "cd /w && python -c \"import qiskit_alice_bob_provider.plugins.ab_asap\"",
+        "status": "passed",
+        "exec_seq": 80
+      },
+      {
+        "command": "cd /w && python -c \"import qiskit_alice_bob_provider.plugins.sk_synthesis\"",
+        "status": "passed",
+        "exec_seq": 81
+      },
+      {
+        "command": "cd /w && python -m pytest -q -p no:cacheprovider -o addopts= tests/local/test_backend.py tests/local/test_control_flow_operators.py tests/local/test_coupling_maps.py tests/local/test_instruction_durations.py tests/local/test_noise_model.py tests/local/test_proc_to_qiskit.py tests/local/test_provider.py tests/local/test_quantum_errors.py tests/local/test_readout_errors.py tests/local/test_scheduling.py --deselect tests/local/test_scheduling.py::test_unbound_parameter_delay_raises_transpiler_error --deselect tests/local/test_scheduling.py::test_unbound_parameter_duration_raises_transpiler_error tests/local/test_simulation.py tests/local/test_target.py tests/plugins/test_state_preparation.py tests/processor/serialization/test_interpolation.py tests/processor/test_custom_cat.py tests/processor/test_interpolated_cat.py tests/processor/test_logical_cat.py tests/processor/test_physical_cat.py tests/processor/test_utils.py tests/remote/test_api.py tests/remote/test_backend.py tests/remote/test_provider.py tests/remote/test_qir_to_qiskit.py tests/remote/test_version.py tests/test_custom_instructions.py",
+        "status": "failed",
+        "exec_seq": 83
+      }
+    ]
+  }
+}

@@ -1,0 +1,398 @@
+=======================================================================
+tests/test_samplers.py:55-65 (function test_unstructured_child_sampler)
+  BC 10: line 62 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 62 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   55      def test_unstructured_child_sampler(self):
+   56          q = QPUSubproblemAutoEmbeddingSampler(qpu_sampler=SimulatedAnnealingSampler())
+   57  
+   58          # test sampler stays unstructured
+   59          self.assertFalse(isinstance(q.sampler, dimod.Structured))
+   60  
+   61          # test sampling works
+   62          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, 'SPIN')
+   63          init = State.from_subsample({'a': 1}, bqm)
+   64          res = q.run(init).result()
+   65          self.assertEqual(res.subsamples.first.energy, -1)
+=====================================================================
+tests/test_samplers.py:67-77 (function test_structured_child_sampler)
+  BC 10: line 74 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 74 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   67      def test_structured_child_sampler(self):
+   68          q = QPUSubproblemAutoEmbeddingSampler(qpu_sampler=MockDWaveSampler())
+   69  
+   70          # test sampler is converted to unstructured
+   71          self.assertFalse(isinstance(q.sampler, dimod.Structured))
+   72  
+   73          # test sampling works
+   74          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, 'SPIN')
+   75          init = State.from_subsample({'a': 1}, bqm)
+   76          res = q.run(init).result()
+   77          self.assertEqual(res.subsamples.first.energy, -1)
+===================================================================
+tests/test_samplers.py:79-92 (function test_auto_embedding_failure)
+  BC 10: line 85 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 85 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   79      def test_auto_embedding_failure(self):
+   80          counter = MockDWaveSamplerCounter()
+   81          q = QPUSubproblemAutoEmbeddingSampler(qpu_sampler=counter)
+   82  
+   83          target_structure = q.sampler.target_structure
+   84          num_vars = len(target_structure.nodelist) + 1 # source graph will be too large for the target and ensure an embedding failure
+   85          bqm = dimod.BinaryQuadraticModel(num_vars, 'SPIN') 
+   86          init = State.from_subsample(random_sample(bqm), bqm)
+   87  
+   88          retries = 3
+   89          with self.assertRaises(ValueError):
+   90              result = q.run(init, num_retries=retries).result()
+   91  
+   92          self.assertEqual(retries + 1, counter.count)
+========================================================================
+tests/test_samplers.py:94-107 (function test_external_embedding_sampler)
+  BC 10: line 95 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 95 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   94      def test_external_embedding_sampler(self):
+   95          bqm = dimod.BinaryQuadraticModel.from_ising({'a': 1}, {})
+   96          init = State.from_subproblem(bqm, embedding={'a': [0]})
+   97  
+   98          sampler = dimod.StructureComposite(
+   99              SimulatedAnnealingSampler(), nodelist=[0], edgelist=[])
+  100  
+  101          workflow = QPUSubproblemExternalEmbeddingSampler(qpu_sampler=sampler)
+  102  
+  103          # run mock sampling
+  104          res = workflow.run(init).result()
+  105  
+  106          # verify mock sampler received custom kwargs
+  107          self.assertEqual(res.subsamples.first.energy, -1)
+==============================================================
+tests/test_samplers.py:109-124 (function test_clique_embedder)
+  BC 10: line 110 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 110 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  109      def test_clique_embedder(self):
+  110          bqm = dimod.BinaryQuadraticModel.from_ising({}, {'ab': 1, 'bc': 1, 'ca': 1})
+  111          init = State.from_subproblem(bqm)
+  112  
+  113          sampler = MockDWaveSampler()
+  114  
+  115          workflow = SubproblemCliqueEmbedder(sampler=sampler)
+  116  
+  117          # run embedding
+  118          res = workflow.run(init).result()
+  119  
+  120          # verify mock sampler received custom kwargs
+  121          self.assertIn('embedding', res)
+  122          self.assertEqual(len(res.embedding.keys()), 3)
+  123          # embedding a triangle onto a chimera produces 3 x 2-qubit chains
+  124          self.assertTrue(all(len(e) == 2 for e in res.embedding.values()))
+========================================================================
+tests/test_samplers.py:126-137 (function test_reverse_annealing_sampler)
+  BC 10: line 131 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 131 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  126      def test_reverse_annealing_sampler(self):
+  127          sampler = MockDWaveReverseAnnealingSampler()
+  128          ra = ReverseAnnealingAutoEmbeddingSampler(qpu_sampler=sampler)
+  129  
+  130          # test sampling works
+  131          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, 'SPIN')
+  132          state = State.from_subsample({'a': 1}, bqm)
+  133          res = ra.run(state).result()
+  134  
+  135          self.assertEqual(res.subsamples.first.energy, -1)
+  136          self.assertEqual(sampler.initial_state.popitem()[1], 1)
+  137          self.assertEqual(sampler.anneal_schedule, ra.anneal_schedule)
+================================================================
+tests/test_samplers.py:139-158 (function test_custom_qpu_params)
+  BC 10: line 140 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 140 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  139      def test_custom_qpu_params(self):
+  140          bqm = dimod.BinaryQuadraticModel.from_ising({'a': 1}, {})
+  141          init = State.from_subproblem(bqm)
+  142  
+  143          # define a mock sampler that exposes some parameters of interest
+  144          mock_sampler = mock.MagicMock()
+  145          mock_sampler.parameters = {
+  146              'num_reads': [], 'chain_strength': [], 'future_proof': []}
+  147  
+  148          qpu_params = dict(chain_strength=2, future_proof=True)
+  149  
+  150          workflow = QPUSubproblemAutoEmbeddingSampler(
+  151              num_reads=10, qpu_sampler=mock_sampler, sampling_params=qpu_params)
+  152  
+  153          # run mock sampling
+  154          workflow.run(init).result()
+  155  
+  156          # verify mock sampler received custom kwargs
+  157          mock_sampler.sample.assert_called_once_with(
+  158              bqm, num_reads=10, **qpu_params)
+=============================================================================
+tests/test_samplers.py:163-172 (function test_tabu_problem_sampler_interface)
+  BC 10: line 164 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 164 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  163      def test_tabu_problem_sampler_interface(self):
+  164          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, 'SPIN')
+  165  
+  166          workflow = TabuProblemSampler(num_reads=10)
+  167  
+  168          init = State.from_sample({'a': 1}, bqm)
+  169          result = workflow.run(init).result()
+  170  
+  171          self.assertEqual(result.samples.first.energy, -1)
+  172          self.assertEqual(len(result.samples), 10)
+=================================================================================
+tests/test_samplers.py:174-184 (function test_tabu_problem_sampler_functionality)
+  BC 10: line 175 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 175 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  174      def test_tabu_problem_sampler_functionality(self):
+  175          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': -1, 'ca': 1}, 0, 'SPIN')
+  176  
+  177          workflow = TabuProblemSampler()
+  178  
+  179          # use random sample as initial value
+  180          init = State(problem=bqm, samples=None)
+  181          result = workflow.run(init).result()
+  182  
+  183          self.assertEqual(result.samples.first.energy, -3)
+  184          self.assertEqual(len(result.samples), 1)
+==================================================================================
+tests/test_samplers.py:186-206 (function test_tabu_problem_sampler_initialization)
+  BC 10: line 187 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 187 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  186      def test_tabu_problem_sampler_initialization(self):
+  187          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1}, 0, 'SPIN')
+  188          sampleset = dimod.SampleSet.from_samples_bqm([{'a': 1, 'b': -1},
+  189                                                        {'a': -1, 'b': 1}], bqm)
+  190          state = State(problem=bqm, samples=sampleset.copy())
+  191  
+  192          # with timeout=0, TabuSampler should just return the initial_states
+  193          expected = sampleset.record.sample
+  194          result = TabuProblemSampler(timeout=0).run(state).result()
+  195  
+  196          np.testing.assert_array_equal(result.samples.record.sample, expected)
+  197          self.assertEqual(len(result.samples), 2)
+  198  
+  199          # test input samples are tiled
+  200          result = TabuProblemSampler(timeout=0, num_reads=4,
+  201                                      initial_states_generator="tile").run(state).result()
+  202  
+  203          expected = np.tile(sampleset.record.sample, (2,1))
+  204  
+  205          np.testing.assert_array_equal(result.samples.record.sample, expected)
+  206          self.assertEqual(len(result.samples), 4)
+======================================================================
+tests/test_samplers.py:208-218 (function test_tabu_subproblem_sampler)
+  BC 10: line 209 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 209 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  208      def test_tabu_subproblem_sampler(self):
+  209          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': -1, 'ca': 1}, 0, 'SPIN')
+  210  
+  211          workflow = TabuSubproblemSampler()
+  212  
+  213          # use random sample as initial value
+  214          init = State(subproblem=bqm, subsamples=None)
+  215          result = workflow.run(init).result()
+  216  
+  217          self.assertEqual(result.subsamples.first.energy, -3)
+  218          self.assertEqual(len(result.subsamples), 1)
+=====================================================================================
+tests/test_samplers.py:220-240 (function test_tabu_subproblem_sampler_initialization)
+  BC 10: line 221 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 221 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  220      def test_tabu_subproblem_sampler_initialization(self):
+  221          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1}, 0, 'SPIN')
+  222          sampleset = dimod.SampleSet.from_samples_bqm([{'a': 1, 'b': -1},
+  223                                                        {'a': -1, 'b': 1}], bqm)
+  224          state = State(subproblem=bqm, subsamples=sampleset.copy())
+  225  
+  226          # with timeout=0, TabuSampler should just return the initial_states
+  227          result = TabuSubproblemSampler(timeout=0).run(state).result()
+  228          expected = sampleset.record.sample
+  229  
+  230          np.testing.assert_array_equal(result.subsamples.record.sample, expected)
+  231          self.assertEqual(len(result.subsamples), 2)
+  232  
+  233          # test input samples are tiled
+  234          result = TabuSubproblemSampler(timeout=0, num_reads=4,
+  235                                         initial_states_generator="tile").run(state).result()
+  236  
+  237          expected = np.tile(sampleset.record.sample, (2,1))
+  238  
+  239          np.testing.assert_array_equal(result.subsamples.record.sample, expected)
+  240          self.assertEqual(len(result.subsamples), 4)
+=================================================================
+tests/test_samplers.py:242-255 (function test_interruptable_tabu)
+  BC 10: line 243 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 243 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  242      def test_interruptable_tabu(self):
+  243          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': -1, 'ca': 1}, 0, 'SPIN')
+  244  
+  245          workflow = InterruptableTabuSampler()
+  246  
+  247          init = State(problem=bqm)
+  248          future = workflow.run(init)
+  249          while len(workflow.runnable.timers.get('dispatch.next', ())) < 1:
+  250              time.sleep(0)
+  251  
+  252          workflow.stop()
+  253  
+  254          self.assertEqual(future.result().samples.first.energy, -3)
+  255          self.assertGreater(len(workflow.timers['dispatch.next']), 0)
+===========================================================================
+tests/test_samplers.py:260-269 (function test_sa_problem_sampler_interface)
+  BC 10: line 261 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 261 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  260      def test_sa_problem_sampler_interface(self):
+  261          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, 'SPIN')
+  262  
+  263          workflow = SimulatedAnnealingProblemSampler(num_reads=10)
+  264  
+  265          init = State.from_sample({'a': 1}, bqm)
+  266          result = workflow.run(init).result()
+  267  
+  268          self.assertEqual(result.samples.first.energy, -1)
+  269          self.assertEqual(len(result.samples), 10)
+===============================================================================
+tests/test_samplers.py:271-281 (function test_sa_problem_sampler_functionality)
+  BC 10: line 272 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 272 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  271      def test_sa_problem_sampler_functionality(self):
+  272          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': -1, 'ca': 1}, 0, 'SPIN')
+  273  
+  274          workflow = SimulatedAnnealingProblemSampler(num_reads=10)
+  275  
+  276          # use a random sample as initial value
+  277          init = State(problem=bqm, samples=None)
+  278          result = workflow.run(init).result()
+  279  
+  280          self.assertEqual(result.samples.first.energy, -3)
+  281          self.assertEqual(len(result.samples), 10)
+================================================================================
+tests/test_samplers.py:283-303 (function test_sa_problem_sampler_initialization)
+  BC 10: line 284 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 284 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  283      def test_sa_problem_sampler_initialization(self):
+  284          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1}, 0, 'SPIN')
+  285          sampleset = dimod.SampleSet.from_samples_bqm([{'a': 1, 'b': -1},
+  286                                                        {'a': -1, 'b': 1}], bqm)
+  287          state = State(problem=bqm, samples=sampleset)
+  288  
+  289          # with timeout=0, TabuSampler should just return the initial_states
+  290          result = SimulatedAnnealingProblemSampler(num_sweeps=0).run(state).result()
+  291          expected = sampleset.record.sample
+  292  
+  293          self.assertTrue(np.array_equal(result.samples.record.sample, expected))
+  294          self.assertEqual(len(result.samples), 2)
+  295  
+  296          # test input samples are tiled
+  297          result = SimulatedAnnealingProblemSampler(
+  298              num_sweeps=0, num_reads=4, initial_states_generator="tile").run(state).result()
+  299  
+  300          expected = np.tile(sampleset.record.sample, (2,1))
+  301  
+  302          self.assertTrue(np.array_equal(result.samples.record.sample, expected))
+  303          self.assertEqual(len(result.samples), 4)
+===================================================================================
+tests/test_samplers.py:305-325 (function test_sa_subproblem_sampler_initialization)
+  BC 10: line 306 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 306 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  305      def test_sa_subproblem_sampler_initialization(self):
+  306          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1}, 0, 'SPIN')
+  307          sampleset = dimod.SampleSet.from_samples_bqm([{'a': 1, 'b': -1},
+  308                                                        {'a': -1, 'b': 1}], bqm)
+  309          state = State(subproblem=bqm, subsamples=sampleset)
+  310  
+  311          # with timeout=0, TabuSampler should just return the initial_states
+  312          result = SimulatedAnnealingSubproblemSampler(num_sweeps=0).run(state).result()
+  313          expected = sampleset.record.sample
+  314  
+  315          self.assertTrue(np.array_equal(result.subsamples.record.sample, expected))
+  316          self.assertEqual(len(result.subsamples), 2)
+  317  
+  318          # test input samples are tiled
+  319          result = SimulatedAnnealingSubproblemSampler(
+  320              num_sweeps=0, num_reads=4, initial_states_generator="tile").run(state).result()
+  321  
+  322          expected = np.tile(sampleset.record.sample, (2,1))
+  323  
+  324          self.assertTrue(np.array_equal(result.subsamples.record.sample, expected))
+  325          self.assertEqual(len(result.subsamples), 4)
+===============================================================================
+tests/test_samplers.py:330-339 (function test_greedy_problem_sampler_interface)
+  BC 10: line 331 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 331 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  330      def test_greedy_problem_sampler_interface(self):
+  331          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, 'SPIN')
+  332  
+  333          workflow = GreedyProblemSampler(num_reads=10)
+  334  
+  335          init = State.from_sample({'a': 1}, bqm)
+  336          result = workflow.run(init).result()
+  337  
+  338          self.assertEqual(result.samples.first.energy, -1)
+  339          self.assertEqual(len(result.samples), 10)
+===================================================================================
+tests/test_samplers.py:341-351 (function test_greedy_problem_sampler_functionality)
+  BC 10: line 342 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 342 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  341      def test_greedy_problem_sampler_functionality(self):
+  342          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': -1, 'ca': 1}, 0, 'SPIN')
+  343  
+  344          workflow = GreedyProblemSampler(num_reads=10)
+  345  
+  346          # use a random sample as initial value
+  347          init = State(problem=bqm, samples=None)
+  348          result = workflow.run(init).result()
+  349  
+  350          self.assertEqual(result.samples.first.energy, -3)
+  351          self.assertEqual(len(result.samples), 10)
+====================================================================================
+tests/test_samplers.py:353-374 (function test_greedy_problem_sampler_initialization)
+  BC 10: line 356 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 356 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  353      def test_greedy_problem_sampler_initialization(self):
+  354          # a convex section of hyperbolic paraboloid in the Ising space,
+  355          # with global minimum at (-1,-1)
+  356          bqm = dimod.BinaryQuadraticModel.from_ising({0: 2, 1: 2}, {(0, 1): -1})
+  357          sampleset = dimod.SampleSet.from_samples_bqm([{0: 1, 1: -1},
+  358                                                        {0: -1, 1: 1}], bqm)
+  359          ground = dimod.SampleSet.from_samples_bqm([{0: -1, 1: -1},
+  360                                                     {0: -1, 1: -1}], bqm)
+  361          state = State(problem=bqm, samples=sampleset)
+  362  
+  363          # implicit number of samples
+  364          result = GreedyProblemSampler().run(state).result()
+  365          self.assertEqual(len(result.samples), 2)
+  366  
+  367          # test input samples are tiled
+  368          result = GreedyProblemSampler(
+  369              num_reads=4, initial_states_generator="tile").run(state).result()
+  370  
+  371          expected = np.tile(ground.record.sample, (2,1))
+  372  
+  373          self.assertTrue(np.array_equal(result.samples.record.sample, expected))
+  374          self.assertEqual(len(result.samples), 4)
+=======================================================================================
+tests/test_samplers.py:376-397 (function test_greedy_subproblem_sampler_initialization)
+  BC 10: line 379 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 379 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  376      def test_greedy_subproblem_sampler_initialization(self):
+  377          # a convex section of hyperbolic paraboloid in the Ising space,
+  378          # with global minimum at (-1,-1)
+  379          bqm = dimod.BinaryQuadraticModel.from_ising({0: 2, 1: 2}, {(0, 1): -1})
+  380          sampleset = dimod.SampleSet.from_samples_bqm([{0: 1, 1: -1},
+  381                                                        {0: -1, 1: 1}], bqm)
+  382          ground = dimod.SampleSet.from_samples_bqm([{0: -1, 1: -1},
+  383                                                     {0: -1, 1: -1}], bqm)
+  384          state = State(subproblem=bqm, subsamples=sampleset)
+  385  
+  386          # implicit number of samples
+  387          result = GreedySubproblemSampler().run(state).result()
+  388          self.assertEqual(len(result.subsamples), 2)
+  389  
+  390          # test input samples are tiled
+  391          result = GreedySubproblemSampler(
+  392              num_reads=4, initial_states_generator="tile").run(state).result()
+  393  
+  394          expected = np.tile(ground.record.sample, (2,1))
+  395  
+  396          self.assertTrue(np.array_equal(result.subsamples.record.sample, expected))
+  397          self.assertEqual(len(result.subsamples), 4)

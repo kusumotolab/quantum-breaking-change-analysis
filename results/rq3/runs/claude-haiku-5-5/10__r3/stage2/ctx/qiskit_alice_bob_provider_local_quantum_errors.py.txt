@@ -1,0 +1,37 @@
+==============================================================
+qiskit_alice_bob_provider/local/quantum_errors.py:216-234 (if)
+  BC 15: line 216 col 39 read high via resolver [pylocate]  read qiskit.circuit.Instruction#condition
+  216          if is_diagonal(chi_matrix) and instruction.condition is None:
+  217              # if the matrix is diagonal, insert the noise as Pauli errors
+  218              # rather than as a Chi/Kraus instruction.
+  219              # This allows the user to use a Clifford simulator like
+  220              # "stabilizer".
+  221              # About "instruction.condition is None":
+  222              # Unfortunately, Qiskit aer's pauli errors and Qiskit's
+  223              # conditional instruction c_if are incompatible: the condition is
+  224              # not applied on a Pauli error. This is a Qiskit bug to investigate
+  225              # someday.
+  226              pauli_errors = chi_to_pauli_errors(chi_matrix)
+  227              error_instr = pauli_error(
+  228                  list(pauli_errors.items())
+  229              ).to_instruction()
+  230          else:
+  231              n_qubits = len(qubits_)
+  232              # It is unclear why the 2**n_qubits is needed in the Qiskit
+  233              # implementation of Chi matrices.
+  234              error_instr = Chi(chi_matrix * (2**n_qubits)).to_instruction()
+=========================================================================================
+qiskit_alice_bob_provider/local/quantum_errors.py:289-299 (function _handle_delay_params)
+  BC 15: line 298 col 25 read high via resolver [pylocate]  read qiskit.circuit.Instruction#duration
+  BC 15: line 298 col 58 read high via resolver [pylocate]  read qiskit.circuit.Instruction#unit
+  289          def _handle_delay_params(requested: Instruction) -> Optional[List]:
+  290              multipliers = {
+  291                  's': 1,
+  292                  'ms': 1e-3,
+  293                  'us': 1e-6,
+  294                  'ns': 1e-9,
+  295                  'ps': 1e-12,
+  296                  'dt': processor.clock_cycle,
+  297              }
+  298              duration_s = requested.duration * multipliers[requested.unit]
+  299              return [duration_s]

@@ -1,0 +1,129 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 101
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "05770bae-d7d5-461a-9a8f-53cf1ef0c501",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is finished and `handoff.py validate handoff.json` passed (exit 0). The handoff covers 77 BCs and 727 patterns, with the old and new commits passed in.\n\nThe files are in `work_dir`:\n- `bc_final_list.json`: 77 BCs.\n- `locator.json`: the 727 compiled patterns.\n- `locator1.json`: the precision-reviewed copy, which `handoff.json` points at.\n- `handoff.json`: written with `--precision-reviewed`.\n- `scratch/`: my generator scripts and extracted note text.\n\n**Scope.** Qiskit 0.42.0 is terra 0.23.x, so I mined 0.23.2 to 1.3.2. A note counts as in range only if its first commit is not an ancestor of 0.23.2. The 0.22 notes sit under the old tag's tree as \"added\" files, and the plain path diff wrongly included them. I read the `upgrade*` and `deprecations*` sections, including the custom `upgrade_<area>` sections. No commit uses `BREAKING CHANGE:` or a `!` marker, so the notes were the main source.\n\n**What the list holds:**\n- Module and name removals, such as `qiskit.algorithms`, `opflow`, `extensions`, `tools`, `qasm`, `execute`, `BasicAer` and `fake_provider`.\n- Removed `QuantumCircuit` methods and removed arguments.\n- Default changes: `generate_preset_pass_manager` `approximation_degree` and `convert_to_target` `add_delay`.\n- Behaviour changes, such as singleton gates, the `QuantumCircuit.metadata` dict-only rule and DAG node identity.\n- Three environment BCs: Python 3.9+, changed dependencies, and the Rust MSRV (minimum supported Rust version).\n\nI checked each locatable BC against the 0.23.2 and 1.3.2 trees, and wrote `argFilters` only where the source supports them. Those are `kw:rho` on the `plot_state_*` functions, `kw:circuits` on `qpy.dump`, and the two `omits` filters for the changed defaults.\n\n**Dropped because the source did not support them:**\n- `qiskit.utils.deprecate_function`: the 0.45 note says it was removed, but it still exists at 1.3.2.\n- A PauliList-as-observable break in `Estimator.run`: no source evidence.\n- `make_data_bin` and `BackendSamplerV2`: they did not exist at the old tag.\n- Internal-only changes: `TextDrawing`, `MatplotlibDrawer`, `QCircuitImage` constructor arguments.\n- Behaviour changes with no locatable pattern: `CouplingMap.__eq__`, `Target.update_from_instruction_schedule_map` no longer raising, the circuit drawer's default style, and `plot_histogram` style hard-coding.\n\n**Flagged `RequireInfoFlag: true`, with the missing evidence recorded in `RequireInfo`:**\n- Notes that only point to external migration guides: `IBMQ`, `opflow`, `QuantumInstance`, and the pulse discrete library.\n- Packages outside this repo: `qiskit_algorithms` and `qiskit_ibm_runtime` mappings.\n- `Clifford` indexing, which a member pattern may not match.\n- Calls whose break condition no single filter can express: `PassManager.append`, `transpile` list broadcasting, and `DAGCircuit.apply_operation_*` with `None`.\n- `get_vf2_call_limit`, whose replacement returns a different shape.\n- The extension `QuantumCircuit` methods, whose replacement argument orders I did not diff.\n- The transpiler-output changes, which have no migration.\n- The 0.42.0 metapackage's pins for `qiskit-aer` and `qiskit-ibmq-provider`, which are not in the terra clone.\n\n**Precision pass.** 50 of the 727 patterns carried `?`; I removed it from 17 and kept 33. I removed it from `snapshot`, `hamiltonian`, `diagonal`, and `qasm` on `Instruction` and the registers, because those names are generic. I kept it for `cnot`, `toffoli`, `fredkin`, `mct`, `squ`, `isometry`, `ucrx`, `ucry`, `ucrz`, `bind_parameters`, and `qasm` on `QuantumCircuit`.",
+  "cost": {
+    "total_cost_usd": 2.4187610000000004,
+    "input_tokens": 108,
+    "output_tokens": 81395,
+    "cache_read_input_tokens": 5662498,
+    "cache_creation_input_tokens": 188760
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1784,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0001954,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 108,
+      "outputTokens": 81395,
+      "cacheReadInputTokens": 5662498,
+      "cacheCreationInputTokens": 188760,
+      "webSearchRequests": 0,
+      "costUSD": 2.4185656000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 28827,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 761.543,
+  "api_duration_s": 578.534,
+  "turns": 55,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 50,
+    "bash": 1
+  },
+  "script_calls": {
+    "transform_targets": 2,
+    "handoff": 3
+  },
+  "bash_commands": 50,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 387
+  },
+  "launch": {
+    "started": "2026-10-16T01:06:06",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T01:18:49",
+    "wall_s": 762.5,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"0.42.0\",\n  \"new_version\": \"1.3.2\",\n  \"bc_count\": 77,\n  \"pattern_count\": 727,\n  \"handoff_sha256\": \"b7dea97fbe37de5180a3541a257ce6ba93cc93a635aa48c6bf641f34420f58cd\",\n  \"bc_list_sha256\": \"e59ac8bc4b2a70b8c78a9608f24f43018e1ab3d9d0d9e9f12de2c6ffbfe3cd22\",\n  \"pattern_file_sha256\": \"8e0ca63d9ce733917878071c197380d7e3c4053565fdbc31076ebd1c707c7edb\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-0.42.0-1.3.2__r2/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-0.42.0-1.3.2__r2/work/locator1.json\"\n}\n"
+  }
+}

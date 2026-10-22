@@ -1,0 +1,332 @@
+## 0.20/bit-slots-17d6649872da0440.yaml
+upgrade:
+  - |
+    The classes :class:`.Qubit`, :class:`.Clbit` and :class:`.AncillaQubit` now
+    have the ``__slots__`` attribute.  This is to reduce their memory usage.  As a
+    side effect, they can no longer have arbitrary data attached as attributes
+    to them.  This is very unlikely to have any effect on downstream code other
+    than performance benefits.
+
+## 0.20/bump-retworkx-0.11.0-97db170ae39cacf8.yaml
+upgrade:
+  - |
+    The core dependency ``retworkx`` had its version requirement bumped to 0.11.0, up from 0.10.1.
+    This improves the performance of transpilation pass
+    :class:`~qiskit.transpiler.passes.ConsolidateBlocks`.
+
+## 0.20/bump-symengine-8ca362f5b9fef199.yaml
+upgrade:
+  - |
+    The minimum supported version of ``symengine`` is now 0.9.0. This was
+    necessary to improve compatibility with Python's ``pickle`` module which
+    is used internally as part of parallel dispatch with :func:`.parallel_map`.
+  - |
+    The default value of ``QISKIT_PARALLEL`` when running with Python 3.9 on
+    Linux is now set to ``TRUE``. This means when running :func:`.parallel_map`
+    or functions that call it internally, such as :func:`.transpile` and
+    :func:`.assemble`, the function will be executed in multiple processes and
+    should have better run time performance. This change was made because the
+    issues with reliability of parallel dispatch appear to have been resolved
+    (see `#6188 <https://github.com/Qiskit/qiskit-terra/issues/6188>`__ for
+    more details). If you still encounter issues because of this you can disable
+    multiprocessing and revert to the previous default behavior by setting the
+    ``QISKIT_PARALLEL`` environment variable to ``FALSE``, or setting the
+    ``parallel`` option to ``False`` in your user config file (also please file
+    an issue so we can track any issues related to multiprocessing).
+
+## 0.20/cleanup-deprecated-circuitmeth-89edb244f572b754.yaml
+upgrade:
+  - |
+    The previously deprecated ``MSGate`` gate class previously found in
+    :mod:`qiskit.circuit.library` has been removed. It was originally deprecated in the
+    0.16.0 release. Instead the :class:`~qiskit.circuit.library.GMS` class should be used, as
+    this allows you to create an equivalent 2 qubit MS gate in addition to
+    an ``MSGate`` for any number of qubits.
+  - |
+    The previously deprecated ``mirror()`` method of the :class:`~qiskit.circuit.Instruction`
+    class has been removed. It was originally deprecated in 0.15.0 release. Instead you should
+    use :meth:`.Instruction.reverse_ops`.
+  - |
+    The previously deprecated ``num_ancilla_qubits()`` method of the
+    :class:`qiskit.circuit.library.PiecewiseLinearPauliRotations` and
+    :class:`qiskit.circuit.library.WeightedAdder` classes has been removed. It was originally
+    deprecated in the 0.16.0 release. Instead the
+    :meth:`.PiecewiseLinearPauliRotations.num_ancillas` and :meth:`.WeightedAdder.num_ancillas`
+    methods should be used.
+  - |
+    The previously deprecated ``reverse`` argument on the constructor for the
+    :class:`~qiskit.circuit.library.PolynomialPauliRotations` class has been removed. It
+    was originally deprecated in the 0.15.0 release. Instead you should use the
+    :meth:`.QuantumCircuit.reverse_bits` method to reverse the
+    :class:`~qiskit.circuit.library.PolynomialPauliRotations` circuit if needed.
+  - |
+    The previously deprecated ``angle`` argument on the constructors for the
+    :class:`~qiskit.circuit.library.C3SXGate` and :class:`~qiskit.circuit.library.C3XGate`
+    gate classes has been removed. It was originally deprecated in the 0.17.0 release. Instead
+    for fractional 3-controlled X gates you can use the :meth:`.C3XGate.power` method.
+  - |
+    Support for using ``np.ndarray`` objects as part of the :attr:`~qiskit.circuit.Gate.params` attribute
+    of a :class:`~qiskit.circuit.Gate` object has been removed. This has been deprecated
+    since Qiskit Terra 0.16.0 and now will no longer work. Instead one should create a new subclass
+    of :class:`~qiskit.circuit.Gate` and explicitly allow a ``np.ndarray`` input by overloading the
+    :meth:`~.Gate.validate_parameter` method.
+
+## 0.20/csp-layout-extra-b62a5e53f136534a.yaml
+upgrade:
+  - |
+    A new extra ``csp-layout-pass`` has been added to the install target for
+    ``pip install qiskit-terra``, and is also included in the ``all`` extra.
+    This has no effect in Qiskit Terra 0.20, but starting from Qiskit Terra 0.21,
+    the dependencies needed only for the :class:`.CSPLayout` transpiler pass will
+    be downgraded from requirements to optionals, and installed by this extra.
+    You can prepare a package that depends on this pass by setting its
+    requirements (or ``pip install`` command) to target
+    ``qiskit-terra[csp-layout-pass]``.
+
+## 0.20/deprecate-max-credits-56a404050a655a04.yaml
+deprecations:
+  - |
+    The ``max_credits`` argument to :func:`~.execute_function.execute`, and all
+    of the ``Qobj`` configurations (e.g. :class:`.QasmQobjConfig` and
+    :class:`.PulseQobjConfig`), is deprecated and will be removed in a future
+    release.  The credit system has not been in use on IBM Quantum backends for
+    two years, and the option has no effect.  No alternative is necessary.
+    For example, if you were calling :func:`~.execute_function.execute` as::
+        job = execute(qc, backend, shots=4321, max_credits=10)
+    you can simply omit the ``max_credits`` argument::
+        job = execute(qc, backend, shots=4321)
+
+## 0.20/deprecate_odd_suzuki-091178b1bdc8b172.yaml
+deprecations:
+  - |
+    Using an odd integer for the ``order`` argument on the constructor of the
+    :class:`~.qiskit.synthesis.SuzukiTrotter` class is deprecated and will
+    no longer work in a future release. The product formulae used by the
+    :class:`~.qiskit.synthesis.SuzukiTrotter` are only defined when the order
+    is even as the Suzuki product formulae is symmetric.
+
+## 0.20/drop-python3.6-support-45ecc9e1832934cd.yaml
+upgrade:
+  - |
+    Support for running with Python 3.6 has been removed. To run Qiskit you need
+    a minimum Python version of 3.7.
+
+## 0.20/fix-algorithms-7f1b969e5b2447f9.yaml
+upgrade:
+  - |
+    The :class:`~.AmplitudeEstimator` now inherits from the ``ABC`` class from
+    the Python standard library. This requires any subclass to implement the
+    :meth:`~.AmplitudeEstimator.estimate` method when previously it wasn't
+    required. This was done because the original intent of the class was to
+    always be a child class of ``ABC``, as the :meth:`~.AmplitudeEstimator.estimate`
+    is required for the operation of an :class:`~.AmplitudeEstimator` object.
+    However, if you were previously defining an :class:`~.AmplitudeEstimator`
+    subclass that didn't implement :meth:`~.AmplitudeEstimator.estimate` this
+    will now result in an error.
+
+## 0.20/fix-registerless-bits-reverse-display-ee5efba0eff645a8.yaml
+deprecations:
+  - |
+    The ``qregs``, ``cregs``, ``layout``, and ``global_phase`` kwargs to
+    the :class:`.MatplotlibDrawer`, :class:`.TextDrawing`, and
+    :class:`.QCircuitImage` classes, and the ``calibrations`` kwarg to the
+    :class:`.MatplotlibDrawer` class, are now deprecated and will be removed
+    in a subsequent release.
+
+## 0.20/lazy-dependency-checkers-d1f3ce7a14383484.yaml
+upgrade:
+  - |
+    The error raised by :class:`.HoareOptimizer` if the optional dependency
+    ``z3`` is not available has changed from :class:`.TranspilerError` to
+    :class:`.MissingOptionalLibraryError` (which is both a :class:`.QiskitError`
+    and an ``ImportError``).  This was done to be consistent with the other
+    optional dependencies.
+
+## 0.20/manylinux2014-e33268fda54e12b1.yaml
+upgrade:
+  - |
+    On Linux, the minimum library support has been raised from the
+    `manylinux2010 VM <https://www.python.org/dev/peps/pep-0571/>`__ to
+    `manylinux2014 <https://www.python.org/dev/peps/pep-0599/>`__.  This mirrors
+    similar changes in Numpy and Scipy.  There should be no meaningful effect
+    for most users, unless your system still contains a very old version of
+    ``glibc``.
+
+## 0.20/marginal_counts_act_on_memory-0a9b58d0b95046dd.yaml
+upgrade:
+  - |
+    The :func:`~.marginal_counts` function when called with a :class:`~.Result`
+    object input, will now marginalize the ``memory`` field of experiment data
+    if it's set in the input :class:`~.Result`. Previously, the ``memory`` field
+    in the the input was not marginalized. This change was made because the previous
+    behavior would result in the ``counts`` field not matching the ``memory``
+    field after :func:`~.marginal_counts` was called. If the previous behavior
+    is desired it can be restored by setting ``marginalize_memory=None`` as
+    an argument to :func:`~.marginal_counts` which will not marginalize the
+    ``memory`` field.
+
+## 0.20/multithreaded-stochastic-swap-6c2f13d7bd566284.yaml
+upgrade:
+  - |
+    The :class:`.StochasticSwap` transpiler pass may return different results with
+    the same seed value set. This is due to the internal rewrite of the transpiler
+    pass to improve runtime performance. However, this means that if you ran
+    :func:`~.transpile` with ``optimization_level`` 0, 1 (the default), or 2 with a
+    value set for ``seed_transpiler`` you may get an output with different swap
+    mapping present after upgrading to Qiskit Terra 0.20.0.
+  - |
+    To build Qiskit Terra from source a `Rust <https://www.rust-lang.org/>`__
+    compiler is now needed. This is due to the internal rewrite of the
+    :class:`.StochasticSwap` transpiler pass which greatly improves the runtime
+    performance of the transpiler. The rust compiler can easily be installed
+    using rustup, which can be found here: https://rustup.rs/
+
+## 0.20/paulievo-classname-c0f002d519c45e42.yaml
+upgrade:
+  - |
+    The :attr:`~.PauliEvolutionGate.name` attribute of the
+    :class:`~qiskit.circuit.library.PauliEvolutionGate` class has been changed
+    to always be ``"PauliEvolution"``. This change was made to be consistent
+    with other gates in Qiskit and enables other parts of Qiskit to quickly
+    identify when a particular operation in a circuit is a
+    :class:`~qiskit.circuit.library.PauliEvolutionGate`. For example,
+    it enables the unrolling to Pauli evolution gates.
+    Previously, the name contained the operators which are evolved, which is
+    now available via the :attr:`.PauliEvolutionGate.label` attribute.
+    If a circuit with a :class:`~.PauliEvolutionGate` is drawn, the gate will
+    still show the same information, which gates are being evolved.
+
+## 0.20/remove-deprecated-algo-methods-eb101adf17a2b920.yaml
+upgrade:
+  - |
+    The previously deprecated methods:
+    * ``qiskit.algorithms.VQE.get_optimal_cost``
+    * ``qiskit.algorithms.VQE.get_optimal_circuit``
+    * ``qiskit.algorithms.VQE.get_optimal_vector``
+    * ``qiskit.algorithms.VQE.optimal_params``
+    * ``qiskit.algorithms.HamiltonianPhaseEstimationResult.most_likely_phase``
+    * ``qiskit.algorithms.PhaseEstimationResult.most_likely_phase``
+    which were originally deprecated in the Qiskit Terra 0.18.0 release have
+    been removed and will no longer work.
+  - |
+    The :class:`qiskit.algorithms.VariationalAlgorithm` class is now defined
+    as an abstract base class (``ABC``) which will require classes that inherit
+    from it to define both a :attr:`.VariationalAlgorithm.initial_point` getter
+    and setter method.
+
+## 0.20/remove-deprecated-pass-manager-dc1dddbd7dcd866f.yaml
+upgrade:
+  - |
+    The ``pass_manager`` kwarg for the :func:`.transpile` function
+    has been removed. It was originally deprecated in the 0.13.0 release.
+    The preferred way to transpile a circuit with a custom
+    :class:`~qiskit.transpiler.PassManager` object is to use the
+    :meth:`~qiskit.transpiler.PassManager.run` method of the :class:`.PassManager`
+    object.
+
+## 0.20/remove-parametrized-schedule-fc4b31a8180db9d9.yaml
+upgrade:
+  - |
+    The previously deprecated ``ParametrizedSchedule`` class has been removed
+    and no longer exists. This class was deprecated as a part of the 0.17.0
+    release. Instead of using this class you can directly parametrize
+    :py:class:`~qiskit.pulse.Schedule` or
+    :py:class:`~qiskit.pulse.ScheduleBlock` objects by specifying a
+    :py:class:`~qiskit.circuit.Parameter` object to the parametric pulse
+    argument.
+
+## 0.20/remove_probability_distributions-d30bd77f0f2b9570.yaml
+upgrade:
+  - |
+    The module ``qiskit.circuit.library.probability_distributions`` has been
+    removed and no longer exists as per the deprecation notice from qiskit-terra
+    0.17.0 (released Apr 1, 2021).  The affected classes are
+    ``UniformDistribution``, ``NormalDistribution``, and
+    ``LogNormalDistribution``. They are all moved to the
+    `qiskit-finance <https://qiskit.org/documentation/finance/getting_started.html>`__
+    library, into its circuit library module:
+    ``qiskit_finance.circuit.library.probability_distributions``.
+
+## 0.20/rename-fake-mumbai-v2-2a4b4ead7360eab5.yaml
+upgrade:
+  - |
+    The previous :class:`qiskit.test.mock.fake_mumbai_v2.FakeMumbaiV2` class
+    has been renamed to ``FakeMumbaiFractionalCX`` to differentiate it from
+    the :class:`~.BackendV2` based fake backend for the IBM Mumbai device,
+    :class:`qiskit.test.mock.backends.FakeMumbaiV2`. If you were previously
+    relying on the :class:`~qiskit.test.mock.fake_mumbai_v2.FakeMumbaiV2` class
+    to get a fake backend that had fractional applications of :class:`~.CXGate`
+    defined in its target you need to use ``FakeMumbaiFractionalCX`` class
+    as the :class:`~qiskit.test.mock.backends.FakeMumbaiV2` will no longer
+    have those extra gate definitions in its :class:`~.Target`.
+
+## 0.20/rework-circuit-argument-resolver-780091cd6f97f872.yaml
+upgrade:
+  - |
+    The resolver used by :meth:`.QuantumCircuit.append` (and consequently all
+    methods that add an instruction onto a :class:`.QuantumCircuit`) to convert
+    bit specifiers has changed to make it faster and more reliable.  Certain
+    constructs like::
+        import numpy as np
+        from qiskit import QuantumCircuit
+        qc = QuantumCircuit(1, 1)
+        qc.measure(np.array([0]), np.array([0]))
+    will now work where they previously would incorrectly raise an error, but
+    certain pathological inputs such as::
+        from sympy import E, I, pi
+        qc.x(E ** (I * pi))
+    will now raise errors where they may have occasionally (erroneously)
+    succeeded before.  For almost all correct uses, there should be no
+    noticeable change except for a general speed-up.
+  - |
+    The semi-public internal method :meth:`.QuantumCircuit._append` no longer
+    checks the types of its inputs, and assumes that there are no invalid
+    duplicates in its argument lists.  This function is used by certain internal
+    parts of Qiskit and other libraries to build up :class:`.QuantumCircuit`
+    instances as quickly as possible by skipping the error checking when the
+    data is already *known* to be correct.  In general, users or functions
+    taking in user data should use the public :meth:`.QuantumCircuit.append`
+    method, which resolves integer bit specifiers, broadcasts its arguments and
+    checks the inputs for correctness.
+
+## 0.20/rust-pauli-expval-f2aa06c5bab85768.yaml
+upgrade:
+  - |
+    Cython is no longer a build dependency of Qiskit Terra and is no longer
+    required to be installed when building Qiskit Terra from source.
+
+## 0.20/vf2layout-preset-passmanager-db46513a24e79aa9.yaml
+upgrade:
+  - |
+    The preset passmanagers in :mod:`qiskit.transpiler.preset_passmanagers`
+    for all optimization levels 2 and 3 as generated by
+    :func:`~qiskit.transpiler.preset_passmanagers.level_2_pass_manager` and
+    :func:`~qiskit.transpiler.preset_passmanagers.level_3_pass_manager` have
+    been changed to run the :class:`~qiskit.transpiler.passes.VF2Layout` by
+    default prior to the layout pass. The
+    :class:`~qiskit.transpiler.passes.VF2Layout` pass will quickly check if
+    a perfect layout can be found and supersedes what was previously
+    done for optimization levels 2 and 3 which were using a combination of
+    :class:`~qiskit.transpiler.passes.TrivialLayout` and
+    :class:`~qiskit.transpiler.passes.CSPLayout` to try and find a perfect
+    layout. This will result in potentially different behavior when
+    :func:`~qiskit.compiler.transpile` is called by default as it removes a
+    default path for all optimization levels >=2 of using a trivial layout
+    (where ``circuit.qubits[0]`` is mapped to physical qubit 0,
+    ``circuit.qubits[1]`` is mapped to physical qubit 1, etc) assuming the
+    trivial layout is perfect. If your use case was dependent on the
+    trivial layout you can explictly request it when transpiling by specifying
+    ``layout_method="trivial"`` when calling :func:`~qiskit.compiler.transpile`.
+  - |
+    The preset pass manager for optimization level 1 (when calling
+    :func:`~qiskit.compiler.transpile` with ``optimization_level=1`` or when
+    no ``optimization_level`` argument is set) as generated by
+    :func:`~qiskit.transpiler.preset_passmanagers.level_1_pass_manager` has
+    been changed so that :class:`~qiskit.transpiler.passes.VF2Layout` is
+    called by default to quickly check if a a perfect layout can be found
+    prior to the :class:`~qiskit.transpiler.passes.DenseLayout`. However,
+    unlike with optimization level 2 and 3 a trivial layout is still attempted
+    prior to running :class:`~qiskit.transpiler.passes.VF2Layout` and if
+    it's a perfect mapping the output from
+    :class:`~qiskit.transpiler.passes.VF2Layout` will be used.
+

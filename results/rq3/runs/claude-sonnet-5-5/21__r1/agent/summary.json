@@ -1,0 +1,130 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 37
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "b83e4380-299b-41af-9f1e-c4e882302e45",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 2 is complete for dimod 0.7.4 → 0.8.4. Both validation commands pass in the sandbox: the notebook script exits 0 and pytest shows 80 passed. `repair_report.py validate` accepts the ledger. The sandbox is stopped.\n\n## Dispositions (12 BCs)\n- **BC 0–9: `not_found`** — the locator ran completely and found no hits for these BCs.\n  - BC 9 is the exception, described next.\n- **BC 9: `repaired`** — the locator had no hit for it, but 0.8.4's changes to how `BinaryQuadraticModel` stores its biases broke the client. Neither break is listed in the handoff's BCs. Validation exposed them, and I recorded them under BC 9 as the closest match.\n  - `BinaryQuadraticModel.to_qubo()` now returns int linear biases, which crashed `compiled_qubo.py` with `'int' object has no attribute 'evaluate'`. `compile_param_if_express` in `express.py` now converts ints to floats.\n  - `to_qubo()` now returns quadratic keys in arbitrary order, e.g. `('b','a')`. `Model.to_qubo` in `model.py` now orders each key by `variable_order`.\n- **BC 10: `repaired`** — the three locator hits in `test/test_model.py` only pass the sampler result to `decode_dimod_response`, so they needed no edit. The real break was in `pyqubo/utils/solver.py`, which uses the neal sampler. The locator did not find it because it reads `neal`, not `dimod`. It failed under 0.8.4 because the result is a `SampleSet` with no `variable_labels`. I changed lines 48 and 83 to use `.variables`.\n- **BC 11: `repaired`** — `response.variable_labels` became `response.variables` at `model.py:223`. The locator had flagged it as low confidence, and the failing run confirmed it.\n\n## Dependencies\n`requirements.txt` and `setup.py` now say `dimod>=0.8.4`. They previously said `>=0.7.4`, which already admitted 0.8.4. I raised the floor because the repaired code needs 0.8.x. There is no lockfile.\n\n## Validation\nThe install commands ran as declared, and the probe showed dimod 0.8.4 imported. Before editing, the first pytest run on `test/test_model.py` and `test/test_solver.py` had 8 failures. I also ran the full pytest list against the original code with my edits stashed, and that gave 18 failures. After the edits, the full list gives 80 passed.\n\n## `git diff`\n```\nexpress.py  compile_param_if_express: add `elif isinstance(val, int): return float(val)`\nmodel.py    decode_dimod_response: response.variable_labels -> response.variables\nmodel.py    to_qubo: swap (label1, label2) when label2index[label1] > label2index[label2]\nsolver.py   solve_qubo / solve_ising: sa_computation.variable_labels -> .variables (2 places)\nrequirements.txt, setup.py   dimod>=0.7.4 -> dimod>=0.8.4\n```\n\nThe report is `stage2/repair_report.json`.",
+  "cost": {
+    "total_cost_usd": 0.37085760000000006,
+    "input_tokens": 44,
+    "output_tokens": 10941,
+    "cache_read_input_tokens": 712750,
+    "cache_creation_input_tokens": 47437
+  },
+  "model_usage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 44,
+      "outputTokens": 10941,
+      "cacheReadInputTokens": 712750,
+      "cacheCreationInputTokens": 47437,
+      "webSearchRequests": 0,
+      "costUSD": 0.3706405000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1800,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-haiku-5-5": {
+      "inputTokens": 2041,
+      "outputTokens": 26,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0002171,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 109.784,
+  "api_duration_s": 96.091,
+  "turns": 23,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 21
+  },
+  "script_calls": {
+    "preflight": 1,
+    "handoff": 1,
+    "sandbox": 8,
+    "py_locate": 1,
+    "repair_report": 3
+  },
+  "bash_commands": 21,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 86
+  },
+  "launch": {
+    "started": "2026-10-15T21:40:43",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T21:42:34",
+    "wall_s": 110.9,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 12 BC dispositions, validation=passed, dimod==0.8.4 in the sandbox\n"
+  },
+  "diff_stat": " pyqubo/core/express.py | 2 ++\n pyqubo/core/model.py   | 4 +++-\n pyqubo/utils/solver.py | 4 ++--\n requirements.txt       | 2 +-\n setup.py               | 2 +-\n 5 files changed, 9 insertions(+), 5 deletions(-)\n"
+}

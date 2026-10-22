@@ -1,0 +1,78 @@
+................F....................................................... [ 41%]
+........................................................................ [ 83%]
+............................                                             [100%]
+=================================== FAILURES ===================================
+_____________ TestINEQR.test_number_pixels[img_dims0-pixel_vals0] ______________
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7a721f1ae550>
+img_dims = (4, 2), pixel_vals = [[[250, 251, 252, 253, 254], [251, 252]]]
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals",
+        [((4, 2), [[list(range(250, 255)), list(range(251, 253))]])],
+    )
+    def test_number_pixels(self, img_dims, pixel_vals):
+        """Tests if the number of pixels is the same as the image dimension."""
+        with raises(
+            ValueError,
+            match=r"No. of pixels \(\[\d+\]\) "
+            r"in each pixel_lists in pixel_vals must be equal to the "
+            r"product of image dimensions \d.",
+        ):
+>           _ = INEQR(img_dims, pixel_vals)
+
+tests/data_encoder/image_representations/test_ineqr.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+piqture/data_encoder/image_representations/ineqr.py:40: in __init__
+    NEQR.__init__(self, img_dims, pixel_vals, max_color_intensity)
+piqture/data_encoder/image_representations/neqr.py:32: in __init__
+    ImageEmbedding.__init__(self, img_dims, pixel_vals, colored=False)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <piqture.data_encoder.image_representations.ineqr.INEQR object at 0x7a721f1e2c90>
+img_dims = (4, 2), pixel_vals = [[[250, 251, 252, 253, 254], [251, 252]]]
+colored = False
+
+    def __init__(
+        self, img_dims: tuple[int, ...], pixel_vals: list[list], colored: bool = False
+    ):
+        if not all((isinstance(dims, int) for dims in img_dims)) or not isinstance(
+            img_dims, tuple
+        ):
+            raise TypeError("Input img_dims must be of the type tuple[int, ...].")
+        self.validate_image_dimensions(img_dims)
+    
+        if not all(isinstance(pixels, list) for pixels in pixel_vals) or not isinstance(
+            pixel_vals, list
+        ):
+            raise TypeError("Input pixel_vals must be of the type list[list].")
+>       pixel_vals = np.array(pixel_vals)
+E       ValueError: setting an array element with a sequence. The requested array has an inhomogeneous shape after 2 dimensions. The detected shape was (1, 2) + inhomogeneous part.
+
+piqture/data_encoder/image_representations/image_embedding.py:40: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7a721f1ae550>
+img_dims = (4, 2), pixel_vals = [[[250, 251, 252, 253, 254], [251, 252]]]
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals",
+        [((4, 2), [[list(range(250, 255)), list(range(251, 253))]])],
+    )
+    def test_number_pixels(self, img_dims, pixel_vals):
+        """Tests if the number of pixels is the same as the image dimension."""
+>       with raises(
+            ValueError,
+            match=r"No. of pixels \(\[\d+\]\) "
+            r"in each pixel_lists in pixel_vals must be equal to the "
+            r"product of image dimensions \d.",
+        ):
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'No. of pixels \\(\\[\\d+\\]\\) in each pixel_lists in pixel_vals must be equal to the product of image dimensions \\d.'
+E        Input: 'setting an array element with a sequence. The requested array has an inhomogeneous shape after 2 dimensions. The detected shape was (1, 2) + inhomogeneous part.'
+
+tests/data_encoder/image_representations/test_ineqr.py:127: AssertionError
+=========================== short test summary info ============================
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_number_pixels[img_dims0-pixel_vals0]
+1 failed, 171 passed in 1.67s

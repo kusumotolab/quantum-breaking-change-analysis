@@ -1,0 +1,1617 @@
+##### [0.46.0] releasenotes/notes/0.45/add-passmanager-module-3ae30cff52cb83f1.yaml
+upgrade_transpiler:
+  - |
+    As a consequence of the pass manager refactoring efforts, existing flow controllers:
+    :class:`.FlowControllerLinear`,
+    :class:`.ConditionalController`, and :class:`.DoWhileController` are now subclasses of
+    the :class:`.BaseController`.
+    Note that these controllers have dropped the implementation of the :meth:`~object.__iter__`
+    method. They are now only iterable in the context of a flow-controller
+    execution, which threads the compilation state through after each inner task is executed.
+  - |
+    The functionalitly of the :class:`.RunningPassManager` class has been superseded by the
+    new pass manager framework (:class:`.BasePassManager` and :class:`.BaseController`).
+    The running pass manager is now a stateless flow controller (essentially, an alias of
+    :class:`.FlowControllerLinear`), as the pass manager is responsible for the construction
+    of task pipeline, while the controller is responsible for the execution of associated tasks.
+    Subclassing the :class:`.RunningPassManager` is no longer recommended, and this class
+    will be completely replaced with the flow controller in future releases.
+  - |
+    A new class, :class:`.WorkflowStatus`, has been introduced to track the status of the
+    pass manager workflow. This portable object is created when the pass manager is run,
+    and handed over to the underlying tasks.
+    Such status was previously managed by the :class:`.RunningPassManager` with instance
+    variables.
+  - |
+    The transpiler-specific :class:`.transpiler.PassManager` (used in :func:`.transpile`)
+    is now a subclass of :class:`.passmanager.BasePassManager`. However, this class hierarchy
+    change doesn't introduce any breaking change to the public-facing API.
+  - |
+    Exceptions raised during pass-manager execution now inherit from the newly introduced
+    :exc:`~qiskit.passmanager.PassManagerError`. A generic failure of the pass-manager
+    machinery will raise :exc:`.PassManagerError` for general pass managers, but the
+    transpiler-specific :class:`.transpile.PassManager` will currently wrap this in its
+    specific :exc:`.TranspilerError` for backwards compatibility.
+    This wrapping will be removed in the future.
+  - |
+    The use of :class:`.FencedObject` in the pass manager framework has been removed.
+    This wrapper class cannot protect mutable object attributes from modification,
+    and this should not be an issue for properly implemented code. Analysis passes
+    should not modify an input IR, controllers should not update the property set,
+    and so forth. It's the pass manager developer's responsibility to ensure that
+    the pass is not modifying object attributes,
+deprecations_transpiler:
+  - |
+    The flow controller factory method :meth:`.FlowController.controller_factory` is deprecated
+    along with :meth:`.FlowController.add_flow_controller` and
+    :meth:`.FlowController.remove_flow_controller`. In the future,
+    task construction with keyword arguments in the :meth:`.BasePassManager.append` method
+    will also be deprecated.
+    Controllers must be explicitly instantiated and appended to the pass manager.
+    For example, the previously used conventional syntax
+
+    .. code-block:: python
+
+        pm.append([task1, task2], condition=lambda x: x["value1"] > 10)
+
+    must be replaced with
+
+    .. code-block:: python
+
+        controller = ConditionalController([task1, task2], condition=lambda x: x["value1"] > 10)
+        pm.append(controller)
+
+    The latter allows more precise control on the order of controllers
+    especially when multiple keyword arguments are specified together, and allows for the
+    construction of general flow controllers that may have more than one pipeline or do not take a
+    single simple conditional function in their constructors.
+  - |
+    The :meth:`.FlowControllerLinear.append`, :meth:`.DoWhileController.append`,
+    and :meth:`.ConditionalController.append` methods are all deprecated immediately.
+    The construction of the pass manager task pipeline is now the role of :class:`.BasePassManager`,
+    and individual flow controllers do not need to this method.  For a flow
+    controller, all the passes should be specificed in one go directly to the constructor.
+  - |
+    The general attribute and variable name :code:`passes` is replaced with :code:`tasks`
+    all over the :mod:`qiskit.passmanager` module. Note that a task must indicate a union of pass
+    and controller, and the singular form `pass` conflicts with the Python keyword.
+    In this sense, the use of `tasks` is much preferable.
+##### [0.46.0] releasenotes/notes/0.45/change-mpl-default-55c19d84713f276c.yaml
+deprecations_visualization:
+  - |
+    The default ``matplotlib`` drawer setting now issues a ``FutureWarning``, as the default
+    style is changing to the ``"iqp"`` style (previously known as ``"iqx"``). The old default is
+    available as the ``"clifford"`` style.
+    To silence the warning, you can explicitly set the desired style, e.g.::
+
+      from qiskit import QuantumCircuit
+
+      circuit = QuantumCircuit(2)
+      circuit.x(0)
+      circuit.h(0)
+      circuit.cp(0.5, 0, 1)
+
+      circuit.draw("mpl", style="clifford")  # or style="iqp"
+##### [0.46.0] releasenotes/notes/0.45/dag-deprecate-none-args-e6ef868148da275d.yaml
+deprecations_circuits:
+  - |
+    Passing ``None`` as the ``qargs`` or ``cargs`` arguments to :meth:`.DAGCircuit.apply_operation_back`
+    or :meth:`~.DAGCircuit.apply_operation_front` is deprecated and will be removed in Qiskit 1.0.
+    This has been explicitly against the typing documentation for some time, but silently accepted
+    by Qiskit.  Instead, simply pass ``()`` rather than ``None``.
+##### [0.46.0] releasenotes/notes/0.45/decimals_for_sampler-5aaa56642cce23e0.yaml
+upgrade_misc:
+  - |
+    The :class:`~.QuasiDistribution` values might include floating-point errors.
+    ``QuasiDistribution.__repr__`` rounds using :meth:`numpy.round`
+    and the parameter ``ndigits`` can be manipulated with the
+    class attribute ``__ndigits__``. The default is ``15``.
+##### [0.46.0] releasenotes/notes/0.45/default-reserved-plugin-name-3825c2000a579e38.yaml
+upgrade_transpiler:
+  - |
+    The plugin name ``default`` is reserved for the :ref:`plugin stages <stage_table>`
+    ``init``, ``layout``, ``optimization``, and ``scheduling``. These stages previously
+    did not reserve this plugin name, but the ``default`` name is now used to
+    represent Qiskit's built-in default method for these stages. If you were
+    using these names for plugins on these stages these will conflict with
+    Qiskit's usage and you should rename your plugin.
+##### [0.46.0] releasenotes/notes/0.45/deprecate-algorithm-utils-6cdc5856015a7e65.yaml
+deprecations_algorithms:
+  - |
+    The algorithm utils in ``qiskit.utils.validation`` and ``qiskit.utils.algorithm_globals``
+    are now deprecated and will be removed in no less than 3 months from the release date.
+    These utils were introduced with the ``qiskit.algorithms`` module to support
+    legacy and primitive-based algorithm workflows. Now that ``qiskit.algorithms`` is deprecated
+    and the primitive-based algorithms codebase has been migrated to a standalone
+    `library <https://github.com/qiskit-community/qiskit-algorithms>`_, these utils are no
+    longer used in the context of Qiskit. If your application allows it, we recommend that
+    you migrate your code to use `qiskit_algorithms <https://github.com/qiskit-community/qiskit-algorithms>`_,
+    where you will be able to import the relevant utilities in ``algorithm_globals`` and ``validation`` from
+    ``qiskit_algorithms.utils``. Please note that legacy functionality has not been migrated
+    to the new package.
+##### [0.46.0] releasenotes/notes/0.45/deprecate-bind-parameters-283c94069e8a9142.yaml
+deprecations_circuits:
+  - |
+    The method :meth:`.QuantumCircuit.bind_parameters` is now deprecated and will be removed
+    from the codebase in no less than 3 months from the release date. Its functionality
+    overlapped highly with :meth:`.QuantumCircuit.assign_parameters`, and can be totally
+    replaced by it. Please use :meth:`.QuantumCircuit.assign_parameters` instead.
+##### [0.46.0] releasenotes/notes/0.45/deprecate-duplicates-a871f83bbbe1c96f.yaml
+deprecations_circuits:
+  - |
+    Deprecate duplicate gate methods on :class:`.QuantumCircuit`. The rule applied is that
+    the method names reflect that gate names, e.g. the :class:`.CXGate` is added via
+    :meth:`.QuantumCircuit.cx` and not :meth:`.QuantumCircuit.cnot`.
+    The deprecations are:
+
+    * :meth:`.QuantumCircuit.cnot` in favor of :meth:`.QuantumCircuit.cx`
+    * :meth:`.QuantumCircuit.toffoli` in favor of :meth:`.QuantumCircuit.ccx`
+    * :meth:`.QuantumCircuit.fredkin` in favor of :meth:`.QuantumCircuit.cswap`
+    * :meth:`.QuantumCircuit.mct` in favor of :meth:`.QuantumCircuit.mcx`
+    * :meth:`.QuantumCircuit.i` in favor of :meth:`.QuantumCircuit.id`
+
+    Note that :meth:`.QuantumCircuit.i` is the only exception to the rule above, but since
+    :meth:`.QuantumCircuit.id` more intuively represents the identity and is used more, we chose
+    it over its counterpart.
+##### [0.46.0] releasenotes/notes/0.45/deprecate-extensions-d7ab3fca19962e2e.yaml
+deprecations_circuits:
+  - |
+    To streamline the structure of Qiskit's gates and operations, the :mod:`qiskit.extensions`
+    module is pending deprecation and will be deprecated in a future release.
+    The following objects have been moved to :mod:`qiskit.circuit.library`
+
+    * :class:`~.library.DiagonalGate`,
+    * :class:`~.library.HamiltonianGate`,
+    * :class:`~.library.Initialize`,
+    * :class:`~.library.Isometry`,
+    * :class:`~.library.generalized_gates.mcg_up_to_diagonal.MCGupDiag`,
+    * :class:`~.library.UCGate`,
+    * :class:`~.library.UCPauliRotGate`,
+    * :class:`~.library.UCRXGate`,
+    * :class:`~.library.UCRYGate`,
+    * :class:`~.library.UCRZGate`,
+    * :class:`~.library.UnitaryGate`.
+
+    These instructions have already been deprecated in this release,
+
+    * :class:`~.SingleQubitUnitary`, instead use :class:`.library.UnitaryGate`,
+    * :class:`~.extensions.Snapshot`, which has been superseded by Qiskit Aer's save instructions,
+
+    along with their circuit methods
+
+    * :meth:`.QuantumCircuit.snapshot`,
+    * :meth:`.QuantumCircuit.squ`.
+
+    In addition, the following circuit methods are pending deprecation
+
+    * :meth:`.QuantumCircuit.diagonal`,
+    * :meth:`.QuantumCircuit.hamiltonian`,
+    * :meth:`.QuantumCircuit.isometry` and :meth:`.QuantumCircuit.iso`,
+    * :meth:`.QuantumCircuit.uc`,
+    * :meth:`.QuantumCircuit.ucrx`,
+    * :meth:`.QuantumCircuit.ucry`,
+    * :meth:`.QuantumCircuit.ucrz`.
+
+    Since the entire module is pending deprecation, so is :class:`.ExtensionError`.
+##### [0.46.0] releasenotes/notes/0.45/deprecate-unroller-2081d35d6d83e7e9.yaml
+deprecations_transpiler:
+  - |
+    The :class:`.Unroller` transpiler pass has been deprecated and will be removed
+    in a future release. The :class:`.Unroller` has been superseded by the
+    :class:`.BasisTranslator` which provides a similar set of functionality but
+    offers it in a more general manner so that you're able to translate a circuit
+    to any universal basis set. The :class:`.Unroller` class only works in situations
+    where the circuit's gate definitions are recursively defined in terms of the target
+    basis; for Qiskit's standard library gates this means :class:`.UGate` and
+    :class:`.CXGate`. If you are using the :class:`.Unroller` pass it can be replaced by
+    using a custom pass manager of the form::
+
+        from qiskit.transpiler import PassManager
+        from qiskit.transpiler.passes import UnrollCustomDefinitions, BasisTranslator
+        from qiskit.circuit.equivalence_library import SessionEquivalenceLibrary as sel
+
+        pm = PassManager(
+            [
+                UnrollCustomDefinitions(sel, basis_gates=basis_gates),
+                BasisTranslator(sel, target_basis=basis_gates),
+            ]
+        )
+        pm.run(circuit)
+  - |
+    The use of the value ``"unroller"`` for the ``translation_method`` keyword
+    argument on the :func:`.transpile` and :func:`.generate_preset_pass_manager`
+    has been deprecated. This translation stage plugin will be removed from
+    Qiskit in a future release as it has been superseded by the default
+    ``"translator"`` method which will work similarly to the ``"unroller"`` plugin
+    but support a broader set of target backends.
+
+upgrade_circuits:
+  - |
+    The :attr:`.ControlledGate.definition` of the output from the :meth:`.Gate.control` method
+    may be different as compared to previous releases. The internal generation
+    of the :meth:`.Gate.control` method is no longer using the now deprecated
+    :class:`.Unroller` transpiler pass to generate its definition and this can
+    potentially cause a different definition to be generated. The output
+    :class:`.ControlledGate` object's definition will be unitary equivalent to what
+    was generated before. But if you require the exact definition from calling
+    :meth:`.Gate.control` you can use an earlier release and save the circuit with
+    :func:`.qpy.dump` and then load it with a newer release.
+##### [0.46.0] releasenotes/notes/0.45/fix-timeline-draw-unscheduled-warning-873f7a24c6b51e2c.yaml
+deprecations_visualization:
+  - |
+    Passing a circuit to :func:`qiskit.visualization.timeline_drawer` that does not have scheduled
+    node start-time information is deprecated.  Only circuits that have gone through one of the
+    scheduling analysis passes (for example :class:`.ALAPScheduleAnalysis` or
+    :class:`.ASAPScheduleAnalysis`) can be visualised.  If you have used one of the old-style
+    scheduling passes (for example :class:`.ALAPSchedule` or :class:`.ASAPSchedule`), you can
+    propagate the scheduling information by running::
+
+      from qiskit import transpile
+      from qiskit.transpiler import InstructionDurations
+
+      scheduled = transpile(
+        my_old_style_circuit,
+        optimization_level=0,
+        scheduling_method="alap",
+        instruction_durations=InstructionDurations(),
+      )
+
+    This behaviour was previously intended to be deprecated in Qiskit 0.37, but due to a bug in the
+    warning, it was not displayed to users until now.  The behaviour will be removed in Qiskit 1.0.
+##### [0.46.0] releasenotes/notes/0.45/h_basic_aer-3fc5e6776f0de9c1.yaml
+upgrade_providers:
+  - |
+    The :class:`.QasmSimulatorPy` python-based simulator included in :class:`qiskit.providers.basicaer`
+    now includes ``'h'`` (:class:`.HGate`), ``'p'`` (:class:`.PhaseGate`), and ``'u'`` (:class:`.UGate`) in its basis gate set.
+##### [0.46.0] releasenotes/notes/0.45/keep-initial-resets-a5f75cb16c8edb57.yaml
+upgrade_transpiler:
+  - |
+    Disabled the use of the :class:`.RemoveResetInZeroState` class in the preset passmanagers.
+    Previously, when :func:`.transpile` or :func:`.generate_preset_pass_manager` was run with
+    ``optimization_level`` at level 1, 2, or 3, it would run :class:`.RemoveResetInZeroState`.
+    However, this pass prohibited the notion of arbitrary initial states unless explicitly set
+    to zeros with resets. If you need to run the pass as part of your compilation pipeline, you
+    can run something like::
+
+        pm = generate_preset_pass_manager(1, backend)
+        pm.init.append(RemoveResetInZeroState())
+        pm.run(circuit)
+
+    to retain this functionality for your circuit compilation.
+##### [0.46.0] releasenotes/notes/0.45/num-ancilla-qubits-deprecation-d616c3fc24250d22.yaml
+upgrade_circuits:
+  - |
+    The property ``num_ancilla_qubits`` from the class :class:`.PolynomialPauliRotations`
+    has been removed, as deprecated in Qiskit 0.23.0.
+    Instead, use the property :attr:`.PolynomialPauliRotations.num_ancillas`.
+##### [0.46.0] releasenotes/notes/0.45/qasm2-new-api-4e1e4803d6a5a175.yaml
+deprecations_circuits:
+  - |
+    The little-used :class:`.QuantumCircuit` class data attributes
+    :attr:`~.QuantumCircuit.header` and :attr:`~.QuantumCircuit.extension_lib`
+    are deprecated and scheduled for removal.  These respectively held strings
+    of the OpenQASM 2.0 version header statement and ``qelib1.inc`` include
+    statement.  No alternative will be provided; these were mostly intended
+    as internal details.
+##### [0.46.0] releasenotes/notes/0.45/qiskit_terra_version-956916f7b8d7bbb9.yaml
+upgrade_misc:
+  - |
+    The magic ``%qiskit_version_table`` from ``qiskit.tools.jupyter`` and the deprecated
+    ``qiskit.__qiskit_version__`` do not include `qiskit-terra` anymore. Now that Qiskit
+    Terra is called Qiskit, these entries are not needed anymore and you can just refer
+    to the ``qiskit`` entry.
+##### [0.46.0] releasenotes/notes/0.45/remove-deprecated-bip-mapper-e1206c8f905502dd.yaml
+upgrade_transpiler:
+  - |
+    The deprecated transpiler routing pass, ``BIPMapping`` has been removed.
+    It was marked as deprecated in the Qiskit 0.43.0 release. It has been
+    replaced by an external plugin package: ``qiskit-bip-mapper``. Details for
+    this new package can be found at the package's github repository:
+
+        https://github.com/qiskit-community/qiskit-bip-mapper
+
+    The pass was made into a separate plugin package for two reasons: first,
+    the dependency on CPLEX makes it harder to use, and secondly, the plugin
+    package integrates more cleanly with :func:`~.transpile`. The optional
+    extra ``bip-mapper`` to install ``cplex`` and ``docplex`` to support
+    this pass has been removed as nothing in Qiskit optionally requires it anymore.
+##### [0.46.0] releasenotes/notes/0.45/remove-deprecated-code-in-0.19-a97ccfec62405b9a.yaml
+upgrade_transpiler:
+  - |
+    The argument ``qubits`` in the method :meth:`.InstructionDurations.get`, does not accept
+    :class:`.Qubit` (or a list of them) any more. This functionality was deprecated
+    in Qiskit 0.33 (with Terra 0.19), released on Dec 2021. Instead, use an integer
+    for the qubit indices.
+upgrade_providers:
+  - |
+    The argument ``channel`` in the method :meth:`.PulseBackendConfiguration.control` is
+    removed. It was deprecated in Qiskit 0.33 (with Terra 0.19), released on Dec 2021.
+    Instead use  the ``qubits`` argument.
+upgrade_misc:
+  - |
+    The class ``qiskit.qobj.Qobj`` is removed. It was deprecated in Qiskit 0.33
+    (with Terra 0.19), released on Dec 2021. Instead, use :class:`qiskit.qobj.QasmQobj`
+    or :class:`qiskit.qobj.PulseQobj`.
+##### [0.46.0] releasenotes/notes/0.45/remove-deprecated-code-in-0.22-128475199e6f3cc2.yaml
+upgrade_quantum_info:
+  - |
+    The method :meth:`qiskit.quantum_info.pauli_basis`
+    does not accept the ``pauli_list`` argument any more.
+    It was deprecated in Qiskit 0.39 (with Terra 0.22), released on Oct 2022.
+
+  - |
+    The function ``random_stabilizer_table``
+    in the :mod:`qiskit.quantum_info.random` module is removed.
+    It was deprecated in Qiskit 0.39 (with Terra 0.22), released on Oct 2022.
+    Instead, use :func:`qiskit.quantum_info.random.random_pauli_list`.
+##### [0.46.0] releasenotes/notes/0.45/remove-deprecated-code-in-0.22.0-139fa09ee0cc6df9.yaml
+upgrade_transpiler:
+  - |
+    Removed the argument ``qubit_channel_mapping`` in :class:`.RZXCalibrationBuilder`,
+    which was deprecated in Qiskit 0.39 (released on Oct 2022, with qiskit-terra 0.22)
+upgrade_providers:
+  - |
+    Replaced the argument ``qobj[Qobj]`` in :meth:`.QasmSimulatorPy.run` with ``run_input[QuantumCircuit or list]``
+
+    Here is an example to migrate your code::
+
+      # Importing necessary Qiskit libraries
+      from qiskit import transpile, QuantumCircuit
+      from qiskit.aer import QasmSimulator
+
+      # Defining the Quantum Circuit
+      qc = QuantumCircuit(2)
+      qc.h(0)
+      qc.cx(0, 1)
+      qc.measure_all()
+
+      # Transpile the circuit to optimize for the target simulator
+      simulator = QasmSimulator()
+      transpiled_circuit = transpile(qc, simulator)
+      # Run the simulation
+      job = simulator.run(transpiled_circuit, shots=1024)
+      # Get the simulation result
+      result = job.result()
+
+
+    All these were deprecated since 0.22 (released on October 13, 2022) and now they are removed.
+##### [0.46.0] releasenotes/notes/0.45/remove-deprecated-in-quantum-info-0f9bd2b0c093307d.yaml
+upgrade_quantum_info:
+  - |
+    The classes ``qiskit.quantum_info.PauliTable`` and ``qiskit.quantum_info.StabilizerTable``
+    are removed. The function ``random_pauli_table()`` is also removed.
+    They were deprecated in Qiskit 0.43 (with Terra 0.24), released in May 2023.
+    Instead, you should use :class:`~.PauliList` and :func:`~.random_pauli_list`.
+##### [0.46.0] releasenotes/notes/0.45/remove_0.15_qiskit_scheduler_utils-fab5ec8a7ceddb56.yaml
+upgrade_pulse:
+  - |
+    The functions ``qiskit.scheduler.utils.format_meas_map()``,  ``qiskit.scheduler.utils.measure()``, and
+    ``qiskit.scheduler.utils.measure_all()``
+    had been moved to ``qiskit.pulse.utils.format_meas_map()``, ``qiskit.pulse.macros.measure()``,
+    and ``qiskit.pulse.macros.measure_all()`` respectively. The previous location was deprecated
+    in Qiskit 0.20.0 (Terra 0.15.0, released on 2020-08-10) and it is no longer supported.
+##### [0.46.0] releasenotes/notes/0.45/remove_8070-09b64e3a2aca1c2d.yaml
+upgrade_quantum_info:
+  - |
+    The arguments ``z`` and ``x`` to the initializer of to :class:`.Pauli`
+    were removed, as deprecated in Qiskit Terra 0.17 (released on April, 2021).
+    A pair of ``x`` and ``z`` should be passed positionally as a single
+    tuple instead (``Pauli((z, x))``).
+  - |
+    The argument ``label`` to the initializer of
+    :class:`.Pauli` was removed, as deprecated in Qiskit Terra 0.17 (released on April, 2021).
+    Pass the label positionally instead, such as ``Pauli("XYZ")``.
+  - |
+    Importing from ``qiskit.quantum_info.operators.pauli`` is not allowed anymore, as it was
+    deprecated in Qiskit Terra 0.21 (released on June, 2022). Import directly from
+    ``qiskit.quantum_info`` instead.
+##### [0.46.0] releasenotes/notes/0.45/remove_deprecated_functionality-13b33f9dfa7d690a.yaml
+upgrade_misc:
+  - |
+    The decorator ``qiskit.utils.deprecation.deprecate_function()`` has been deprecated since Qiskit
+    0.39.0 (released on October 2022, with qiskit-terra 0.22.0) and now is been removed.
+    Use :func:`qiskit.utils.deprecate_func` instead.
+##### [0.46.0] releasenotes/notes/0.45/remove_depreciated_0.15_code-ee5c7d343e310888.yaml
+upgrade_visualization:
+  - |
+    Removed support for using the keyword ``rho`` for the first positional argument in
+    :func:`~qiskit.visualization.plot_state_hinton`,
+    :func:`~qiskit.visualization.plot_bloch_multivector`,
+    :func:`~qiskit.visualization.plot_state_city`, :func:`~qiskit.visualization.plot_state_paulivec`,
+    and :func:`~qiskit.visualization.plot_state_qsphere`. The use of ``rho`` has been replaced by
+    ``state``, which can be used instead.
+    Removed ``qiskit.scheduler.utils`` as all contained functions were moved to
+    :mod:`qiskit.pulse.macros` and :mod:`qiskit.pulse.utils`.
+    All these were deprecated since 0.15 (released on August 06, 2020) and now they are removed.
+##### [0.46.0] releasenotes/notes/0.45/removed_deprecated_0.21-6c93f7bbc50ae40e.yaml
+upgrade_misc:
+  - |
+    The function :func:`~qiskit.execute_function.execute`
+    does not accept the arguments ``qobj_id`` and  ``qobj_header`` any more.
+    Their use was deprecated in Qiskit 0.37 (with Terra 0.21), released on June 2022.
+  - |
+    The transpilation pass ``qiskit.transpiler.passes.CXDirection`` is removed. Its use was deprecated
+    in Qiskit 0.37 (with Terra 0.21), released on June 2022.
+    Instead, use the more generic :class:`~.GateDirection` pass.
+  - |
+    The transpilation pass ``qiskit.transpiler.passes.CheckCXDirection`` is removed. Its use was deprecated
+    in Qiskit 0.37 (with Terra 0.21), released on June 2022.
+    Instead, use the more generic :class:`~.CheckGateDirection` pass.
+upgrade_pulse:
+  - |
+    The methods ``to_dict`` in the classes :class:`.pulse.transforms.AlignmentKind`,
+    :class:`.pulse.transforms.AlignEquispaced`, and :class:`.pulse.transforms.AlignFunc` are removed.
+    They were deprecatedin Qiskit 0.37 (with Terra 0.21), released on June 2022.
+upgrade_qpy:
+  - |
+    The use of the keyword ``circuits`` for the first positional argument in the function :func:`qiskit.qpy.dump`
+    is removed as its usage was deprecated in Qiskit 0.37 (with Terra 0.21), released on June 2022.
+    Instead, use the keyword ``programs`` can be used instead (or just pass the argument in positionally), which behaves identically.
+##### [0.46.0] releasenotes/notes/0.45/removed_deprecation_0.20-17b0ea6a3980eb4f.yaml
+upgrade_visualization:
+  - |
+    The class constructor arguments ``qregs``, ``cregs``,
+    ``layout`` and ``global_phase`` for :class:`.visualization.QCircuitImage`
+    are removed, as they were deprecated in 0.20.
+upgrade_transpiler:
+  - |
+    In :class:`.transpiler.CouplingMap` method ``subgraph`` is removed
+    as deprecated in 0.20. :meth:`~reduce` can be used in place of method ``subgraph``.
+upgrade_synthesis:
+  - |
+    The parameter ``order`` in :class:`.synthesis.SuzukiTrotter`
+    constructor raises an exception instead of deprecation warning when
+    set in an odd number. Suzuki product formulae are symmetric and
+    therefore only defined for even orders.
+##### [0.46.0] releasenotes/notes/0.45/rust-1.64-add4a4a8e5ce9786.yaml
+upgrade_misc:
+  - |
+    Building Qiskit from source now requires a Rust compiler compatible with language version 1.64.
+    This has been increased from the previous minimum supported Rust version of 1.61 for building
+    earlier versions of Qiskit.
+##### [0.46.0] releasenotes/notes/0.45/singletons-83782de8bd062cbc.yaml
+upgrade_circuits:
+  - |
+    The following standard library gates:
+
+        * :class:`~.DCXGate`
+        * :class:`~.ECRGate`
+        * :class:`~.HGate`
+        * :class:`~.IGate`
+        * :class:`~.iSwapGate`
+        * :class:`~.SGate`
+        * :class:`~.SdgGate`
+        * :class:`~.SwapGate`
+        * :class:`~.SXGate`
+        * :class:`~.SXdgGate`
+        * :class:`~.TGate`
+        * :class:`~.TdgGate`
+        * :class:`~.XGate`
+        * :class:`~.RCCXGate`
+        * :class:`~.RC3XGate`
+        * :class:`~.YGate`
+        * :class:`~.ZGate`
+        * :class:`~.CHGate`
+        * :class:`~.CSGate`
+        * :class:`~.CSdgGate`
+        * :class:`~.CSwapGate`
+        * :class:`~.CSXGate`
+        * :class:`~.CXGate`
+        * :class:`~.CCXGate`
+        * :class:`~.C3SXGate`
+        * :class:`~.C3XGate`
+        * :class:`~.C4XGate`
+        * :class:`~.CYGate`
+        * :class:`~.CZGate`
+
+
+    are no longer able to set :attr:`~.Gate.label`, :attr:`~.Gate.condition`,
+    :attr:`~.Gate.duration`, or :attr:`~.Gate.unit` (and :attr:`~.ControlledGate.ctrl_state`
+    for :class:`~.ControlledGate` subclasses) after instantiating an object
+    anymore. You can still set :attr:`~.Gate.condition` through
+    the use :meth:`~.Gate.c_if`. You can use :meth:`~.Gate.to_mutable`
+    to get a mutable copy of the instruction and then use the setter on that copy
+    instead of the original object.  ``label``, ``duration`` and ``unit`` can
+    be given as keyword arguments to these gates at construction time, and a
+    mutable instance will be returned automatically.
+    This change was necessary as part of converting
+    these classes to be :class:`~.SingletonGate` and :class:`~.SingletonControlledGate`
+    types which greatly reduces the memory footprint of repeated instances of these gates.
+  - |
+    For anything that interacts with :class:`~.Gate`, :class:`~.Operation`,
+    or :class:`~.circuit.Instruction` objects or works with these as part of a
+    :class:`~.QuantumCircuit` or :class:`~.DAGCircuit` classes, it is important
+    to note that the use of shared references for instances is much more common
+    now. Previously, it was possible to reuse and share an instance of a
+    circuit operation, but it wasn't very commonly used and a copy would generate
+    a unique instance. This has changed starting in this release because of
+    :class:`~.SingletonInstruction` and :class:`.SingletonGate` being made available (and a large
+    number of standard library gates now built off of them). If your usage of these objects is
+    assuming unique instances for every circuit operation, this becomes a potential issue, as now
+    a shared state will be reused between operations of the same type (that
+    will persist through copy and deep copies). You can rely on the
+    :attr:`.Instruction.mutable` attribute to check the mutability of an object or
+    use :meth:`.Instruction.to_mutable` to get a mutable copy of any instruction.
+  - |
+    More :class:`~.circuit.Instruction` instances (those that return singletons) no longer
+    strictly satisfy (for example)::
+
+        type(XGate()) is XGate
+
+    The returned object will, however, still be a standard subclass so :func:`isinstance` (the
+    correct way to do type checking) will continue to work correctly.  Several instructions already
+    had this property (e.g. :class:`.MCXGate`), but it is now more common as many more standard
+    gates will do this.
+
+    If you require the "base" type of a gate for some reason, omitting the synthetic singleton
+    subclasses, which cannot be instantiated, see :attr:`.Instruction.base_class`.
+##### [0.46.0] releasenotes/notes/0.45/unitary-u-not-u3-0a32c2d968f7890e.yaml
+upgrade_circuits:
+  - |
+    The definition of :class:`~.UnitaryGate` for single qubit unitaries is now in
+    terms of :class:`~.UGate` instead of the legacy :class:`~.U3Gate` class.
+##### [0.46.0] releasenotes/notes/0.45/update-gate-map-visualizations-6ea907a0502fdc1a.yaml
+upgrade_visualization:
+  - |
+    The visualization functions: :func:`~.plot_gate_map`,  :func:`~.plot_coupling_map`.
+    :func:`~.plot_error_map`,  and :func:`~.plot_circuit_layout` now depend on
+    `graphviz <https://graphviz.org/>`__ being installed to function. This change was
+    necessary to enable visualizing backends with larger numbers of qubits. This
+    additional external requirement is in addition to the existing optional dependencies
+    these functions previously required. You find details on how to install
+    graphviz here:  https://graphviz.org/download/
+##### [0.46.0] releasenotes/notes/0.46/deprecate-pulse-parameter-scoping-6b6b50a394b57937.yaml
+deprecations:
+  - |
+    The :meth:`.ScheduleBlock.scoped_parameters` and
+    :meth:`.ScheduleBlock.search_parameters` methods have been deprecated.
+    These methods produce :class:`.Parameter` objects with names modified to
+    indicate pulse scoping. The original intention of the methods was that
+    these objects would still link to the original unscoped :class:`.Parameter`
+    objects. However, the modification of the name breaks the link so that
+    assigning using the scoped version does not work. See `#11654
+    <https://github.com/Qiskit/qiskit/issues/11654>`__ for more context.
+##### [0.46.0] releasenotes/notes/0.46/deprecate-visualization-code-8303626254b79abe.yaml
+deprecations:
+  - |
+    Passing a :class:`.QuasiDistribution`,
+    :class:`.ProbDistribution`, or a distribution dictionary in for the ``data``
+    argument of the :func:`.plot_histogram` visualization function is now
+    deprecated. Support for doing this will be removed in the Qiskit 1.0 release.
+    If you would like to plot a histogram from a :class:`.QuasiDistribution`,
+    :class:`.ProbDistribution`, or a distribution dictionary you should
+    use the :func:`.plot_distribution` function instead.
+##### [0.46.0] releasenotes/notes/0.46/prepare-0.46.0-c3857463a3c052f7.yaml
+deprecations:
+  - |
+    The ``qiskit-terra`` Python package is deprecated and will no longer receive
+    updates starting in Qiskit 1.0.0. If you're installing ``qiskit-terra`` by
+    itself this will no longer be updated for Qiskit>=1.0.0. If you're running
+    qiskit without the ``qiskit`` package a ``FutureWarning`` will be emitted on
+    import of :mod:`qiskit` to indicate you're not using the ``qiskit`` package.
+  - |
+    Use of the :attr:`qiskit.Aer` object is deprecated and will be removed in Qiskit 1.0.  You
+    should instead use the same object from the ``qiskit_aer`` namespace, which is a drop-in
+    replacement.
+  - |
+    Importing from ``qiskit.providers.aer`` is deprecated and will stop working in Qiskit 1.0.  You
+    should instead import from ``qiskit_aer``, which is a drop-in replacement.
+  - |
+    Running pulse jobs on backends from :mod:`qiskit.providers.fake_provider` is deprecated, and
+    all support will be removed in Qiskit 1.0.  This is due to Qiskit Aer removing its simulation
+    functionality for such jobs.  For low-level Hamiltonian-simulation workloads, consider using
+    a specialised library such as `Qiskit Dynamics <https://qiskit.org/ecosystem/dynamics>`__.
+  - |
+    The :mod:`qiskit.transpiler.synthesis` module is deprecated and
+    will be removed in Qiskit 1.0. The following objects have been moved:
+
+    * :mod:`qiskit.transpiler.synthesis.aqc` has been moved to :mod:`qiskit.synthesis.unitary.aqc`
+      (except of :class:`qiskit.synthesis.unitary.aqc.AQCSynthesisPlugin`).
+    * :class:`qiskit.synthesis.unitary.aqc.AQCSynthesisPlugin` has been moved to
+      :class:`qiskit.transpiler.passes.synthesis.AQCSynthesisPlugin`.
+    * :func:`qiskit.transpiler.synthesis.graysynth` has been moved to
+      :func:`qiskit.synthesis.synth_cnot_phase_aam`.
+    * :func:`qiskit.transpiler.synthesis.cnot_synth` has been moved to
+      :func:`qiskit.synthesis.synth_cnot_count_full_pmh`.
+  - |
+    The ``qiskit.tools.jupyter`` module has been deprecated and will be removed
+    in Qiskit 1.0.0. This module is deprecated because the functionality in
+    this module is tied to the legacy ``qiskit-ibmq-provider`` package which is
+    no longer supported and also only supported :class:`.BackendV1`. If you're
+    using this functionality currently, similar jupyter tools exist in the
+    `qiskit-ibm-provider <https://github.com/Qiskit/qiskit-ibm-provider>`__
+    package which can be used instead. The documentation for this module can
+    be found here:
+
+    https://docs.quantum.ibm.com/api/qiskit-ibm-provider/ibm_jupyter
+
+  - |
+    The ``qiskit.tools.monitor`` module has been deprecated and will be removed
+    in Qiskit 1.0.0. This module is deprecated because the functionality in
+    this module is tied to the legacy ``qiskit-ibmq-provider`` package which is
+    no longer supported and also only supported :class:`.BackendV1`.
+  - |
+    The ``qiskit.tools.visualization`` module has been deprecated and will be
+    removed in Qiskit 1.0.0. This module was a legacy redirect from the original
+    location of Qiskit's visualization module and was moved to
+    :mod:`qiskit.visualization` in Qiskit 0.8.0. If you're still using this
+    path you can just update your imports from ``qiskit.tools.visualization``
+    to :mod:`qiskit.visualization`.
+  - |
+    The ``qiskit.tools.events`` module and the :func:`.progressbar` utility
+    it exposed has been deprecated and will be removed in the Qiskit 1.0.0
+    release. This module's functionality was not widely used and better covered
+    by dedicated packages such as `tqdm <https://github.com/tqdm/tqdm>`__.
+  - |
+    The ``qiskit.tools`` module has been deprecated and will be removed in
+    Qiskit 1.0.0. Except as noted in the release notes above for specific
+    submodules (``qiskit.tools.jupyter``, ``qiskit.tools.monitor``, ``qiskit.tools.events`` and
+    ``qiskit.tools.visualization``) the functionality in this module have
+    been migrated to :mod:`qiskit.utils`. If you're using any functionality
+    in this module you can update your imports from ``qiskit.tools`` to
+    :mod:`qiskit.utils`.
+  - |
+    The module ``qiskit.test`` is deprecated. This module contains tooling and helpers for internal
+    Qiskit testing, and most of its functionality had been moved or is not used in Qiskit anymore.
+    In practice, the module was never meant to be used externally. If any of the code in the module
+    is absolutely necessary beyond Qiskit, consider copying that code out into your own test infrastructure.
+  - |
+    The :mod:`qiskit.quantum_info.synthesis` module is deprecated and
+    will be removed in Qiskit 1.0.0. The following objects have been moved to
+    :mod:`qiskit.synthesis`:
+
+    * :class:`~.OneQubitEulerDecomposer` has been moved to :mod:`qiskit.synthesis.one_qubit`
+    * :class:`~.TwoQubitBasisDecomposer` has been moved to :mod:`qiskit.synthesis.two_qubits`
+    * :class:`~.XXDecomposer` has been moved to :mod:`qiskit.synthesis.two_qubits`
+    * :func:`~.two_qubit_cnot_decompose` has been moved to :mod:`qiskit.synthesis.two_qubits`
+
+    The class :class:`.Quaternion` has been migrated from :mod:`qiskit.quantum_info.synthesis` to
+    :mod:`qiskit.quantum_info`. This move has not affected the usual import path of the class,
+    but accessing it via the :mod:`qiskit.quantum_info.synthesis` is now deprecated.
+
+    This function is deprecated and will be removed in Qiskit 1.0.0:
+
+    * :func:`~.cnot_rxx_decompose`
+
+  - |
+    The legacy OpenQASM 2 parser module previously present in :mod:`qiskit.qasm` has been
+    deprecated. It will be removed in the Qiskit 1.0.0 release. The legacy
+    OpenQASM 2 parser has been superseded by the :mod:`qiskit.qasm2` module
+    which provides a faster more correct parser for OpenQASM 2.
+  - |
+    The ``qiskit.converters.ast_to_dag`` function has been deprecated and
+    will be removed in the Qiskit 1.0.0 release. It previously was used to
+    convert the abstract syntax tree generated by the legacy OpenQASM 2 parser
+    (in the :mod:`qiskit.qasm` module which has been deprecated) and convert
+    that directly to a :class:`.DAGCircuit`. As the legacy OpenQASM 2 parser
+    has been deprecated this function will no longer serves a purpose after the
+    legacy parser is removed. If you were previously using this, you can
+    instead parse your OpenQASM 2 files into a :class:`.QuantumCircuit` using
+    the :meth:`.QuantumCircuit.from_qasm_file` or
+    :meth:`.QuantumCircuit.from_qasm_str` constructor methods and then
+    converting that :class:`.QuantumCircuit` into a :class:`.DAGCircuit`
+    with :func:`.circuit_to_dag`.
+  - |
+    The :meth:`.QuantumCircuit.qasm` method used to generate a OpenQASM 2
+    representation of the :class:`.QuantumCircuit` object has been deprecated
+    and will be removed in the Qiskit 1.0.0 release. The
+    :func:`.qasm2.dump` or :func:`.qasm2.dumps` functions which provide similar
+    functionality should be used instead. If you were using the :meth:`.QuantumCircuit.qasm`
+    method to generate pygments formatted output you should instead look at the standalone
+    ``openqasm-pygments`` package to provide this functionality (as :func:`.qasm2.dump`
+    and :func:`.qasm2.dumps` do not provide pygments colored output).
+
+  - |
+    The :class:`~qiskit.pulse.library.parametric_pulses.ParametricPulse` base class and pulses are now
+    deprecated, and will be removed in Qiskit 1.0. This includes:
+
+    * :class:`~qiskit.pulse.library.parametric_pulses.ParametricPulse`
+    * :class:`~qiskit.pulse.library.parametric_pulses.Constant`
+    * :class:`~qiskit.pulse.library.parametric_pulses.Drag`
+    * :class:`~qiskit.pulse.library.parametric_pulses.Gaussian`
+    * :class:`~qiskit.pulse.library.parametric_pulses.GaussianSquare`
+
+    The class has been superseded by :class:`~qiskit.pulse.SymbolicPulse` and the corresponding pulse library.
+    :class:`~qiskit.pulse.SymbolicPulse` provides better performance, flexibility and QPY support.
+  - |
+    The :class:`.NoiseAdaptiveLayout` transpiler pass and the corresponding
+    ``"noise_adaptive"`` layout stage plugin have been deprecated and will
+    be removed in the 1.0.0 release. This pass has been largely superseded by
+    :class:`.VF2Layout` and :class:`.VF2PostLayout` which will set a layout
+    based on the reported noise characteristics of a backend.
+  - |
+    The :class:`.CrosstalkAdaptiveSchedule` transpiler pass has been deprecated
+    and will be removed in the 1.0.0 release. This pass was not usable any
+    longer because its internal operation was dependent on custom properties
+    being set in the :class:`.BackendProperties` payload of a
+    :class:`.BackendV1` instance. As no backends are setting these fields
+    the pass has been deprecated.
+  - |
+    The :mod:`qiskit.visualization.qcstyle` module is now deprecated and will be removed
+    in the Qiskit 1.0.0 release. Instead you should use
+    :mod:`qiskit.visualization.circuit.qcstyle` as direct replacement.
+
+  - |
+    Injecting circuit gate operations into the pulse builder context is now deprecated. The deprecation
+    affects the following functions:
+
+    * :func:`~qiskit.pulse.builder.call_gate`,
+    * :func:`~qiskit.pulse.builder.cx`,
+    * :func:`~qiskit.pulse.builder.u1`,
+    * :func:`~qiskit.pulse.builder.u2`,
+    * :func:`~qiskit.pulse.builder.u3`,
+    * :func:`~qiskit.pulse.builder.x`
+
+    As well as input arguments of type :class:`.QuantumCircuit` type in :func:`~qiskit.pulse.builder.call`.
+
+    If you still wish to inject backend calibrated schedules,
+    you can use following pattern instead of calling gate commands.
+
+    .. code-block:: python
+
+      from qiskit.providers.fake_provider import GenericBackendV2
+      from qiskit import pulse
+
+      backend = GenericBackendV2(num_qubits=5)
+      sched = backend.target['x'][(qubit,)].calibration
+
+      with pulse.build() as only_pulse_scheds:
+        pulse.call(sched)
+
+    Similarly, :class:`.QuantumCircuit` can be injected in the builder context
+    by manually transpiling and scheduling the object.
+
+    .. code-block:: python
+
+      from math import pi
+      from qiskit.compiler import schedule, transpile
+      qc = QuatumCircuit(2)
+      qc.rz(pi/2, 0)
+      qc.sx(0)
+      qc.rz(pi/2, 0)
+      qc.cx(0, 1)
+
+      qc_t = transpile(qc, backend)
+      sched = schedule(qc_t, backend)
+      with pulse.build() as only_pulse_scheds:
+          pulse.call(sched)
+
+    In any case we now recommend to write a minimum pulse program
+    with the builder and attach it to :class:`.QuantumCircuit` via the
+    :meth:`.QuantumCircuit.add_calibration` method as a microcode of a
+    gate instruction, rather than writing the entire program with the pulse model.
+
+    The following arguments in :func:`~qiskit.pulse.builder.build` have also been deprecated:
+
+    * :code:`default_transpiler_settings`
+    * :code:`default_circuit_scheduler_settings`
+
+    Together with the functions:
+
+    * :func:`~qiskit.pulse.builder.active_transpiler_settings`
+    * :func:`~qiskit.pulse.builder.active_circuit_scheduler_settings`
+    * :func:`~qiskit.pulse.builder.transpiler_settings`
+    * :func:`~qiskit.pulse.builder.circuit_scheduler_settings`
+  - |
+    The following tools in :mod:`qiskit.utils` have been deprecated:
+
+    * Utils in ``qiskit.utils.arithmetic``
+    * Utils in ``qiskit.utils.circuit_utils``
+    * Utils in ``qiskit.utils.entangler_map``
+    * Utils in ``qiskit.utils.name_unnamed_args``
+
+    These functions were used exclusively in the context of ``qiskit.algorithms`` and
+    ``qiskit.opflow``, and will be removed following the removals of
+    ``qiskit.algorithms`` and  ``qiskit.opflow`` in Qiskit 1.0.
+
+  - |
+    The :mod:`qiskit.providers.fake_provider` module has been migrated to
+    the ``qiskit-ibm-runtime`` Python package. For this reason, the following elements in
+    the :mod:`qiskit.providers.fake_provider` have been deprecated as of Qiskit 0.46 and will be
+    removed in Qiskit 1.0:
+
+    * :class:`qiskit.providers.fake_provider.FakeProvider`
+    * :class:`qiskit.providers.fake_provider.FakeProviderForBackendV2`
+    * :class:`qiskit.providers.fake_provider.FakeProviderFactory`
+    * :class:`qiskit.providers.fake_provider.fake_backends.FakeBackendV2`
+    * any fake backend contained in :mod:`qiskit.providers.fake_provider.backends`
+        (accessible through the provider)
+    * :class:`qiskit.providers.fake_provider.FakeQasmSimulator`
+    * :class:`qiskit.providers.fake_provider.FakeJob`
+    * :class:`qiskit.providers.fake_provider.FakeQobj`
+
+    Migration example to the new fake provider::
+
+      # Legacy path
+      from qiskit.providers.fake_provider import FakeProvider, FakeSherbrooke
+      backend1 = FakeProvider().get_backend("fake_ourense")
+      backend2 = FakeSherbrooke()
+
+      # New path
+      # run "pip install qiskit-ibm-runtime"
+      from qiskit_ibm_runtime.fake_provider import FakeProvider, FakeSherbrooke
+      backend1 = FakeProvider().get_backend("fake_ourense")
+      backend2 = FakeSherbrooke()
+
+    Additionally, the following fake backends designed for special testing purposes have been superseded
+    by the new :class:`.GenericBackendV2` class, and are also deprecated as of Qiskit 0.46:
+
+    * :class:`qiskit.providers.fake_provider.fake_backend_v2.FakeBackendV2`
+    * :class:`qiskit.providers.fake_provider.fake_backend_v2.FakeBackendV2LegacyQubitProps`
+    * :class:`qiskit.providers.fake_provider.fake_backend_v2.FakeBackend5QV2`
+    * :class:`qiskit.providers.fake_provider.fake_backend_v2.FakeBackendSimple`
+
+    Migration example to the new :class:`.GenericBackendV2` class::
+
+      # Legacy path
+      from qiskit.providers.fake_provider import FakeBackend5QV2
+      backend = FakeBackend5QV2()
+
+      # New path
+      from qiskit.providers.fake_provider import GenericBackendV2
+      backend = GenericBackendV2(num_qubits=5)
+      # note that this class will generate 5q backend with generic
+      # properties that serves the same purpose as FakeBackend5QV2
+      # but will generate different results
+
+  - |
+    The :mod:`qiskit.extensions` module is now deprecated. It had been pending deprecation since the Qiskit 0.45 release.
+    Most objects have been moved to :mod:`qiskit.circuit.library`, including:
+
+    * :class:`~.library.DiagonalGate`,
+    * :class:`~.library.HamiltonianGateGate`,
+    * :class:`~.library.Initialize`,
+    * :class:`~.library.Isometry`,
+    * :class:`~.library.generalized_gates.mcg_up_diag.MCGupDiag`,
+    * :class:`~.library.UCGate`,
+    * :class:`~.library.UCPauliRotGate`,
+    * :class:`~.library.UCRXGate`,
+    * :class:`~.library.UCRYGate`,
+    * :class:`~.library.UCRZGate`,
+    * :class:`~.library.UnitaryGate`.
+
+    With the deprecation of the objects, the following circuit methods have also been deprecated:
+
+    * ``QuantumCircuit.diagonal``,
+    * ``QuantumCircuit.hamiltonian``,
+    * ``QuantumCircuit.isometry`` and ``QuantumCircuit.iso``,
+    * ``QuantumCircuit.uc``,
+    * ``QuantumCircuit.ucrx``,
+    * ``QuantumCircuit.ucry``,
+    * ``QuantumCircuit.ucrz``.
+
+  - |
+    Qiskit's :func:`~.execute_function.execute` function is deprecated.
+    This function served as a high-level wrapper around transpiling
+    a circuit with some transpile options and running it on a backend
+    with some run options. To do the same thing, you can explicitly
+    use the :func:`~.transpile` function (with appropriate transpile
+    options) followed by ``backend.run()`` (with appropriate run options).
+
+    For example, instead of running::
+
+      from qiskit import execute
+      job = execute(circuit, backend)
+
+    you can run::
+
+      from qiskit import transpile
+      new_circuit = transpile(circuit, backend)
+      job = backend.run(new_circuit)
+
+    Alternatively, the ``Sampler`` primitive is semantically equivalent to the
+    deprecated :func:`~.execute_function.execute` function. The class
+    :class:`.BackendSampler` is a generic wrapper for backends that do not support
+    primitives::
+
+      from qiskit.primitives import BackendSampler
+      sampler = BackendSampler(backend)
+      job = sampler.run(circuit)
+
+  - |
+    Implicit conversion from a dense :class:`.BaseOperator`` to a :class:`~.SparsePauliOp`
+    in ``Estimator`` observable arguments is deprecated as of Qiskit 0.46 and will
+    be removed in Qiskit 1.0. You should explicitly convert to a :class:`.SparsePauliOp`
+    using :meth:`.SparsePauliOp.from_operator` instead.
+
+  - |
+    The discrete pulse library is now deprecated and will be removed in a future release. This includes:
+
+    * :func:`~qiskit.pulse.library.constant`
+    * :func:`~qiskit.pulse.library.zero`
+    * :func:`~qiskit.pulse.library.square`
+    * :func:`~qiskit.pulse.library.sawtooth`
+    * :func:`~qiskit.pulse.library.triangle`
+    * :func:`~qiskit.pulse.library.cos`
+    * :func:`~qiskit.pulse.library.sin`
+    * :func:`~qiskit.pulse.library.gaussian`
+    * :func:`~qiskit.pulse.library.gaussian_deriv`
+    * :func:`~qiskit.pulse.library.sech`
+    * :func:`~qiskit.pulse.library.sech_deriv`
+    * :func:`~qiskit.pulse.library.gaussian_square`
+    * :func:`~qiskit.pulse.library.drag`
+
+    Instead, use the corresponding :class:`~qiskit.pulse.SymbolicPulse`, with :meth:`~.SymbolicPulse.get_waveform()`.
+    For example, instead of ``pulse.gaussian(100,0.5,10)`` use ``pulse.Gaussian(100,0.5,10).get_waveform()``.
+
+    Note that the phase of both ``Sawtooth`` and ``Square`` is defined such that a phase of :math:`2\\pi`
+    shifts by a full cycle, contrary to the discrete counterpart. Also note that complex amplitude support is
+    deprecated in the symbolic pulse library - use ``float``, ``amp`` and  ``angle`` instead.
+
+  - |
+    The :class:`.ConfigurableFakeBackend` class, which has mainly been used for internal
+    testing, is now deprecated. It will be removed in the Qiskit 1.0.0 release. Instead, you
+    can use the :class:`.GenericBackendV2` class to build a similar backend for testing.
+
+  - |
+    Loading library :class:`~.qiskit.pulse.ScalableSymbolicPulse` objects with
+    complex ``amp`` parameter from
+    qpy files of version 5 or lower (Qiskit Terra < 0.23.0) is now deprecated.
+    Following the removal in Qiskit 1.0.0, complex ``amp`` will be automatically
+    converted to float (``amp``, ``angle``). The change applies to the pulses:
+
+    * :class:`~.qiskit.pulse.Constant`
+    * :class:`~.qiskit.pulse.Drag`
+    * :class:`~.qiskit.pulse.Gaussian`
+    * :class:`~.qiskit.pulse.GaussianSquare`
+
+  - |
+    The :mod:`qiskit.providers.basicaer` module and all of its classes are deprecated
+    from Qiskit 0.46 onwards. Their use should be replaced with
+    the :mod:`qiskit.quantum_info` module and the new
+    :mod:`qiskit.providers.basic_provider` module.
+
+    The migration from using :mod:`qiskit.providers.basicaer` to
+    :mod:`qiskit.providers.basic_provider` can be performed as follows::
+
+        Migrate from                     |   Replace with
+        ------------------------------------------------------------------------------
+        :mod:`.basicaer`                 |  :mod:`.basic_provider`
+        :class:`.BasicAerProvider`       |  :class:`.BasicProvider`
+        :class:`.BasicAerJob`            |  :class:`.BasicProviderJob`
+        :class:`.QasmSimulatorPy`        |  :class:`.BasicSimulator`
+        :class:`.UnitarySimulatorPy`     |  use :class:`~.quantum_info.Operator`
+        :class:`.StatevectorSimulatorPy` |  use :class:`~.quantum_info.Statevector`
+
+
+    A notable difference is that the new provider is no longer exposed through a global instance
+    (like :attr:`.BasicAer`), so it will not be valid to do ``from qiskit import BasicProvider``.
+    Instead, the provider class must be imported from its submodule and instantiated::
+
+        from qiskit.providers.basic_provider import BasicProvider
+        provider = BasicProvider()
+        backend = provider.get_backend("sim_name")
+
+    The following examples show the migration paths of the three simulators in :mod:`.basicaer`.
+
+    1. Statevector simulator::
+
+        from qiskit import QuantumCircuit
+        qc = QuantumCircuit(3)
+        qc.h(0)
+        qc.h(1)
+        qc.cx(1,2)
+        qc.measure_all()
+
+        # Former path
+        from qiskit import BasicAer
+        backend = BasicAer.get_backend("statevector_simulator")
+        statevector = backend.run(qc).result().get_statevector()
+
+        # New path
+        qc.remove_final_measurements() # no measurements allowed
+        from qiskit.quantum_info import Statevector
+        statevector = Statevector(qc)
+
+    2. Unitary simulator::
+
+        from qiskit import QuantumCircuit
+        qc = QuantumCircuit(3)
+        qc.h(0)
+        qc.h(1)
+        qc.cx(1,2)
+        qc.measure_all()
+
+        # Former path
+        from qiskit import BasicAer
+        backend = BasicAer.get_backend("unitary_simulator")
+        result = backend.run(qc).result()
+
+        # New path
+        qc.remove_final_measurements() # no measurements allowed
+        from qiskit.quantum_info import Operator
+        result = Operator(qc).data
+
+    3. Qasm simulator::
+
+        from qiskit import QuantumCircuit
+        qc = QuantumCircuit(3)
+        qc.h(0)
+        qc.h(1)
+        qc.cx(1,2)
+        qc.measure_all()
+
+        # Former path
+        from qiskit import BasicAer
+        backend = BasicAer.get_backend("qasm_simulator")
+        result = backend.run(qc).result()
+
+        # New path
+        from qiskit.providers.basic_provider import BasicProvider
+        backend = BasicProvider().get_backend("basic_simulator")
+        result = backend.run(qc).result()
+        # or, directly
+        from qiskit.providers.basic_provider import BasicSimulator
+        backend = BasicSimulator()
+        result = backend.run(qc).result()
+
+  - |
+    Using a :class:`~.PauliList` as an observable that is implicitly
+    converted to a :class:`~.SparsePauliOp` with coefficients 1 when calling
+    :meth:`.Estimator.run` is deprecated. Instead you should explicitly convert the argument
+    using ``SparsePauliOp(pauli_list)`` first.
+
+upgrade:
+  - |
+    The minimum version required for ``symengine`` was bumped to >=0.11.
+    This enabled removing workarounds from :meth:`.ParameterExpression.is_real`
+    to handle a bug in earlier releases of ``symengine``.
+##### [1.0.0] releasenotes/notes/0.45/add-passmanager-module-3ae30cff52cb83f1.yaml
+upgrade:
+  - |
+    One new base class for passes (:class:`.GenericPass`) and one for flow controllers (:class:`.BaseController`)
+    are introduced in the :mod:`qiskit.passmanager` module.
+    Because the flow controller is a collection of passes and a controller can be recursively
+    nested into the task pipeline, new classes are designed with the idea of
+    the composite pattern, and the interface class :class:`.passmanager.Task`
+    is also introduced. This class defines the signature of a :meth:`.Task.execute` method.
+    This unified design eliminates complexity of the conventional pass manager;
+    the execution logic dispatch and task structure renormalization
+    are no longer necessary, whom the :class:`.RunningPassManager` used to be responsible for.
+    Existing flow controllers :class:`.FlowControllerLinear`,
+    :class:`.ConditionalController`, and :class:`.DoWhileController` are now subclasses of
+    the :class:`.BaseController`.
+    Note that these controllers are no longer iterable, as they drop the implementation of
+    :meth:`~object.__iter__` method; they are now only iterable in the context of a flow-controller
+    execution, which threads the compilation state through after each inner task is executed.
+  - |
+    The :class:`.RunningPassManager` becomes largely an alias of :class:`.FlowControllerLinear`,
+    and this class will be completely replaced with the flow controller in the feature release.
+    This means the running pass manager becomes a stateless flow controller, and
+    the pass manager framework consists of :class:`.BasePassManager` and :class:`.BaseController`.
+    The pass manager is responsible for the construction of task pipeline,
+    while the controller is responsible for the execution of associated tasks.
+    Subclassing the :class:`.RunningPassManager` is no longer recommended.
+  - |
+    A new class :class:`.WorkflowStatus` is introduced to track the status of pass manager workflow.
+    This portable object is created when the pass manager is run,
+    and handed over to the underlying tasks.
+    Such status was previously managed by the :class:`.RunningPassManager` with instance variables,
+    however, now running pass manager becomes a controller object.
+  - |
+    The transpiler-specific (:func:`.transpile`) :class:`.transpiler.PassManager` is now a subclass of
+    the :class:`.passmanager.BasePassManager`.
+    There is no API break at public member level due to this class hierarchy change.
+  - |
+    A new exception :exc:`~qiskit.passmanager.PassManagerError` is introduced as the base class of
+    exceptions raised during pass-manager execution.  The transpiler-specific
+    :class:`.transpile.PassManager` continues to raise :exc:`.TranspilerError`, which is now a
+    subclass of :exc:`.PassManagerError`, for errors raised by specific tasks.  A generic failure of
+    the pass-manager machinery, typically indicating programmer error and not recoverable, will
+    raise :exc:`.PassManagerError` for general pass managers, but :class:`.transpile.PassManager`
+    will currently wrap this in its specific :exc:`.TranspilerError` for backwards compatibility.
+    This wrapping will be removed in the future.
+  - |
+    Use of :class:`.FencedObject` in the pass manager framework is removed.
+    These wrapper class cannot protect mutable object attribute from modification,
+    and protection doesn't matter as long as the code is properly implemented;
+    analysis passes should not modify an input IR,
+    controllers should not update the property set, and so forth.
+    Implementation of the proper code is the responsibility of pass manager developer.
+deprecations:
+  - |
+    The flow controller factory method :meth:`.FlowController.controller_factory` is deprecated
+    along with :meth:`.FlowController.add_flow_controller` and
+    :meth:`.FlowController.remove_flow_controller`,
+    as we are also going to deprecate task construction with
+    keyword arguments in the :meth:`.BasePassManager.append` method.
+    Controllers must be explicitly instantiated and appended to the pass manager.
+    For example, conventional syntax
+
+    .. code-block:: python
+
+        pm.append([task1, task2], condition=lambda x: x["value1"] > 10)
+
+    must be replaced with
+
+    .. code-block:: python
+
+        controller = ConditionalController([task1, task2], condition=lambda x: x["value1"] > 10)
+        pm.append(controller)
+
+    The latter allows more precise control on the order of controllers
+    especially when multiple keyword arguments are specified together, and allows for the
+    construction of general flow controllers that may have more than one pipeline or do not take a
+    single simple conditional function in their constructors.
+  - |
+    The :meth:`.FlowControllerLinear.append`, :meth:`.DoWhileController.append`,
+    and :meth:`.ConditionalController.append` methods are all deprecated immediately.
+    The construction of pass manager task pipeline is the role of :class:`.BasePassManager`,
+    and individual flow controller do not need to implement method like this.  For a flow
+    controller, you should pass all the passes in one go directly to the constructor.
+  - |
+    The general attribute and variable name :code:`passes` is replaced with :code:`tasks`
+    all over the :mod:`qiskit.passmanager` module. Note that a task must indicate a union of pass
+    and controller, and the singular form `pass` conflicts with the Python keyword.
+    In this sense, use of `tasks` is much preferable.
+##### [1.0.0] releasenotes/notes/0.45/change-mpl-default-55c19d84713f276c.yaml
+upgrade:
+  - |
+    The default ``matplotlib`` drawer setting now issues a ``FutureWarning``, as the default
+    style is changing to the ``"iqp"`` style (previously known as ``"iqx"``). The old default is 
+    available as the ``"clifford"`` style.
+    To silence the warning, you can explicitly set the desired style, e.g.::
+
+      from qiskit import QuantumCircuit
+      
+      circuit = QuantumCircuit(2)
+      circuit.x(0)
+      circuit.h(0)
+      circuit.cp(0.5, 0, 1)
+
+      circuit.draw("mpl", style="clifford")  # or style="iqp"
+##### [1.0.0] releasenotes/notes/0.45/dag-deprecate-none-args-e6ef868148da275d.yaml
+deprecations:
+  - |
+    Passing ``None`` as the ``qargs`` or ``cargs`` arguments to :meth:`.DAGCircuit.apply_operation_back`
+    or :meth:`~.DAGCircuit.apply_operation_front` is deprecated and will be removed in Qiskit 1.0.
+    This has been explicitly against the typing documentation for some time, but silently accepted
+    by Qiskit.  Instead, simply pass ``()`` rather than ``None``.
+##### [1.0.0] releasenotes/notes/0.45/decimals_for_sampler-5aaa56642cce23e0.yaml
+upgrade:
+  - |
+    The :class:`~.QuasiDistribution` values might include floating-point errors.
+    ``QuasiDistribution.__repr__`` rounds using :meth:`numpy.round`
+    and the parameter ``ndigits`` can be manipulated with the
+    class attribute ``__ndigits__``. The default is ``15``.
+##### [1.0.0] releasenotes/notes/0.45/default-reserved-plugin-name-3825c2000a579e38.yaml
+upgrade:
+  - |
+    The plugin name ``default`` is reserved for the :ref:`stage_table`
+    ``init``, ``layout``, ``optimization``, and ``scheduling``. These stages previously
+    did not reserve this plugin name, but the ``default`` name is now used to
+    represent Qiskit's built-in default method for these stages. If you were
+    using these names for plugins on these stages these will conflict with
+    Qiskit's usage and you should rename your plugin.
+##### [1.0.0] releasenotes/notes/0.45/deprecate-algorithm-utils-6cdc5856015a7e65.yaml
+deprecations:
+  - |
+    The algorithm utils in ``qiskit.utils.validation`` and ``qiskit.utils.algorithm_globals``
+    are now deprecated and will be removed in no less than 3 months from the release date.
+    These utils were introduced with the ``qiskit.algorithms`` module to support
+    legacy and primitive-based algorithm workflows. Now that ``qiskit.algorithms`` is deprecated
+    and the primitive-based algorithms codebase has been migrated to a standalone
+    `library <https://github.com/qiskit-community/qiskit-algorithms>`_, these utils are no
+    longer used in the context of Qiskit. If your application allows it, we recommend that
+    you migrate your code to use ``qiskit_algorithms``, where you will be able to import
+    the relevant utilities in ``algorithm_globals`` and ``validation`` from
+    ``qiskit_algorithms.utils``. Please note that legacy functionality has not been migrated
+    to the new package.
+##### [1.0.0] releasenotes/notes/0.45/deprecate-bind-parameters-283c94069e8a9142.yaml
+deprecations:
+  - |
+    The method :meth:`.QuantumCircuit.bind_parameters` is now deprecated and will be removed
+    from the codebase in no less than 3 months from the release date. Its functionality
+    overlapped highly with :meth:`.QuantumCircuit.assign_parameters`, and can be totally
+    replaced by it. Please use :meth:`.QuantumCircuit.assign_parameters` instead.
+##### [1.0.0] releasenotes/notes/0.45/deprecate-duplicates-a871f83bbbe1c96f.yaml
+deprecations:
+  - |
+    Deprecate duplicate gate methods on :class:`.QuantumCircuit`. The rule applied is that
+    the method names reflect that gate names, e.g. the :class:`.CXGate` is added via
+    :meth:`.QuantumCircuit.cx` and not :meth:`.QuantumCircuit.cnot`.
+    The deprecations are:
+
+    * :meth:`.QuantumCircuit.cnot` in favor of :meth:`.QuantumCircuit.cx`
+    * :meth:`.QuantumCircuit.toffoli` in favor of :meth:`.QuantumCircuit.ccx`
+    * :meth:`.QuantumCircuit.fredkin` in favor of :meth:`.QuantumCircuit.cswap`
+    * :meth:`.QuantumCircuit.mct` in favor of :meth:`.QuantumCircuit.mcx`
+    * :meth:`.QuantumCircuit.i` in favor of :meth:`.QuantumCircuit.id`
+
+    Note that :meth:`.QuantumCircuit.i` is the only exception to the rule above, but since
+    :meth:`.QuantumCircuit.id` more intuively represents the identity and is used more, we chose
+    it over its counterpart.
+##### [1.0.0] releasenotes/notes/0.45/deprecate-extensions-d7ab3fca19962e2e.yaml
+deprecations:
+  - |
+    To streamline the structure of Qiskit's gates and operations, the :mod:`qiskit.extensions`
+    module is pending deprecation and will be deprecated in a future release.
+    The following objects have been moved to :mod:`qiskit.circuit.library`
+
+    * :class:`~.library.DiagonalGate`,
+    * :class:`~.library.HamiltonianGateGate`,
+    * :class:`~.library.Initialize`,
+    * :class:`~.library.Isometry`,
+    * :class:`~.library.generalized_gates.mcg_up_diag.MCGupDiag`,
+    * :class:`~.library.UCGate`,
+    * :class:`~.library.UCPauliRotGate`,
+    * :class:`~.library.UCRXGate`,
+    * :class:`~.library.UCRYGate`,
+    * :class:`~.library.UCRZGate`,
+    * :class:`~.library.UnitaryGate`.
+
+    These instructions have already been deprecated in this release,
+
+    * :class:`~.SingleQubitUnitary`, instead use :class:`.library.UnitaryGate`,
+    * :class:`~.extensions.Snapshot`, which has been superseded by Qiskit Aer's save instructions,
+
+    along with their circuit methods
+
+    * :meth:`.QuantumCircuit.snapshot`,
+    * :meth:`.QuantumCircuit.squ`.
+
+    In addition, the following circuit methods are pending deprecation
+
+    * :meth:`.QuantumCircuit.diagonal`,
+    * :meth:`.QuantumCircuit.hamiltonian`,
+    * :meth:`.QuantumCircuit.isometry` and :meth:`.QuantumCircuit.iso`,
+    * :meth:`.QuantumCircuit.uc`,
+    * :meth:`.QuantumCircuit.ucrx`,
+    * :meth:`.QuantumCircuit.ucry`,
+    * :meth:`.QuantumCircuit.ucrz`.
+
+    Since the entire module is pending deprecation, so is :class:`.ExtensionError`.
+##### [1.0.0] releasenotes/notes/0.45/deprecate-unroller-2081d35d6d83e7e9.yaml
+deprecations:
+  - |
+    The :class:`.Unroller` transpiler pass has been deprecated and will be removed
+    in a future release. The :class:`.Unroller` has been superseded by the
+    :class:`.BasisTranslator` which provides a similar set of functionality but
+    offers it in a more general manner so that you're able to translate a circuit
+    to any universal basis set. The :class:`.Unroller` class only works in situations
+    where the circuit's gate definitions are recursively defined in terms of the target
+    basis; for Qiskit's standard library gates this means :class:`.UGate` and
+    :class:`.CXGate`. If you are using the :class:`.Unroller` pass it can be replaced by
+    using a custom pass manager of the form::
+
+        from qiskit.transpiler import PassManager
+        from qiskit.transpiler.passes import UnrollCustomDefinitions, BasisTranslator
+        from qiskit.circuit.equivalence_library import SessionEquivalenceLibrary as sel
+
+        pm = PassManager(
+            [
+                UnrollCustomDefinitions(sel, basis_gates=basis_gates),
+                BasisTranslator(sel, target_basis=basis_gates),
+            ]
+        )
+        pm.run(circuit)
+  - |
+    The use of the value ``"unroller"`` for the ``translation_method`` keyword
+    argument on the :func:`.transpile` and :func:`.generate_preset_pass_manager`
+    has been deprecated. This translation stage plugin will be removed from
+    Qiskit in a future release as it has been superseded by the default
+    ``"translator"`` method which will work similarly to the ``"unroller"`` plugin
+    but support a broader set of target backends.
+
+upgrade:
+  - |
+    The :attr:`.ControlledGate.definition` of the output from the :meth:`.Gate.control()` method
+    may be different as compared to previous releases. The internal generation
+    of the :meth:`.Gate.control` is no longer using the now deprecated
+    :class:`.Unroller` transpiler pass to generate its definition and this can
+    potentially cause a different definition to be generated. The output
+    :class:`.ControlledGate` object's definition will be unitary equivalent to what
+    was generated before. But if you require the exact definition from calling
+    :meth:`.Gate.control` you can use an earlier release and save the circuit with
+    :func:`.qpy.dump` and then load it with a newer release.
+##### [1.0.0] releasenotes/notes/0.45/fix-timeline-draw-unscheduled-warning-873f7a24c6b51e2c.yaml
+deprecations:
+  - |
+    Passing a circuit to :func:`qiskit.visualization.timeline_drawer` that does not have scheduled
+    node start-time information is deprecated.  Only circuits that have gone through one of the
+    scheduling analysis passes (for example :class:`.ALAPScheduleAnalysis` or
+    :class:`.ASAPScheduleAnalysis`) can be visualised.  If you have used one of the old-style
+    scheduling passes (for example :class:`.ALAPSchedule` or :class:`.ASAPSchedule`), you can
+    propagate the scheduling information by running::
+
+      from qiskit import transpile
+      from qiskit.transpiler import InstructionDurations
+
+      scheduled = transpile(
+        my_old_style_circuit,
+        optimization_level=0,
+        scheduling_method="alap",
+        instruction_durations=InstructionDurations(),
+      )
+
+    This behaviour was previously intended to be deprecated in Qiskit 0.37, but due to a bug in the
+    warning, it was not displayed to users until now.  The behaviour will be removed in Qiskit 1.0.
+##### [1.0.0] releasenotes/notes/0.45/h_basic_aer-3fc5e6776f0de9c1.yaml
+upgrade:
+  - |
+    The ``QasmSimulator`` python-based simulator included in :class:`qiskit.providers.basicaer` 
+    now includes ``'h'`` (:class:`.HGate`), ``'p'`` (:class:`.PhaseGate`), and ``'u'`` (:class:`.UGate`) in its basis gate set.
+##### [1.0.0] releasenotes/notes/0.45/keep-initial-resets-a5f75cb16c8edb57.yaml
+upgrade:
+  - |
+    Disables the use of :class:`.RemoveResetInZeroState` in the preset passmanagers.
+    This better aligns circuits to the notion of arbitrary initial states
+    unless explicitly set to zeros with resets.
+##### [1.0.0] releasenotes/notes/0.45/num-ancilla-qubits-deprecation-d616c3fc24250d22.yaml
+upgrade:
+  - |
+    The property ``num_ancilla_qubits`` from the class :class:`.PolynomialPauliRotations` 
+    has been removed, as deprecated in Qiskit 0.23.0.
+    Instead, use the property :attr:`.PolynomialPauliRotations.num_ancillas`.
+##### [1.0.0] releasenotes/notes/0.45/qasm2-new-api-4e1e4803d6a5a175.yaml
+deprecations:
+  - |
+    The little-used :class:`.QuantumCircuit` class data attributes
+    :attr:`~.QuantumCircuit.header` and :attr:`~.QuantumCircuit.extension_lib`
+    are deprecated and scheduled for removal.  These respectively held strings
+    of the OpenQASM 2.0 version header statement and ``qelib1.inc`` include
+    statement.  No alternative will be provided; these were mostly intended
+    as internal details.
+##### [1.0.0] releasenotes/notes/0.45/qiskit_terra_version-956916f7b8d7bbb9.yaml
+upgrade:
+  - |
+    The magic ``%qiskit_version_table`` from ``qiskit.tools.jupyter`` and the deprecated ``qiskit.__qiskit_version__`` do not include `qiskit-terra` anymore. Now Qiskit Terra is called Qiskit.
+##### [1.0.0] releasenotes/notes/0.45/remove-deprecated-bip-mapper-e1206c8f905502dd.yaml
+upgrade:
+  - |
+    The deprecated transpiler routing pass, ``BIPMapping`` has been removed.
+    It was marked as deprecated in the Qiskit 0.43.0 release. It has been
+    replaced by an external plugin package: ``qiskit-bip-mapper``. Details for
+    this new package can be found at the package's github repository:
+
+        https://github.com/qiskit-community/qiskit-bip-mapper
+
+    The pass was made into a separate plugin package for two reasons, first
+    the dependency on CPLEX makes it harder to use and secondly the plugin
+    package more cleanly integrates with :func:`~.transpile`. The optional
+    extra ``bip-mapper`` to install the ``cplex`` and ``docplex`` to support
+    this pass has been removed as nothing in Qiskit optionally requires it anymore.
+##### [1.0.0] releasenotes/notes/0.45/remove-deprecated-code-in-0.19-a97ccfec62405b9a.yaml
+upgrade:
+  - |
+    The argument ``qubits`` in the method :meth:`qiskit.transpiler.instruction_durations.InstructionDurations.get`, does not accept :class:`qiskit.circuit.Qubit` (or a list of them) any more. This functionality was deprecated in Qiskit 0.33 (with Terra 0.19), released on Dec 2021. Instead, use an integer for the qubit indices.
+
+  - |
+    The argument ``channel`` in the method :meth:`qiskit.providers.models.backendconfiguration.PulseBackendConfiguration.control` is removed. It was deprecated in Qiskit 0.33 (with Terra 0.19), released on Dec 2021. Instead use  the ``qubits`` argument.
+
+  - |
+    The class ``qiskit.qobj.Qobj`` is removed. It was deprecated in Qiskit 0.33 (with Terra 0.19), released on Dec 2021. Instead, use :class:`qiskit.qobj.QasmQobj` or :class:`qiskit.qobj.PulseQobj`.
+##### [1.0.0] releasenotes/notes/0.45/remove-deprecated-code-in-0.22-128475199e6f3cc2.yaml
+upgrade:
+  - |
+    The method :meth:`qiskit.quantum_info.pauli_basis`
+    does not accept ``pauli_list`` argument any more.
+    It was deprecated in Qiskit 0.39 (with Terra 0.22), released on Oct 2022.
+
+  - |
+    The function ``random_stabilizer_table`` 
+    in the class :class:`qiskit.quantum_info.random` is removed. 
+    It was deprecated in Qiskit 0.39 (with Terra 0.22), released on Oct 2022.
+    Instead, use :func:`qiskit.quantum_info.random.random_pauli_list`.
+##### [1.0.0] releasenotes/notes/0.45/remove-deprecated-code-in-0.22.0-139fa09ee0cc6df9.yaml
+upgrade:
+  - |
+    Removed the argument `qubit_channel_mapping` in :class:`qiskit.transpiler.passes.calibration.rzx_builder.RZXCalibrationBuilder`,
+    which was deprecated in Qiskit 0.39 (released on Oct 2022, with qiskit-terra 0.22)
+  - |
+    Replaced the argument ``qobj[Qobj]`` in :meth:`qiskit.providers.aer.QasmSimulator.run()` with ``run_input[QuantumCircuit or Schedule or list]``
+
+    Here is an example to migrate your code::
+
+      # Importing necessary Qiskit libraries
+      from qiskit import transpile, QuantumCircuit
+      from qiskit.aer import QasmSimulator
+
+      # Defining the Quantum Circuit
+      qc = QuantumCircuit(2)
+      qc.h(0)
+      qc.cx(0, 1)
+      qc.measure_all()
+
+      # Transpile the circuit to optimize for the target simulator
+      simulator = QasmSimulator()
+      transpiled_circuit = transpile(qc, simulator)
+      # Run the simulation
+      job = simulator.run(transpiled_circuit, shots=1024)
+      # Get the simulation result
+      result = job.result()
+
+     
+
+    All these were deprecated since 0.22 (released on October 13, 2022) and now they are removed.
+##### [1.0.0] releasenotes/notes/0.45/remove-deprecated-in-quantum-info-0f9bd2b0c093307d.yaml
+upgrade:
+  - |
+    The classes ``qiskit.quantum_info.PauliTable`` and ``qiskit.quantum_info.StabilizerTable``
+    are removed. The function ``random_pauli_table`` is also removed.
+    They were deprecated in Qiskit 0.43 (with Terra 0.24), released in May 2023.
+    Instead, you should use :class:`.PauliList` and :func:`.random_pauli_list`.
+##### [1.0.0] releasenotes/notes/0.45/remove-toqm-optional-extra-90e974b64ec4a3bd.yaml
+upgrade:
+  - |
+    The ``toqm`` optional setuptools extra that previously enabled running
+    ``pip install qiskit-terra[topm]`` has been removed as nothing in the
+    Qiskit code base is currently using that package anymore. If you'd like
+    to use the qiskit TOQM transpiler plugin you should install the
+    ``qiskit-toqm`` package directly.
+##### [1.0.0] releasenotes/notes/0.45/remove_0.15_qiskit_scheduler_utils-fab5ec8a7ceddb56.yaml
+upgrade:
+  - |
+    The functions ``qiskit.scheduler.utils.format_meas_map``,  ``qiskit.scheduler.utils.measure``, and
+    ``qiskit.scheduler.utils.measure_all``
+    had been moved to ``qiskit.pulse.utils.format_meas_map``, ``qiskit.pulse.macros.measure``,
+    and ``qiskit.pulse.macros.measure_all`` respectively. The previous location was deprecated
+    in Qiskit 0.20.0 (Terra 0.15.0, released on 2020-08-10) and it is no longer supported.
+##### [1.0.0] releasenotes/notes/0.45/remove_8070-09b64e3a2aca1c2d.yaml
+upgrade:
+  - |
+    The arguments ``z`` and ``x``, as separate arrays to :class:`.Pauli`
+    were removed, as deprecated in Qiskit Terra 0.17 (released on April, 2021).
+    Use a tuple instead, such as ``Pauli((z, x[, phase]))``.
+  - |
+    The argument ``label`` to the initializer of
+    :class:`.Pauli` were removed, as deprecated in Qiskit Terra 0.17 (released on April, 2021).
+    Pass the label positionally instead, such as ``Pauli("XYZ")``.
+  - |
+    Importing from ``qiskit.quantum_info.operators.pauli`` is not allowed anymore, as it was
+    deprecated in Qiskit Terra 0.21 (released on June, 2022). Import directly from
+    ``qiskit.quantum_info`` instead.
+##### [1.0.0] releasenotes/notes/0.45/remove_deprecated_functionality-13b33f9dfa7d690a.yaml
+upgrade:
+  - |
+    The decorator ``qiskit.utils.deprecation.deprecate_function`` has been deprecated since Qiskit
+    0.39.0 (released on October 2022, with qiskit-terra 0.22.0) and now is been removed.
+    Use :func:`qiskit.utils.deprecate_func` instead.
+##### [1.0.0] releasenotes/notes/0.45/remove_depreciated_0.15_code-ee5c7d343e310888.yaml
+upgrade:
+  - |
+    Removed the argument `rho` in :func:`~qiskit.visualization.plot_state_hinton`,
+    :func:`~qiskit.visualization.plot_bloch_multivector`,
+    :func:`~qiskit.visualization.plot_state_city`, :func:`~qiskit.visualization.plot_state_paulivec`,
+    and :func:`~qiskit.visualization.plot_state_qsphere`. That argument was replaced by `state`.
+    Removed `qiskit.scheduler.utils` as all contained functions were moved to
+    `qiskit.pulse.macros` and `qiskit.pulse.utils`.
+    All these were deprecated since 0.15 (released on August 06, 2020) and now they are removed.
+##### [1.0.0] releasenotes/notes/0.45/removed_deprecated_0.21-6c93f7bbc50ae40e.yaml
+upgrade:
+  - |
+    The function :func:`~qiskit.execute_function.execute`
+    does not accept the arguments `qobj_id` and  `qobj_header` any more.
+    Their use was deprecated in Qiskit 0.37 (with Terra 0.21), released on June 2022.
+  - |
+    The transpilation pass ``qiskit.transpiler.passes.CXDirection`` is removed. It use was deprecated
+    in Qiskit 0.37 (with Terra 0.21), released on June 2022.
+    Instead, use the more generic :class:`~.GateDirection` pass.
+  - |
+    The transpilation pass ``qiskit.transpiler.passes.CheckCXDirection`` is removed. It use was deprecated
+    in Qiskit 0.37 (with Terra 0.21), released on June 2022.
+    Instead, use the more generic :class:`~.CheckGateDirection` pass.
+  - |
+    The methods ``to_dict`` in the classes :class:`.pulse.transforms.AlignmentKind`,
+    `.pulse.transforms.AlignEquispaced`, and :class:`.pulse.transforms.AlignFunc` are removed.
+    They were deprecated
+    in Qiskit 0.37 (with Terra 0.21), released on June 2022.
+  - |
+    The argument ``circuits`` in the method :meth:`qiskit.qpy.interface.dump`
+    is removed as its usage was deprecated
+    in Qiskit 0.37 (with Terra 0.21), released on June 2022.
+    Instead, use the argument ``programs``, which behaves identically.
+##### [1.0.0] releasenotes/notes/0.45/removed_deprecation_0.20-17b0ea6a3980eb4f.yaml
+upgrade:
+  - |
+    The class constructor arguments `qregs`, `cregs`, 
+    `layout` and `global_phase` for :class:`.visualization.QCircuitImage`
+    are removed, as they were deprecated in 0.20.
+    
+  - |
+    In :class:`.transpiler.CouplingMap` method `subgraph` is removed
+    as deprecated in 0.20. :meth:`~reduce` can be used in place of method `subgraph`.
+  
+  - |
+    The parameter `order` in :class:`.synthesis.SuzukiTrotter`
+    constructor raises an exception instead of deprecation warning when
+    set in an odd number. Suzuki product formulae are symmetric and
+    therefore only defined for even orders.
+      
+    
+##### [1.0.0] releasenotes/notes/0.45/rust-1.64-add4a4a8e5ce9786.yaml
+upgrade:
+  - |
+    Building Qiskit from source now requires a Rust compiler compatible with language version 1.64,
+    up from 1.61.
+##### [1.0.0] releasenotes/notes/0.45/singletons-83782de8bd062cbc.yaml
+upgrade:
+  - |
+    The following standard library gates:
+
+        * :class:`~.DCXGate`
+        * :class:`~.ECRGate`
+        * :class:`~.HGate`
+        * :class:`~.IGate`
+        * :class:`~.iSwapGate`
+        * :class:`~.SGate`
+        * :class:`~.SdgGate`
+        * :class:`~.SwapGate`
+        * :class:`~.SXGate`
+        * :class:`~.SXdgGate`
+        * :class:`~.TGate`
+        * :class:`~.TdgGate`
+        * :class:`~.XGate`
+        * :class:`~.RCCXGate`
+        * :class:`~.RC3XGate`
+        * :class:`~.YGate`
+        * :class:`~.ZGate`
+        * :class:`~.CHGate`
+        * :class:`~.CSGate`
+        * :class:`~.CSdgGate`
+        * :class:`~.CSwapGate`
+        * :class:`~.CSXGate`
+        * :class:`~.CXGate`
+        * :class:`~.CCXGate`
+        * :class:`~.C3SXGate`
+        * :class:`~.C3XGate`
+        * :class:`~.C4XGate`
+        * :class:`~.CYGate`
+        * :class:`~.CZGate`
+
+
+    no longer are able to set :attr:`~.Gate.label`, :attr:`~.Gate.condition`,
+    :attr:`~.Gate.duration`, or :attr:`~.Gate.unit` (and :attr:`~.ControlledGate.ctrl_state`
+    for :class:`~.ControlledGate` subclasses) after instantiating an object
+    anymore. :attr:`~.Gate.condition` can be set through
+    the use :meth:`~.Gate.c_if`. You can use :meth:`~.Gate.to_mutable`
+    to get a mutable copy of the instruction and then use the setter on that copy
+    instead of the original object.  ``label``, ``duration`` and ``unit`` can
+    be given as keyword arguments to these gates at construction time, and a
+    mutable instance will be returned automatically.
+    This change was necessary as part of converting
+    these classes to be :class:`~.SingletonGate` and :class:`~.SingletonControlledGate`
+    types which greatly reduces the memory footprint of repeated instances of these gates.
+  - |
+    For anything that interacts with :class:`~.Gate`, :class:`~.Operation`,
+    or :class:`~.circuit.Instruction` objects or works with these as part of a
+    :class:`~.QuantumCircuit` or :class:`~.DAGCircuit` classes it is important
+    to note that the use of shared references for instances is much more common
+    now. Previously, it was possible to reuse and share an instance of a
+    circuit operation it wasn't very commonly used and a copy would generate
+    a unique instance. This has changed starting in this release because of
+    :class:`~.SingletonInstruction` and :class:`.SingletonGate` being made available (and a large
+    number of standard library gates now built off of it). If your usage of these objects is
+    assuming
+    unique instances for every circuit operation there are potential issue because
+    of shared state that will be reused between operations of the same type (that
+    will persist through copy and deep copies). You can rely on the
+    :attr:`.Instruction.mutable` attribute to check the mutability of an object or
+    use :meth:`.Instruction.to_mutable` to get a mutable copy of any instruction.
+  - |
+    More :class:`~.circuit.Instruction` instances (those that return singletons) no longer
+    strictly satisfy (for example)::
+
+        type(XGate()) is XGate
+
+    The returned object will, however, still be a standard subclass so :func:`isinstance` (the
+    correct way to do type checking) will continue to work correctly.  Several instructions already
+    had this property (e.g. :class:`.MCXGate`), but it is now more common as many more standard
+    gates will do this.
+
+    If you require the "base" type of a gate for some reason, omitting the synthetic singleton
+    subclasses, which cannot be instantiated, see :attr:`.Instruction.base_class`.
+##### [1.0.0] releasenotes/notes/0.45/unitary-u-not-u3-0a32c2d968f7890e.yaml
+upgrade:
+  - |
+    the definition of UnitaryGate for single qubit unitaries is now in terms of UGate instead of the legacy U3Gate class
+##### [1.0.0] releasenotes/notes/0.45/update-gate-map-visualizations-6ea907a0502fdc1a.yaml
+upgrade:
+  - |
+    The visualization functions: :func:`~.plot_gate_map`,  :func:`~.plot_coupling_map`.
+    :func:`~.plot_error_map`,  and :func:`~.plot_circuit_layout` now depend on
+    `graphviz <https://graphviz.org/>`__ being installed to function. This change was
+    necessary to enable visualizing backends with larger numbers of qubits. This
+    additional external requirement is in addition to the existing optional dependencies
+    these functions previously required. You find details on how to install
+    graphviz here:  https://graphviz.org/download/

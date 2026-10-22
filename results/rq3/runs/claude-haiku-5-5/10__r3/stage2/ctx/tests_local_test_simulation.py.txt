@@ -1,0 +1,222 @@
+============================================================
+tests/local/test_simulation.py:43-72 (function test_circuit)
+  BC 33: line 61 col 46 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 61 col 46 call high via import [pylocate]  call qiskit.transpile
+   43  @pytest.mark.parametrize(
+   44      ['tup', 'backend'],
+   45      (
+   46          (tup, backend)
+   47          for tup in gen_circuits()
+   48          for backend in [
+   49              ProcessorSimulator(SimpleProcessor()),
+   50              ProcessorSimulator(
+   51                  SimpleAllToAllProcessor(),
+   52                  translation_stage_plugin='sk_synthesis',
+   53              ),
+   54          ]
+   55      ),
+   56  )
+   57  def test_circuit(
+   58      tup: Tuple[str, QuantumCircuit, Set[str]], backend: ProcessorSimulator
+   59  ) -> None:
+   60      _, circ, expected_keys = tup
+   61      job: ProcessorSimulationJob = backend.run(transpile(circ, backend))
+   62      result = job.result()
+   63      try:
+   64          assert result.get_counts().keys() == expected_keys
+   65      except AssertionError:
+   66          print('==== Original circuit ====')
+   67          print(circ)
+   68          print('==== Scheduled circuit ====')
+   69          print(job.circuits()[0])
+   70          print('==== Noisy circuit ====')
+   71          print(job.noisy_circuits()[0])
+   72          raise
+======================================================================
+tests/local/test_simulation.py:75-85 (function test_memory_experiment)
+  BC 33: line 81 col 22 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 81 col 22 call high via import [pylocate]  call qiskit.transpile
+   75  def test_memory_experiment() -> None:
+   76      circuit = QuantumCircuit(1, 1)
+   77      circuit.initialize('0', 0)
+   78      circuit.delay(2, unit='us')
+   79      circuit.measure(0, 0)
+   80      backend = ProcessorSimulator(SimpleProcessor())
+   81      job = backend.run(transpile(circuit, backend), shots=2, memory=True)
+   82      result = job.result()
+   83      assert sum(result.get_counts().values()) == 2
+   84      assert len(result.get_memory()) == 2
+   85      assert ''.join(result.get_memory()) == '11'
+==============================================================================
+tests/local/test_simulation.py:88-104 (function test_memory_without_parameter)
+  BC 33: line 94 col 22 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 94 col 22 call high via import [pylocate]  call qiskit.transpile
+   88  def test_memory_without_parameter() -> None:
+   89      circuit = QuantumCircuit(1, 1)
+   90      circuit.initialize('0', 0)
+   91      circuit.delay(2, unit='us')
+   92      circuit.measure(0, 0)
+   93      backend = ProcessorSimulator(SimpleProcessor())
+   94      job = backend.run(transpile(circuit, backend), shots=2, memory=False)
+   95      result = job.result()
+   96      assert sum(result.get_counts().values()) == 2
+   97      with pytest.raises(QiskitError) as e:
+   98          result.get_memory()
+   99      assert (str(e.value)).find(
+  100          'No memory for experiment "None". '
+  101          'Please verify that you '
+  102          'either ran a measurement level 2 job with the memory flag set, '
+  103          'eg., "memory=True", or a measurement level 0/1 job.'
+  104      )
+===========================================================================
+tests/local/test_simulation.py:107-119 (function test_multiple_experiments)
+  BC 33: line 116 col 8 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 116 col 8 call high via import [pylocate]  call qiskit.transpile
+  107  def test_multiple_experiments() -> None:
+  108      circ1 = QuantumCircuit(1, 1)
+  109      circ1.x(0)
+  110      circ1.measure(0, 0)
+  111      circ2 = QuantumCircuit(1, 1)
+  112      circ2.initialize('+')
+  113      circ2.measure_x(0, 0)
+  114      backend = ProcessorSimulator(SimpleProcessor())
+  115      job: ProcessorSimulationJob = backend.run(
+  116          transpile([circ1, circ2], backend)
+  117      )
+  118      result = job.result()
+  119      assert len(result.get_counts()) == 2
+========================================================================
+tests/local/test_simulation.py:122-132 (function test_non_default_shots)
+  BC 33: line 129 col 8 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 129 col 8 call high via import [pylocate]  call qiskit.transpile
+  122  def test_non_default_shots() -> None:
+  123      circ = QuantumCircuit(1, 1)
+  124      circ.x(0)
+  125      circ.measure(0, 0)
+  126      shots = 5
+  127      backend = ProcessorSimulator(SimpleProcessor())
+  128      job: ProcessorSimulationJob = backend.run(
+  129          transpile(circ, backend), shots=shots
+  130      )
+  131      result = job.result()
+  132      assert sum(result.get_counts().values()) == shots
+=====================================================================
+tests/local/test_simulation.py:175-189 (function test_qubit_ordering)
+  BC 33: line 182 col 16 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 182 col 16 call high via import [pylocate]  call qiskit.transpile
+  BC 33: line 185 col 30 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 185 col 30 call high via import [pylocate]  call qiskit.transpile
+  175  @pytest.mark.parametrize('tup', gen_circuits_ordering())
+  176  def test_qubit_ordering(tup: Tuple[str, QuantumCircuit]) -> None:
+  177      _, circ = tup
+  178      aer = AerSimulator()
+  179      nm = NoiseModel()
+  180      nm.add_all_qubit_quantum_error(pauli_error([('IX', 1.0)]), 'cx')
+  181      aer_counts = (
+  182          aer.run(transpile(circ, aer), noise_model=nm).result().get_counts()
+  183      )
+  184      backend = ProcessorSimulator(_CXProcessor())
+  185      proc_counts = backend.run(transpile(circ, backend)).result().get_counts()
+  186      try:
+  187          assert aer_counts == proc_counts
+  188      except AssertionError:
+  189          print(circ)
+=======================================================================
+tests/local/test_simulation.py:192-230 (function test_interpolated_cat)
+  BC 33: line 214 col 22 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 214 col 22 call high via import [pylocate]  call qiskit.transpile
+  192  def test_interpolated_cat() -> None:
+  193      with open(
+  194          'tests/processor/serialization/data/all_types.json',
+  195          encoding='utf-8',
+  196      ) as f:
+  197          ser = SerializedProcessor.model_validate_json(f.read())
+  198      proc = InterpolatedCatProcessor(ser, alpha=np.sqrt(5))
+  199      backend = ProcessorSimulator(proc)
+  200  
+  201      circ = QuantumCircuit(2, 2)
+  202      circ.initialize('+', 0)
+  203      circ.initialize('0', 1)
+  204      circ.x(0)
+  205      circ.delay(800, 0, unit='s')
+  206      circ.y(0)
+  207      circ.rz(1.57, 0)
+  208      circ.cx(0, 1)
+  209      circ.measure_x(0, 0)
+  210      circ.measure(0, 1)
+  211  
+  212      # Seed fixed to avoid qubit shuffling from VF2Layout transpiler pass,
+  213      # needed for a deterministic test
+  214      job = backend.run(transpile(circ, backend, seed_transpiler=5))
+  215      assert isinstance(job, ProcessorSimulationJob)
+  216      noisy_circ = job.noisy_circuits()[0]
+  217  
+  218      assert len(noisy_circ.get_instructions('p0_error')) == 1
+  219      assert len(noisy_circ.get_instructions('p+_error')) == 1
+  220      assert len(noisy_circ.get_instructions('mx_error')) == 1
+  221      assert len(noisy_circ.get_instructions('x_error')) == 1
+  222      assert len(noisy_circ.get_instructions('y_error')) == 0
+  223      assert len(noisy_circ.get_instructions('rz_error')) == 1
+  224      assert len(noisy_circ.get_instructions('cx_error')) == 1
+  225      assert len(noisy_circ.get_instructions('mx_error')) == 1
+  226      assert len(noisy_circ.get_instructions('mz_error')) == 1
+  227      assert len(noisy_circ.get_instructions('delay')) == 1
+  228  
+  229      # The next lines test that we can simulate without errors
+  230      job.result().get_counts()
+===============================================================
+tests/local/test_simulation.py:233-242 (function test_no_delay)
+  BC 33: line 241 col 8 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 241 col 8 call high via import [pylocate]  call qiskit.transpile
+  233  def test_no_delay() -> None:
+  234      """This test makes sure that quantum errors get inserted even when there
+  235      are no delay in the circuit after scheduling."""
+  236      backend = ProcessorSimulator(OneQubitProcessor())
+  237      circ = QuantumCircuit(1, 1)
+  238      circ.initialize('+')
+  239      circ.measure_x(0, 0)
+  240      assert backend.run(
+  241          transpile(circ, backend), shots=1
+  242      ).result().get_counts() == {'1': 1}
+==============================================================================
+tests/local/test_simulation.py:280-299 (function test_conditional_instruction)
+  BC 16: line 287 col 4 call low via untraced [pylocate]  call qiskit.circuit.Instruction#c_if?
+  BC 33: line 290 col 8 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 290 col 8 call high via import [pylocate]  call qiskit.transpile
+  BC 16: line 296 col 4 call low via untraced [pylocate]  call qiskit.circuit.Instruction#c_if?
+  BC 33: line 298 col 22 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 298 col 22 call high via import [pylocate]  call qiskit.transpile
+  280  def test_conditional_instruction() -> None:
+  281      # Noiseless backend, except the X gate that has a 100% Z-flip error
+  282      backend = ProcessorSimulator(_ConditioningProcessor())
+  283  
+  284      circ = QuantumCircuit(2, 2)
+  285      circ.initialize('++')
+  286      circ.measure_x(0, 0)
+  287      circ.x(1).c_if(0, 0)
+  288      circ.measure_x(1, 1)
+  289      assert backend.run(
+  290          transpile(circ, backend), shots=1
+  291      ).result().get_counts() == {'10': 1}
+  292  
+  293      circ = QuantumCircuit(2, 2)
+  294      circ.initialize('+-')
+  295      circ.measure_x(0, 0)
+  296      circ.x(1).c_if(0, 0)
+  297      circ.measure_x(1, 1)
+  298      job = backend.run(transpile(circ, backend), shots=1)
+  299      assert job.result().get_counts() == {'01': 1}
+======================================================================
+tests/local/test_simulation.py:302-311 (function test_large_processor)
+  BC 33: line 311 col 16 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 311 col 16 call high via import [pylocate]  call qiskit.transpile
+  302  def test_large_processor() -> None:
+  303      """A processor with more qubits (40 here) than accepted by AerSimulator
+  304      (29 on my machine, this is based on system memory) would fail. A fix was
+  305      implemented in local/backend.py"""
+  306      backend = ProcessorSimulator(LargeSimpleProcessor())
+  307      circ = QuantumCircuit(1, 1)
+  308      circ.initialize('0')
+  309      circ.delay(1, 0, unit='s')
+  310      circ.measure(0, 0)
+  311      backend.run(transpile(circ, backend))

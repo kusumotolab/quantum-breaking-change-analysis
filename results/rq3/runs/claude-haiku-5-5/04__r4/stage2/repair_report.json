@@ -1,0 +1,295 @@
+{
+  "schema_version": "py-1",
+  "handoff": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/04__r4/stage1/handoff.json",
+  "handoff_sha256": "b1d3adb4ce44d0b8cdc173cb4bbeb78713555ef7b2293c644d1413898edc8030",
+  "bc_list_sha256": "7bba602de0add3cca5308deab1e4e74ec6e99638f7ea7d8b0efa4b0dd0491193",
+  "pattern_file_sha256": "5f712d0659782adf3dd10f8df9f456fe9bf6cc3d0ec5d3d2221c96de19b95c6c",
+  "preflight": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/04__r4/stage2/preflight.json",
+  "preflight_sha256": "aee65d18daa4b55c551dfd1f8ddcdfface8276bb54ebf1af1e705035727c4e03",
+  "locate_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/04__r4/stage2/locate-run.json",
+  "locate_run_sha256": "308cea105898e4ab19ba9ee217477900d8a4f1d5f77532f522f2828053b58f48",
+  "supplemental_run": null,
+  "supplemental_run_sha256": null,
+  "locations_sha256": "d5e5075751b85ca087f6ea6b221cde94e5703032b4fecea7948230be67176a5e",
+  "target_client_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/04__r4/workspace",
+  "package_name": "pennylane",
+  "new_version": "0.15.1",
+  "state_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/04__r4/stage2",
+  "entries": [
+    {
+      "bc_id": 0,
+      "status": "repaired",
+      "hit_count": 1,
+      "changed_files": [
+        "main.py"
+      ],
+      "evidence": [
+        "stage2/locate-run.json: main.py:22 call pennylane.device kw:analytic (confidence high, via import)",
+        "stage2/exec_log.main.jsonl seq 7 (before repair): main.py exit 1, pennylane._device.DeviceError 'The analytic argument has been replaced by shots=None'",
+        "stage1 BC 0 Reference: pennylane/_device.py@v0.15.1 lines 121-128 (analytic keyword raises DeviceError); Adaptation_method mapping analytic=True -> shots=None, analytic=False -> shots=1000",
+        "stage2/exec_log.main.jsonl seq 15 (after repair): main.py exit 0"
+      ],
+      "notes": "main.py get_device: qml.device('default.qubit', wires=wires, analytic=analytic) -> qml.device('default.qubit', wires=wires, shots=None if analytic else 1000), wrapped black-style to stay within the client's formatter (black, 88 columns). Both branches match the v0.14.1 behaviour named in the BC: analytic=True -> exact (shots=None); analytic=False -> 1000 shots (the v0.14.1 default). Only the pennylane declaration is changed for the version bump (pyproject.toml, see dependency note); no lockfile exists in the client. Stage 2 did not re-read the v0.15.1 source itself (no library clone was provided); the BC's cited source is taken from stage 1, and the sandbox DeviceError confirms the break at runtime."
+    },
+    {
+      "bc_id": 1,
+      "status": "repaired",
+      "hit_count": 2,
+      "changed_files": [
+        "main.py"
+      ],
+      "evidence": [
+        "stage2/locate-run.json: main.py:22 and tests/utils.py:8 both call pennylane.device omits:shots (confidence high)",
+        "stage2/exec_log.main.jsonl seq 16 (after repair): pytest tests/test_ensembles.py tests/test_masks.py exit 0, 58 passed"
+      ],
+      "notes": "main.py:22 now passes shots explicitly (shots=None if analytic else 1000), so the default change no longer applies there and the finite-shot / exact split matches v0.14.1. tests/utils.py:8 qml.device('default.qubit', wires=wires) is the test helper device(); it was NOT edited. The default change makes it exact instead of 1000-shot, and the tests that use it (test_ensembles.py, test_masks.py, via device(...)) pass unchanged under v0.15.1 (58 passed). The BC's Adaptation_method allows leaving the call unchanged; passing shots=1000 there was not applied because it would change the helper's results without a failing test to justify it."
+    },
+    {
+      "bc_id": 2,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of qml.sample / .sample( on a shots=None device"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 3,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of QubitDevice construction or subclassing (positional cache/analytic order)"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 4,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of QubitDevice subclasses overriding statistics/probability/expval/var/sample"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 5,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of qml.grad / differentiated function with requires_grad"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 6,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of GaussianState operation"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 7,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of ExpvalCost"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 8,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of QNode instance attributes (circuit, ...)"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 9,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of QNode methods print_applied / ev* removed in v0.15.1"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 10,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of CircuitGraph methods (to_openqasm, diagonalizing_gates, ...)"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 11,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of CircuitGraph construction (variable_deps argument)"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 12,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of Operator.check_domain"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 13,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of enable_tape / disable_tape / tape_mode_active"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 14,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of pennylane.qnodes imports"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 15,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of pennylane.variable / Variable"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 16,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of Variable imported from pennylane.operation / utils / other modules"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 17,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of pennylane.tape submodule imports"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 18,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of names exported from pennylane.tape (QNode, qnode, ...)"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 19,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of template module helper functions"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 20,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of pennylane.interfaces.autograd / tf / torch glue functions"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 21,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of CRX / CRY / CRZ / CRot gates (parameter-shift gradients)"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    },
+    {
+      "bc_id": 22,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locate-run.json: complete=true, unparsed_files=[], star_import_files=[], supplemental_required=false",
+        "repo search (client *.py incl. tests/): no use of OPENQASM_GATES"
+      ],
+      "notes": "No locator hit for this BC's patterns; the locator run is complete, so the BC does not apply to this client. Checked by the search named in evidence."
+    }
+  ],
+  "extra_install_commands": [],
+  "validation": {
+    "overall": "passed",
+    "commands": [
+      {
+        "command": "cd /w && python /w/main.py",
+        "status": "passed",
+        "exec_seq": 15
+      },
+      {
+        "command": "cd /w && python -m pytest -q -p no:cacheprovider -o addopts= tests/test_ensembles.py tests/test_masks.py",
+        "status": "passed",
+        "exec_seq": 16
+      }
+    ]
+  }
+}

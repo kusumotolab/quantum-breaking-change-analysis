@@ -1,0 +1,576 @@
+{
+  "schema_version": "py-1",
+  "handoff": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r4/stage1/handoff.json",
+  "handoff_sha256": "f19bc344224381710eb71af85f9599e5998c4952c14313b1ba3c9e73f8dbd44c",
+  "bc_list_sha256": "20fb0b17ef1d466feb58d6aec18f0ddc3bab1ea59faba76b3a78ddfe126dc1be",
+  "pattern_file_sha256": "1850fb2ee33074dec317969be18dfcd1f84d4fcd1304795d2f9f18e0d1795b64",
+  "preflight": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r4/stage2/preflight.json",
+  "preflight_sha256": "d6aa78f44ebefba76d8fd163614ad8e5973b32902a7a17998d53f5a746f400b3",
+  "locate_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r4/stage2/locate-run.json",
+  "locate_run_sha256": "9df8f782e908f952fddaab11eb2773b1db11045d55169a62eaa68dc5ec560e08",
+  "supplemental_run": null,
+  "supplemental_run_sha256": null,
+  "locations_sha256": "12b5595ccfdcb5dd13979eeba47752291da070cddf93e10456eb14a209a5dd6a",
+  "target_client_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r4/workspace",
+  "package_name": "qiskit",
+  "new_version": "2.5.0",
+  "state_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/05__r4/stage2",
+  "entries": [
+    {
+      "bc_id": 0,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 1,
+      "status": "manual",
+      "hit_count": 2,
+      "changed_files": [],
+      "evidence": [
+        "locate: src/tests/tests.py:741 (import qiskit.assemble, in test_def), :751 (call)",
+        "upstream: releasenotes/notes/2.0/remove-assemble-2d5d9cea4ca504f5.yaml (tag 2.5.0); git 2.5.0 qiskit/compiler/__init__.py exports only transpile",
+        "installed qiskit 2.5.0 has no assemble/Qobj (BC 2 also not hit)"
+      ],
+      "notes": "Not repaired. test_def exists to build a Qobj from assemble() and dump it to JSON; the release note gives no replacement and no Before->After, and Qobj itself is removed in 2.5. Any rewrite would change what the test checks, and tests must not be weakened. Needs a human decision: rewrite the test around a 2.x artifact, or drop the Qobj check. src/tests/tests.py is not in the declared validation commands, so the validation result does not cover this hit."
+    },
+    {
+      "bc_id": 2,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 3,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 4,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 5,
+      "status": "manual",
+      "hit_count": 5,
+      "changed_files": [
+        "src/algorithms/VQE/VQE.py",
+        "src/problems/factorization.py"
+      ],
+      "evidence": [
+        "locate: src/algorithms/VQE/VQE.py:3 (import Estimator), :25 (default arg Estimator()); src/problems/factorization.py:16 (import Sampler, unused in file)",
+        "locate: src/algorithms/GAS/Grover_Adaptive_Search.ipynb cell 0 line 7 (import Sampler), cell 5 line 1 (GroverOptimizer(..., sampler=Sampler()))",
+        "upstream mapping: releasenotes/notes/2.0/remove-v1-primitive-impl-65ef9518013a1778.yaml (tag 2.5.0): Estimator -> StatevectorEstimator, Sampler -> StatevectorSampler",
+        "installed qiskit 2.5.0: StatevectorEstimator.run(pubs, *, precision=None) has no shots kwarg; precision is the estimation precision (base_estimator.py)",
+        "baseline (before edits): `python -c \"import VQE\"` failed with ImportError: cannot import name 'Estimator' (seq 7)",
+        "after edits: `python -c \"import VQE\"` passed (seq 14); VQE smoke call cost_func_vqe returns a scalar-shaped value (seq 16)"
+      ],
+      "notes": "Partly repaired. VQE.py: Estimator -> StatevectorEstimator in import and default; the call is now estimator.run([(circuit, hamiltonian, theta)], precision=1/np.sqrt(1000)).result()[0].data.evs. The shots=1000 -> precision=1/sqrt(shots) mapping is the standard V1->V2 relation; it is not quoted from the local sources, so the user should confirm it. factorization.py: the import is unused, so the drop-in StatevectorSampler import is behaviour-neutral. NOT repaired: Grover_Adaptive_Search.ipynb cell 0 and cell 5 pass Sampler() into qiskit_optimization.GroverOptimizer. Whether GroverOptimizer accepts a V2 sampler depends on the qiskit-optimization version, which is not pinned or installed here, and the GitHub source could not be checked in Stage 2. Left as manual. Dependency updates (policy update): qiskit==1.4.3 -> qiskit==2.5.0 in requirements.txt, requirements-core.txt, requirements-lock.txt and pyproject.toml (4 declarations, preflight-counted). requirements-lock.txt looks like a freeze file; only the qiskit line was edited by hand and it should be regenerated with its own tool. Not regenerated, no lockfile of the listed kinds."
+    },
+    {
+      "bc_id": 6,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 7,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 8,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 9,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 10,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 11,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 12,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 13,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 14,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 15,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 16,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 17,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 18,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 19,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 20,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 21,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 22,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 23,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 24,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 25,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 26,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 27,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 28,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 29,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 30,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 31,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 32,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 33,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 34,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 35,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 36,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 37,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 38,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 39,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 40,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 41,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 42,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 43,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 44,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "pyproject.toml requires-python '>=3.12,<3.14'; sandbox python 3.12.15 (seq 11)"
+      ],
+      "notes": "Recorded, not locatable. Checked against the sandbox and the client; no edit needed."
+    },
+    {
+      "bc_id": 45,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "sandbox numpy 2.4.6, scipy 1.18.0 (seq 11); client requirements.txt still pins numpy==1.26.4 and scipy==1.13.1 (not a qiskit declaration, left unchanged)"
+      ],
+      "notes": "Recorded, not locatable. Checked against the sandbox and the client; no edit needed."
+    },
+    {
+      "bc_id": 46,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of client .py/.ipynb: no import of sympy; only requirements*.txt list it"
+      ],
+      "notes": "Recorded, not locatable. Checked against the sandbox and the client; no edit needed."
+    },
+    {
+      "bc_id": 47,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of client .py/.ipynb: no import of dateutil; only requirements*.txt list python-dateutil"
+      ],
+      "notes": "Recorded, not locatable. Checked against the sandbox and the client; no edit needed."
+    },
+    {
+      "bc_id": 48,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of client .py/.ipynb: no import of symengine; only requirements*.txt list symengine"
+      ],
+      "notes": "Recorded, not locatable. Checked against the sandbox and the client; no edit needed."
+    },
+    {
+      "bc_id": 49,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "sandbox is x86_64 (seq 11); client has no 32-bit target"
+      ],
+      "notes": "Recorded, not locatable. Checked against the sandbox and the client; no edit needed."
+    },
+    {
+      "bc_id": 50,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "sandbox glibc 2.36 (seq 11) >= 2.28 required by qiskit 2.4+ manylinux_2_28 wheels"
+      ],
+      "notes": "Recorded, not locatable. Checked against the sandbox and the client; no edit needed."
+    },
+    {
+      "bc_id": 51,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    },
+    {
+      "bc_id": 52,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "py_locate complete run (locate-run.json status passed, complete true): 0 hits"
+      ],
+      "notes": "No locator hit in the client; no repair needed."
+    }
+  ],
+  "extra_install_commands": [],
+  "validation": {
+    "overall": "passed",
+    "commands": [
+      {
+        "command": "cd /w/src/algorithms/VQE && python -c \"import VQE\"",
+        "status": "passed",
+        "exec_seq": 14
+      },
+      {
+        "command": "cd /w && python -m pytest -q -p no:cacheprovider -o addopts= src/tests/unit/test_optional_dependency_fallbacks.py src/tests/unit/test_recommender_metadata_fallback.py",
+        "status": "passed",
+        "exec_seq": 15
+      }
+    ]
+  }
+}

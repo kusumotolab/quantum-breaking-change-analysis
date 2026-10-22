@@ -1,0 +1,603 @@
+.......................F....FF....FF...FFFF.................F......FFFFF [ 90%]
+........                                                                 [100%]
+=================================== FAILURES ===================================
+___________________________ TestConstraint.test_and ____________________________
+
+self = <test.test_constraint.TestConstraint testMethod=test_and>
+
+    def test_and(self):
+        a, b, c = Qbit("a"), Qbit("b"), Qbit("c")
+        exp = AndConst(a, b, c, label="and")
+        model = exp.compile()
+>       self.assertTrue(model.energy({"a": 1, "b": 1, "c": 1}, vartype="BINARY") == 0)
+
+test/test_constraint.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.7/site-packages/dimod/decorators.py:244: in new_f
+    return f(*final_args, **final_kwargs)
+pyqubo/core/model.py:136: in energy
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+_______________________ TestExpressCompile.test_compile ________________________
+
+self = <test.test_express_compile.TestExpressCompile testMethod=test_compile>
+
+    def test_compile(self):
+        a, b = Qbit("a"), Qbit("b")
+        exp = 1 + a*b + a - 2
+        expected_qubo = {('a', 'a'): 1.0, ('a', 'b'): 1.0, ('b', 'b'): 0.0}
+        expected_offset = -1
+        expected_structure = {'a': ('a',), 'b': ('b',)}
+>       self.compile_check(exp, expected_qubo, expected_offset, expected_structure)
+
+test/test_express_compile.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_express_compile.py:26: in compile_check
+    qubo, offset = model.to_qubo(feed_dict=feed_dict)
+pyqubo/core/model.py:288: in to_qubo
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+__________________ TestExpressCompile.test_compile_2nd_order ___________________
+
+self = <test.test_express_compile.TestExpressCompile testMethod=test_compile_2nd_order>
+
+    def test_compile_2nd_order(self):
+        a, b = Qbit("a"), Qbit("b")
+        exp = (Add(a, b)-3)**2
+        expected_qubo = {('a', 'a'): -5.0, ('a', 'b'): 2.0, ('b', 'b'): -5.0}
+        expected_offset = 9.0
+        expected_structure = {'a': ('a',), 'b': ('b',)}
+>       self.compile_check(exp, expected_qubo, expected_offset, expected_structure)
+
+test/test_express_compile.py:62: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_express_compile.py:28: in compile_check
+    self.assertEqual(qubo, expected_qubo)
+E   AssertionError: {('b', 'a'): 2.0, ('b', 'b'): -5.0, ('a', 'a'): -5.0} != {('a', 'a'): -5.0, ('a', 'b'): 2.0, ('b', 'b'): -5.0}
+E   - {('a', 'a'): -5.0, ('b', 'a'): 2.0, ('b', 'b'): -5.0}
+E   + {('a', 'a'): -5.0, ('a', 'b'): 2.0, ('b', 'b'): -5.0}
+____________________ TestExpressCompile.test_compile_matrix ____________________
+
+self = <test.test_express_compile.TestExpressCompile testMethod=test_compile_matrix>
+
+    def test_compile_matrix(self):
+        x = Array.create("x", shape=(2, 2), vartype="BINARY")
+        a = Qbit("a")
+        exp = x[0, 1] * (x[1, 1] + 2*a + 1)
+        expected_qubo = {
+          ('a', 'a'): 0.0,
+          ('a', 'x[0][1]'): 2.0,
+          ('x[0][1]', 'x[0][1]'): 1.0,
+          ('x[0][1]', 'x[1][1]'): 1.0,
+          ('x[1][1]', 'x[1][1]'): 0.0}
+        expected_offset = 0.0
+        expected_structure = {
+             'a': ('a',),
+             'x[0][1]': ('x', 0, 1),
+             'x[1][1]': ('x', 1, 1)}
+>       self.compile_check(exp, expected_qubo, expected_offset, expected_structure)
+
+test/test_express_compile.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_express_compile.py:26: in compile_check
+    qubo, offset = model.to_qubo(feed_dict=feed_dict)
+pyqubo/core/model.py:288: in to_qubo
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+_________________ TestExpressCompile.test_compile_matrix_spin __________________
+
+self = <test.test_express_compile.TestExpressCompile testMethod=test_compile_matrix_spin>
+
+    def test_compile_matrix_spin(self):
+        x = Array.create("x", (2, 2), "SPIN")
+        exp = x[1, 1] * x[0, 0] + x[0, 0]
+        expected_qubo = {('x[1][1]', 'x[1][1]'): -2.0, ('x[0][0]', 'x[0][0]'): 0.0,
+                         ('x[0][0]', 'x[1][1]'): 4.0}
+        expected_offset = 0.0
+        expected_structure = {
+             'x[0][0]': ('x', 0, 0),
+             'x[1][1]': ('x', 1, 1)}
+>       self.compile_check(exp, expected_qubo, expected_offset, expected_structure)
+
+test/test_express_compile.py:189: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_express_compile.py:28: in compile_check
+    self.assertEqual(qubo, expected_qubo)
+E   AssertionError: {('x[1][1]', 'x[0][0]'): 4.0, ('x[1][1]', 'x[1][1]'): -2.[26 chars] 0.0} != {('x[1][1]', 'x[1][1]'): -2.0, ('x[0][0]', 'x[0][0]'): 0.[26 chars] 4.0}
+E     {('x[0][0]', 'x[0][0]'): 0.0,
+E   -  ('x[1][1]', 'x[0][0]'): 4.0,
+E   +  ('x[0][0]', 'x[1][1]'): 4.0,
+E      ('x[1][1]', 'x[1][1]'): -2.0}
+________________ TestExpressCompile.test_compile_reduce_degree _________________
+
+self = <test.test_express_compile.TestExpressCompile testMethod=test_compile_reduce_degree>
+
+    def test_compile_reduce_degree(self):
+        a, b, c, d = Qbit("a"), Qbit("b"), Qbit("c"), Qbit("d")
+        exp = a * b * c + b * c * d
+        expected_qubo = {
+            ('a', 'a'): 0.0,
+            ('a', 'b*c'): 1.0,
+            ('b', 'b'): 0.0,
+            ('b', 'b*c'): -10.0,
+            ('b', 'c'): 5.0,
+            ('c', 'c'): 0.0,
+            ('b*c', 'c'): -10.0,
+            ('b*c', 'b*c'): 15.0,
+            ('b*c', 'd'): 1.0,
+            ('d', 'd'): 0.0}
+        expected_offset = 0.0
+        expected_structure = {'a': ('a',), 'b': ('b',), 'c': ('c',), 'd': ('d',)}
+    
+>       self.compile_check(exp, expected_qubo, expected_offset, expected_structure)
+
+test/test_express_compile.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_express_compile.py:26: in compile_check
+    qubo, offset = model.to_qubo(feed_dict=feed_dict)
+pyqubo/core/model.py:288: in to_qubo
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+_____________________ TestExpressCompile.test_compile_spin _____________________
+
+self = <test.test_express_compile.TestExpressCompile testMethod=test_compile_spin>
+
+    def test_compile_spin(self):
+        a, b = Qbit("a"), Spin("b")
+        exp = a * b
+        expected_qubo = {('a', 'a'): -1.0, ('a', 'b'): 2.0, ('b', 'b'): 0.0}
+        expected_offset = 0.0
+        expected_structure = {'a': ('a',), 'b': ('b',)}
+>       self.compile_check(exp, expected_qubo, expected_offset, expected_structure)
+
+test/test_express_compile.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_express_compile.py:26: in compile_check
+    qubo, offset = model.to_qubo(feed_dict=feed_dict)
+pyqubo/core/model.py:288: in to_qubo
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+____________________ TestExpressCompile.test_compile_vector ____________________
+
+self = <test.test_express_compile.TestExpressCompile testMethod=test_compile_vector>
+
+    def test_compile_vector(self):
+        x = Array.create('x', 5, 'BINARY')
+        a = Qbit('a')
+        exp = x[1] * (x[0] + 2*a + 1)
+        expected_qubo = {
+            ('a', 'a'): 0.0,
+            ('a', 'x[1]'): 2.0,
+            ('x[0]', 'x[0]'): 0.0,
+            ('x[0]', 'x[1]'): 1.0,
+            ('x[1]', 'x[1]'): 1.0}
+        expected_offset = 0.0
+        expected_structure = {
+             'a': ('a',),
+             'x[0]': ('x', 0),
+             'x[1]': ('x', 1)}
+>       self.compile_check(exp, expected_qubo, expected_offset, expected_structure)
+
+test/test_express_compile.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_express_compile.py:26: in compile_check
+    qubo, offset = model.to_qubo(feed_dict=feed_dict)
+pyqubo/core/model.py:288: in to_qubo
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+_________________ TestExpressCompile.test_compile_vector_spin __________________
+
+self = <test.test_express_compile.TestExpressCompile testMethod=test_compile_vector_spin>
+
+    def test_compile_vector_spin(self):
+        x = Array.create('x', 2, 'SPIN')
+        exp = x[1] * x[0] + x[0]
+        expected_qubo = {('x[1]', 'x[1]'): -2.0, ('x[0]', 'x[0]'): 0.0, ('x[0]', 'x[1]'): 4.0}
+        expected_offset = 0.0
+        expected_structure = {
+             'x[0]': ('x', 0),
+             'x[1]': ('x', 1)}
+>       self.compile_check(exp, expected_qubo, expected_offset, expected_structure)
+
+test/test_express_compile.py:161: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_express_compile.py:28: in compile_check
+    self.assertEqual(qubo, expected_qubo)
+E   AssertionError: {('x[1]', 'x[0]'): 4.0, ('x[1]', 'x[1]'): -2.0, ('x[0]', 'x[0]'): 0.0} != {('x[1]', 'x[1]'): -2.0, ('x[0]', 'x[0]'): 0.0, ('x[0]', 'x[1]'): 4.0}
+E   - {('x[0]', 'x[0]'): 0.0, ('x[1]', 'x[0]'): 4.0, ('x[1]', 'x[1]'): -2.0}
+E   + {('x[0]', 'x[0]'): 0.0, ('x[0]', 'x[1]'): 4.0, ('x[1]', 'x[1]'): -2.0}
+______________________________ TestLogic.test_and ______________________________
+
+self = <test.test_logic.TestLogic testMethod=test_and>
+
+    def test_and(self):
+        a, b = Qbit('a'), Qbit('b')
+        exp = And(a, b)
+        model = exp.compile()
+        for a, b in itertools.product(*[(0, 1)] * 2):
+>           e = int(model.energy({'a': a, 'b': b}, vartype='BINARY'))
+
+test/test_logic.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.7/site-packages/dimod/decorators.py:244: in new_f
+    return f(*final_args, **final_kwargs)
+pyqubo/core/model.py:136: in energy
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+_________________________ TestModel.test_placeholders __________________________
+
+self = <test.test_model.TestModel testMethod=test_placeholders>
+
+    def test_placeholders(self):
+        a, b, p = Qbit("a"), Qbit("b"), Placeholder("p")
+        feed_dict = {'p': 2.0}
+        exp = p * (1 + a * b + a)
+        model = exp.compile()
+>       qubo, offset = model.to_qubo(index_label=False, feed_dict=feed_dict)
+
+test/test_model.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pyqubo/core/model.py:288: in to_qubo
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = {'p': 2.0}
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+___________________________ TestModel.test_to_ising ____________________________
+
+self = <test.test_model.TestModel testMethod=test_to_ising>
+
+    def test_to_ising(self):
+        a, b = Qbit("a"), Qbit("b")
+        exp = 1 + a * b + a - 2
+        model = exp.compile()
+>       linear, quad, offset = model.to_ising()
+
+test/test_model.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pyqubo/core/model.py:344: in to_ising
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+______________________ TestModel.test_to_ising_with_index ______________________
+
+self = <test.test_model.TestModel testMethod=test_to_ising_with_index>
+
+    def test_to_ising_with_index(self):
+        a, b = Qbit("a"), Qbit("b")
+        exp = 1 + a * b + a - 2
+        model = exp.compile()
+>       linear, quad, offset = model.to_ising(index_label=True)
+
+test/test_model.py:52: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pyqubo/core/model.py:344: in to_ising
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+____________________________ TestModel.test_to_qubo ____________________________
+
+self = <test.test_model.TestModel testMethod=test_to_qubo>
+
+    def test_to_qubo(self):
+        a, b = Qbit("a"), Qbit("b")
+        exp = 1 + a * b + a - 2
+        model = exp.compile()
+>       qubo, offset = model.to_qubo()
+
+test/test_model.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pyqubo/core/model.py:288: in to_qubo
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+______________________ TestModel.test_to_qubo_with_index _______________________
+
+self = <test.test_model.TestModel testMethod=test_to_qubo_with_index>
+
+    def test_to_qubo_with_index(self):
+        a, b = Qbit("a"), Qbit("b")
+        exp = 1 + a * b + a - 2
+        model = exp.compile()
+>       qubo, offset = model.to_qubo(index_label=True)
+
+test/test_model.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pyqubo/core/model.py:288: in to_qubo
+    bqm = self.compiled_qubo.evaluate(feed_dict)
+pyqubo/core/compiled_qubo.py:56: in evaluate
+    evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+v = 0, feed_dict = None
+
+    @staticmethod
+    def _eval_if_not_float(v, feed_dict):
+        """ If v is not float (i.e. v is :class:`Express`), returns an evaluated value.
+    
+            Args:
+                v (float/:class:`Coefficient`):
+                    The value to be evaluated.
+                feed_dict (dict[str, float]):
+                    The value of :class:`Placeholder`.
+    
+            Returns:
+                float: Evaluated value of the input :obj:`v`:
+            """
+        if isinstance(v, float):
+            return v
+        else:
+>           return v.evaluate(feed_dict)
+E           AttributeError: 'int' object has no attribute 'evaluate'
+
+pyqubo/core/compiled_qubo.py:83: AttributeError
+15 failed, 65 passed in 0.30 seconds

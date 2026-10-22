@@ -1,0 +1,105 @@
+        for qreg in dag.qregs.values():
+            new_dag.add_qreg(qreg)
+        for creg in dag.cregs.values():
+            new_dag.add_creg(creg)
+
+        # Update start time dictionary for the new_dag.
+        # This information may be used for further scheduling tasks,
+        # but this is immediately invalidated because node id is updated in the new_dag.
+        self.property_set["node_start_time"].clear()
+
+        new_dag.name = dag.name
+        new_dag.metadata = dag.metadata
+        new_dag._unit = self.property_set["time_unit"]
+        new_dag.global_phase = dag.global_phase
+
+        idle_after = dict.fromkeys(dag.qubits, 0)
+
+        # Compute fresh circuit duration from the node start time dictionary and op duration.
+        # Note that pre-scheduled duration may change within the alignment passes, i.e.
+        # if some instruction time t0 violating the hardware alignment constraint,
+        # the alignment pass may delay t0 and accordingly the circuit duration changes.
+        circuit_duration = 0
+        for node in dag.topological_op_nodes():
+            if node in node_start_time:
+                t0 = node_start_time[node]
+                dur = self.get_duration(node, dag)
+                t1 = t0 + dur
+                circuit_duration = max(circuit_duration, t1)
+
+                if isinstance(node.op, Delay):
+                    # The padding class considers a delay instruction as idle time
+                    # rather than instruction. Delay node is removed so that
+                    # we can extract non-delay predecessors.
+                    dag.remove_op_node(node)
+                    continue
+
+                for bit in node.qargs:
+                    # Fill idle time with some sequence
+                    if t0 - idle_after[bit] > 0 and self.__delay_supported(dag.find_bit(bit).index):
+                        # Find previous node on the wire, i.e. always the latest node on the wire
+                        prev_node = next(new_dag.predecessors(new_dag.output_map[bit]))
+184-        )
+185-
+186-    @trivial_recurse
+187:    def run(self, dag: DAGCircuit) -> DAGCircuit:
+188-        """Run the ``SolovayKitaev`` pass on `dag`.
+189-
+190-        Args:
+191-            dag: The input dag.
+192-
+193-        Returns:
+194-            Output dag with 1q gates synthesized in the discrete target basis.
+195-
+196-        Raises:
+197-            TranspilerError: if a gate does not have to_matrix
+198-        """
+199-        for node in dag.op_nodes():
+200-            # ignore operations on which the algorithm cannot run
+201-            if (
+202-                (node.op.num_qubits != 1)
+203-                or node.is_parameterized()
+204-                or (not hasattr(node.op, "to_matrix"))
+205-            ):
+206-                continue
+207-
+208-            # we do not check the input matrix as we know it comes from a Qiskit gate, as this
+209-            # we know it will generate a valid SU(2) matrix
+210-            check_input = not isinstance(node.op, Gate)
+211-
+212-            # call solovay kitaev
+213-            approximation = self._sk.run(
+214-                node.op, self.recursion_degree, return_dag=True, check_input=check_input
+215-            )
+216-
+217-            # convert to a dag and replace the gate by the approximation
+--
+313-        """The plugin does not support coupling maps."""
+314-        return False
+315-
+316:    def run(self, unitary, **options):
+317-        """Run the SolovayKitaevSynthesis synthesis plugin on the given unitary."""
+318-
+319-        config = options.get("config") or {}
+320-        basis_gates = options.get("basis_gates", None)
+321-        depth = config.get("depth", 12)
+322-        basic_approximations = config.get("basic_approximations", None)
+323-        recursion_degree = config.get("recursion_degree", 5)
+324-
+325-        # Check if we didn't yet construct the Solovay-Kitaev instance (which contains the basic
+326-        # approximations) or if the basic approximations need to be recomputed.
+327-        if (SolovayKitaevSynthesis._sk is None) or (
+328-            (basis_gates != SolovayKitaevSynthesis._basis_gates)
+329-            or (depth != SolovayKitaevSynthesis._depth)
+330-        ):
+331-            SolovayKitaevSynthesis._basis_gates = basis_gates
+332-            SolovayKitaevSynthesis._depth = depth
+333-            SolovayKitaevSynthesis._sk = SolovayKitaevDecomposition(
+334-                basic_approximations, basis_gates=basis_gates, depth=depth
+335-            )
+336-        approximate_circuit = SolovayKitaevSynthesis._sk.run(unitary, recursion_degree)
+337-        return circuit_to_dag(approximate_circuit)
+266:    _basis_gates = None
+306:    def supports_basis_gates(self):
+328:            (basis_gates != SolovayKitaevSynthesis._basis_gates)
+331:            SolovayKitaevSynthesis._basis_gates = basis_gates

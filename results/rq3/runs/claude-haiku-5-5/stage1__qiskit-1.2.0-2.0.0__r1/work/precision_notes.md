@@ -1,0 +1,63 @@
+# Precision pass (locator.json -> locatorN.json)
+
+`?` removed (no untraced-receiver match) where the member is a constructor/class-level call or a generic name:
+
+- BC 2: `ref qiskit.circuit.QuantumCircuit#calibrations?` -> `ref qiskit.circuit.QuantumCircuit#calibrations?`
+- BC 2: `ref qiskit.dagcircuit.DAGCircuit#calibrations?` -> `ref qiskit.dagcircuit.DAGCircuit#calibrations?`
+- BC 2: `ref qiskit.dagcircuit.DAGDependency#calibrations?` -> `ref qiskit.dagcircuit.DAGDependency#calibrations?`
+- BC 4: `ref qiskit.transpiler.InstructionProperties#calibration?` -> `ref qiskit.transpiler.InstructionProperties#calibration?`
+- BC 6: `call qiskit.transpiler.InstructionProperties#__init__?` -> `call qiskit.transpiler.InstructionProperties#__init__?`
+- BC 6: `read qiskit.transpiler.InstructionProperties#__init__?` -> `read qiskit.transpiler.InstructionProperties#__init__?`
+- BC 9: `call qiskit.providers.fake_provider.GenericBackendV2#__init__?` -> `call qiskit.providers.fake_provider.GenericBackendV2#__init__?`
+- BC 9: `read qiskit.providers.fake_provider.GenericBackendV2#__init__?` -> `read qiskit.providers.fake_provider.GenericBackendV2#__init__?`
+- BC 19: `call qiskit.transpiler.passes.PadDelay#__init__?` -> `call qiskit.transpiler.passes.PadDelay#__init__?`
+- BC 19: `read qiskit.transpiler.passes.PadDelay#__init__?` -> `read qiskit.transpiler.passes.PadDelay#__init__?`
+- BC 20: `call qiskit.transpiler.passes.PadDynamicalDecoupling#__init__?` -> `call qiskit.transpiler.passes.PadDynamicalDecoupling#__init__?`
+- BC 20: `read qiskit.transpiler.passes.PadDynamicalDecoupling#__init__?` -> `read qiskit.transpiler.passes.PadDynamicalDecoupling#__init__?`
+- BC 29: `ref qiskit.providers.basic_provider.BasicSimulator#configuration?` -> `ref qiskit.providers.basic_provider.BasicSimulator#configuration?`
+- BC 36: `call qiskit.result.Result#__init__?` -> `call qiskit.result.Result#__init__?`
+- BC 36: `read qiskit.result.Result#__init__?` -> `read qiskit.result.Result#__init__?`
+- BC 41: `ref qiskit.circuit.Instruction#duration?` -> `ref qiskit.circuit.Instruction#duration?`
+- BC 41: `ref qiskit.circuit.Instruction#unit?` -> `ref qiskit.circuit.Instruction#unit?`
+- BC 41: `ref qiskit.circuit.Instruction#condition?` -> `ref qiskit.circuit.Instruction#condition?`
+- BC 41: `ref qiskit.circuit.Gate#duration?` -> `ref qiskit.circuit.Gate#duration?`
+- BC 41: `ref qiskit.circuit.Gate#unit?` -> `ref qiskit.circuit.Gate#unit?`
+- BC 41: `ref qiskit.circuit.Gate#condition?` -> `ref qiskit.circuit.Gate#condition?`
+- BC 43: `call qiskit.circuit.Instruction#__init__?` -> `call qiskit.circuit.Instruction#__init__?`
+- BC 43: `read qiskit.circuit.Instruction#__init__?` -> `read qiskit.circuit.Instruction#__init__?`
+- BC 43: `call qiskit.circuit.Gate#__init__?` -> `call qiskit.circuit.Gate#__init__?`
+- BC 43: `read qiskit.circuit.Gate#__init__?` -> `read qiskit.circuit.Gate#__init__?`
+- BC 44: `ref qiskit.circuit.QuantumCircuit#cast?` -> `ref qiskit.circuit.QuantumCircuit#cast?`
+- BC 48: `call qiskit.circuit.library.PhaseOracle#__init__?` -> `call qiskit.circuit.library.PhaseOracle#__init__?`
+- BC 48: `read qiskit.circuit.library.PhaseOracle#__init__?` -> `read qiskit.circuit.library.PhaseOracle#__init__?`
+- BC 50: `call qiskit.circuit.library.QuantumVolume#__init__?` -> `call qiskit.circuit.library.QuantumVolume#__init__?`
+- BC 50: `read qiskit.circuit.library.QuantumVolume#__init__?` -> `read qiskit.circuit.library.QuantumVolume#__init__?`
+- BC 53: `write qiskit.dagcircuit.DAGOpNode#op?` -> `write qiskit.dagcircuit.DAGOpNode#op?`
+- BC 54: `call qiskit.dagcircuit.DAGOpNode#__init__? kw:dag` -> `call qiskit.dagcircuit.DAGOpNode#__init__? kw:dag`
+- BC 54: `call qiskit.dagcircuit.DAGOpNode#from_instruction? kw:dag` -> `call qiskit.dagcircuit.DAGOpNode#from_instruction? kw:dag`
+- BC 55: `ref qiskit.dagcircuit.DAGOpNode#sort_key?` -> `ref qiskit.dagcircuit.DAGOpNode#sort_key?`
+- BC 55: `ref qiskit.dagcircuit.DAGInNode#sort_key?` -> `ref qiskit.dagcircuit.DAGInNode#sort_key?`
+- BC 55: `ref qiskit.dagcircuit.DAGOutNode#sort_key?` -> `ref qiskit.dagcircuit.DAGOutNode#sort_key?`
+- BC 60: `call qiskit.transpiler.PassManagerConfig#__init__?` -> `call qiskit.transpiler.PassManagerConfig#__init__?`
+- BC 60: `read qiskit.transpiler.PassManagerConfig#__init__?` -> `read qiskit.transpiler.PassManagerConfig#__init__?`
+- BC 60: `call qiskit.transpiler.Target#from_configuration?` -> `call qiskit.transpiler.Target#from_configuration?`
+- BC 60: `read qiskit.transpiler.Target#from_configuration?` -> `read qiskit.transpiler.Target#from_configuration?`
+- BC 64: `call qiskit.transpiler.passes.DenseLayout#__init__?` -> `call qiskit.transpiler.passes.DenseLayout#__init__?`
+- BC 64: `read qiskit.transpiler.passes.DenseLayout#__init__?` -> `read qiskit.transpiler.passes.DenseLayout#__init__?`
+- BC 64: `call qiskit.transpiler.passes.VF2Layout#__init__?` -> `call qiskit.transpiler.passes.VF2Layout#__init__?`
+- BC 64: `read qiskit.transpiler.passes.VF2Layout#__init__?` -> `read qiskit.transpiler.passes.VF2Layout#__init__?`
+- BC 64: `call qiskit.transpiler.passes.VF2PostLayout#__init__?` -> `call qiskit.transpiler.passes.VF2PostLayout#__init__?`
+- BC 64: `read qiskit.transpiler.passes.VF2PostLayout#__init__?` -> `read qiskit.transpiler.passes.VF2PostLayout#__init__?`
+- BC 64: `call qiskit.transpiler.passes.UnitarySynthesis#__init__?` -> `call qiskit.transpiler.passes.UnitarySynthesis#__init__?`
+- BC 64: `read qiskit.transpiler.passes.UnitarySynthesis#__init__?` -> `read qiskit.transpiler.passes.UnitarySynthesis#__init__?`
+- BC 66: `call qiskit.synthesis.evolution.ProductFormula#__init__?` -> `call qiskit.synthesis.evolution.ProductFormula#__init__?`
+- BC 66: `read qiskit.synthesis.evolution.ProductFormula#__init__?` -> `read qiskit.synthesis.evolution.ProductFormula#__init__?`
+- BC 66: `call qiskit.synthesis.evolution.LieTrotter#__init__?` -> `call qiskit.synthesis.evolution.LieTrotter#__init__?`
+- BC 66: `read qiskit.synthesis.evolution.LieTrotter#__init__?` -> `read qiskit.synthesis.evolution.LieTrotter#__init__?`
+- BC 66: `call qiskit.synthesis.evolution.SuzukiTrotter#__init__?` -> `call qiskit.synthesis.evolution.SuzukiTrotter#__init__?`
+- BC 66: `read qiskit.synthesis.evolution.SuzukiTrotter#__init__?` -> `read qiskit.synthesis.evolution.SuzukiTrotter#__init__?`
+- BC 66: `call qiskit.synthesis.evolution.QDrift#__init__?` -> `call qiskit.synthesis.evolution.QDrift#__init__?`
+- BC 66: `read qiskit.synthesis.evolution.QDrift#__init__?` -> `read qiskit.synthesis.evolution.QDrift#__init__?`
+- BC 68: `call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires` -> `call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires`
+
+`?` kept (specific names, or instances commonly passed unannotated): c_if, condition_bits, has_calibration_for, add_calibration, measure_active, copy_empty_like (BlueprintCircuit family), cbit_argument_conversion, qbit_argument_conversion, cls_instances, cls_prefix, get_calibration, has_calibration, instruction_schedule_map, update_from_instruction_schedule_map, drive_channel, measure_channel, acquire_channel, control_channel, run_experiment, DAGCircuit/DAGDependency helpers.

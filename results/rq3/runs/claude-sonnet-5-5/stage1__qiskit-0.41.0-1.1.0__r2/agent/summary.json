@@ -1,0 +1,128 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 74
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "40c90199-67c6-4b35-808a-069bcdd9c12c",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "`.\n\n**Files in `work_dir`:** `bc_final_list.json`, `locator.json`, `locator1.json` (the precision-reviewed one) and `handoff.json`. The scripts I used to build them are in `scratch/`.\n\n**How I mined it**\n- **Release-note range:** The `0.23.1` tag sits on `stable/0.23`, not under `1.1.0`. I treated the 0.22 notes as pre-range and mined the 0.24, 0.25, 0.45, 1.0 and 1.1 `upgrade*` and `deprecations*` sections. No `docs/migration_guides` directory exists in this clone.\n- **Source checks:** I checked each target at both tags. The existence check was a rough regex, so I settled its false flags by hand. Signatures came from the AST. Flagged cases included:\n  - methods monkeypatched by `qiskit.extensions`;\n  - names re-exported through star imports;\n  - qiskit-aer and qiskit-ibmq-provider (`qiskit.providers.aer`, `qiskit.providers.ibmq`) hook paths that exist in neither tree, so I checked `qiskit.Aer` and `qiskit.IBMQ` in `qiskit/__init__.py` at 0.23.1 instead.\n- **Argument filters:** I wrote filters only where the old and new signatures show the break depends on the arguments. Examples are `kw:max_credits`, `kw:rho`, `Pauli [2,4]` and `omits:approximation_degree@14`.\n- **Precision pass:** I stripped `?` from 43 patterns where the member name is generic (`diagonal`, `hamiltonian`, `iso`, `uc`, `i`, `header`, `metadata`, `register`, `index`, `passes`, `subgraph`). 55 patterns keep it.\n\n**Dropped, where the notes and source disagree**\n- **`qiskit.utils.deprecate_function`:** The 0.45 note says it was removed, but `def deprecate_function` still exists in `qiskit/utils/deprecation.py` at 1.1.0.\n- **`PolynomialPauliRotations.num_ancilla_qubits`:** The 1.0 note says it was removed, but it is still inherited from `FunctionalPauliRotations`. I kept only the `IntegerComparator` property.\n- **`make_data_bin`:** It does not exist at the old tag, so a 0.41 client cannot use it.\n\n**Recorded with `RequireInfoFlag: true`**\n- **`qiskit.opflow` and `qiskit.IBMQ`:** The notes give only a migration guide URL or package-level advice, no Before→After code.\n- **`qiskit.utils.has_aer` / `has_ibmq`:** The notes name no replacement. `HAS_AER` exists at 1.1.0, but no source ties it to the removal.\n- **Discrete pulse library:** The notes say only \"a SymbolicPulse counterpart\". The CamelCase classes exist at 1.1.0, but I did not compare signatures.\n- **`BIPMapping`:** The notes name only the replacement package, not its plugin name.\n- **`CouplingMap.subgraph`:** The note says `reduce` \"can be used in place\". `reduce` exists, but it takes a `mapping`, not a `nodelist`.\n- **`num_to_latex_ket`:** The note only points at Sympy.\n- **Singleton gates:** I enumerated only the `qiskit.circuit.library.<Gate>` entry points. Deep module paths and `ctrl_state` writes are not covered.\n- **Default mpl style change:** I cannot filter on `output='mpl'`.\n- **`transpile` argument broadcasting:** No sound argument filter expresses a list passed for a non-circuit argument.\n- **`qiskit` metapackage contents:** The 0.41.0 metapackage is not in the clone, so what it bundled (aer, ibmq-provider) is inferred from commit `e91947e1b` and the 1.0 notes.\n\n**Not covered (behaviour-only or unverifiable)**\n- **Result and RNG changes:** Sabre RNG and routing changes, `QuasiDistribution` repr, and `Clifford.__getitem__`/`__setitem__` removal.\n- **`process_fidelity` input coercion:** The 1.0 note says it was removed, but I did not check it against source.\n- **Unchanged signatures:** `InstructionDurations.get` with `Qubit` arguments.\n- **`TwoQubitWeylDecomposition.specialize`:** Its module is removed with `quantum_info.synthesis`, which is covered, but the 1.1 behaviour change is not recorded separately.\n- **String-literal plugin names:** For example `layout_method='noise_adaptive'`. The locator cannot match these, so they appear only in adaptation text.\n\nI did not use an API diff, since none was given. No commit messages carried `!` or `BREAKING CHANGE:` markers; five carried the phrase in prose.",
+  "cost": {
+    "total_cost_usd": 1.8966616000000005,
+    "input_tokens": 76,
+    "output_tokens": 67263,
+    "cache_read_input_tokens": 3817508,
+    "cache_creation_input_tokens": 184073
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1785,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0001955,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 76,
+      "outputTokens": 67263,
+      "cacheReadInputTokens": 3817508,
+      "cacheCreationInputTokens": 184073,
+      "webSearchRequests": 0,
+      "costUSD": 1.8964661000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 24578,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 567.698,
+  "api_duration_s": 483.604,
+  "turns": 39,
+  "tool_calls": {
+    "Read": 4,
+    "Bash": 34
+  },
+  "script_calls": {
+    "transform_targets": 3,
+    "handoff": 2
+  },
+  "bash_commands": 34,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 295
+  },
+  "launch": {
+    "started": "2026-10-15T22:32:07",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T22:41:35",
+    "wall_s": 568.7,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"0.41.0\",\n  \"new_version\": \"1.1.0\",\n  \"bc_count\": 76,\n  \"pattern_count\": 561,\n  \"handoff_sha256\": \"d8018f10fb5d8e89d115e3a33d968273a6157b9a2fb9ac065c0076b095cc93ac\",\n  \"bc_list_sha256\": \"afff0b879fa1e84ff3cc7d7989e5de835681d651ad6264d6800ae609e5b5d8f2\",\n  \"pattern_file_sha256\": \"632a73e9d9eb6e4e45da5b4b2c2f8c9cab8014dce826716797d1f92710359929\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-0.41.0-1.1.0__r2/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-0.41.0-1.1.0__r2/work/locator1.json\"\n}\n"
+  }
+}

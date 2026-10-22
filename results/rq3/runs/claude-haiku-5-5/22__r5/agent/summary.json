@@ -1,0 +1,120 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 109
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "8ae82d38-a9d4-41cb-a2d0-bcb56fe8dfbb",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "idated. Preflight passed: dimod 0.9.16 → 0.10.6, 2 declarations, baseline `51d199c`, image `pybd-py:3.8`.\n- The three declared install commands ran in the sandbox with exit 0. The version probe confirmed `dimod 0.10.6`.\n- The locator returned 223 locations in 35 files, with a complete run and no supplemental scan required.\n\n**Dispositions (29 BCs)**\n\n| Status | BC ids | Basis |\n|---|---|---|\n| repaired | 14, 24 | Real breaks; fixed in `hybrid/utils.py` |\n| unaffected | 5, 10, 28 | Located sites checked (see below) and no break |\n| environment_checked | 25, 27 | Interpreter and numpy in range; composites unused |\n| not_found | 0–4, 6–9, 11–13, 15–23, 26 | No use of the removed name (text search plus locator) |\n\nNotes on the non-trivial ones:\n- **BC 14** (`remove_offset`): 2 sites, `hybrid/utils.py:95` and `:156`. This caused 23 of the baseline failures. Replaced with `subbqm.offset -= subbqm.offset`, the 0.9.16 body written at the call site.\n- **BC 24** (`Variables.index[...]`): `hybrid/utils.py:601` caused 12 baseline failures. Replaced with `variables.index(v)`. The AST locator reported 0 hits here because the receiver was not traced. I found it from the failing tests and a text search, so the locator missed a real site.\n- **BC 10 and 28**: the 110 hits each are BQM constructor or factory calls. The only non-construction site is an `isinstance` check at `hybrid/core.py:579`. I found no iteration or membership tests on BQMs, and no code that depends on bias type.\n- **BC 5**: the one located `.info` read (`hybrid/composers.py:374`) only passes the dict through to a constructor.\n- **BC 25**: the six composites are not referenced by the client. `dwave-preprocessing 0.3.0` is installed. Importing `dwave.preprocessing` before `dimod` fails with a circular import in this environment. The client never does this and the suite passes, so I left the pin alone.\n- **BC 27**: this is where the dependency declarations were updated.\n\n**Dependency policy (`update`)**\n- `requirements.txt`: `dimod==0.9.16` → `dimod==0.10.6`\n- `setup.py`: `'dimod>=0.8.11,<0.10'` → `'dimod>=0.8.11,<0.11'`\n- No lockfile exists. No `extra_install_commands` were needed.\n\n**`git diff`** (client `workspace/`)\n```diff\n--- a/hybrid/utils.py\n+++ b/hybrid/utils.py\n@@ -92,7 +92,7 @@ def bqm_reduced_to(bqm, variables, sample, keep_offset=True):\n     if not keep_offset:\n-        subbqm.remove_offset()\n+        subbqm.offset -= subbqm.offset\n@@ -153,7 +153,7 @@ def bqm_induced_by(bqm, variables, sample):\n     # no point in having offset since we're fixing only variables on boundary\n-    subbqm.remove_offset()\n+    subbqm.offset -= subbqm.offset\n@@ -598,7 +598,7 @@ def hstack_samplesets(base, *others, **kwargs):\n-        mask = [variables.index[v] for v in ss.variables]\n+        mask = [variables.index(v) for v in ss.variables]\n--- a/requirements.txt\n+++ b/requirements.txt\n-dimod==0.9.16\n+dimod==0.10.6\n--- a/setup.py\n+++ b/setup.py\n-                    'dimod>=0.8.11,<0.10', 'minorminer>=0.1.7', 'dwave-networkx>=0.6.6',\n+                    'dimod>=0.8.11,<0.11', 'minorminer>=0.1.7', 'dwave-networkx>=0.6.6',\n```\n\n**Validation**\n- Declared command `cd /w && python -m pytest -q -p no:cacheprovider`: **passed**, exec_seq 15, `259 passed`.\n- Before the edits, the same command gave `35 failed, 224 passed`. Those failures were the two root causes above.\n- `repair_report.py validate`: valid, 29 dispositions, `validation=passed`, `dimod==0.10.6` in the sandbox.\n- The sandbox is stopped.\n\n**Things to know**\n- `dwave_hybrid.egg-info/` is untracked in the client. The declared `uv pip install -e /w` generated it. I left it in place.\n- Nothing was committed.\n- Artifacts are in `stage2/`: `preflight.json`, `locations.json`, `locate-run.json`, `repair_report.json`, `exec_log.main.jsonl`, and the pytest logs.\n- Not run: the optional `grep_locate` supplemental scan. It was not required because the locator reported complete coverage. My text search covered the same ground for the removed names.",
+  "cost": {
+    "total_cost_usd": 0.05316585500000001,
+    "input_tokens": 86,
+    "output_tokens": 37816,
+    "cache_read_input_tokens": 2295238,
+    "cache_creation_input_tokens": 88799
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1926,
+      "outputTokens": 37842,
+      "cacheReadInputTokens": 2295238,
+      "cacheCreationInputTokens": 88799,
+      "webSearchRequests": 0,
+      "costUSD": 0.05316585500000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 16983,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 229.752,
+  "api_duration_s": 186.23,
+  "turns": 49,
+  "tool_calls": {
+    "Read": 5,
+    "Bash": 35,
+    "Grep": 2,
+    "Edit": 5,
+    "Write": 1
+  },
+  "script_calls": {
+    "preflight": 2,
+    "handoff": 1,
+    "sandbox": 12,
+    "repair_report": 3,
+    "py_locate": 1,
+    "ast_context": 1
+  },
+  "bash_commands": 35,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 262
+  },
+  "launch": {
+    "started": "2026-10-17T01:29:26",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-17T01:33:16",
+    "wall_s": 230.8,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 29 BC dispositions, validation=passed, dimod==0.10.6 in the sandbox\n"
+  },
+  "diff_stat": " hybrid/utils.py  | 6 +++---\n requirements.txt | 2 +-\n setup.py         | 2 +-\n 3 files changed, 5 insertions(+), 5 deletions(-)\n"
+}

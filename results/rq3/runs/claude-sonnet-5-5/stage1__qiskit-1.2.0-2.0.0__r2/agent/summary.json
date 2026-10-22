@@ -1,0 +1,145 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 64
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "6d60f082-4eb5-4830-a45e-b8b5958cfea8",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 for qiskit 1.2.0 → 2.0.0 is finished, and `handoff.py validate handoff.json` passed (exit 0). It reports 53 BCs and 353 patterns.\n\nThe deliverables are in `work_dir`: `bc_final_list.json`, `locator.json`, `locator1.json` and `handoff.json`. I created the handoff with `--old-commit 7e2e835e…` and `--new-commit 88df8ee7…`. Those match what `git rev-parse` gives for the `1.2.0` and `2.0.0` tags in the library clone. My scratch scripts and extracts are in `work/scratch/`.\n\n**What I mined.** I read the 195 release notes added between the tags and the removal commits in `git log`. I checked the removals and signature changes against both tags in the clone. The BCs cover:\n- The `qiskit.pulse` package, `assemble`/`qobj`, `schedule`/`sequence` and `qiskit.scheduler`, all removed.\n- `BackendV1`, `Provider`/`ProviderV1`, the V1 fake backends and the V1 primitives, all removed.\n- Result mitigation, `classicalfunction` and several transpiler passes, removed.\n- `c_if`/`condition`/`duration`/`unit` and the calibration APIs, removed.\n- Arguments removed from `transpile`, `generate_preset_pass_manager`, `Target.from_configuration` and `PassManagerConfig`.\n- The `transpile` default `optimization_level` changing from 1 to 2.\n- The QPY, `Result`, `DAGNode`, `Bit`/`Register` and `GenericBackendV2` changes.\n- Two non-locatable records: one for the environment changes and one for behaviour-only changes.\n\n**Precision pass.** `locator1.json` is identical to `locator.json`, because I kept all 26 `?` patterns. The member names (`c_if`, `condition_bits`, and the `BackendV2` `*_channel` and `instruction_schedule_map` methods) are specific to qiskit. Their receivers are usually untraced, for example `qc.x(0).c_if(...)`.\n\n**Where evidence was missing or the note was wrong:**\n- No `api_diff_dir` was given, so `api_diff_evidence.py` was not used; all verification was against the library source.\n- I dropped `DAGCircuit.control_flow_op_nodes`. It does not exist at 1.2.0, so it isn't a break from that version.\n- `DAGInNode`/`DAGOutNode` had no `dag` parameter at 1.2.0, so only `DAGOpNode(dag=…)` is covered.\n- The note calls `target_to_backend_properties` a `Target` method, but it is a module-level function in `qiskit.transpiler.target`. I covered both forms.\n- I wrote arg filters only where the source backs them: `dag`, `property_set` and the `omits` default-change cases.\n- I did not source-verify the numerical and behaviour-only changes, such as the commutation tolerance and SolovayKitaev. They are in the last BC with `RequireInfoFlag: true`. UnitaryGate storage is in that record too, as a note-only item.\n- The `QuantumVolume` seed change is a separate locatable BC, taken from the 1.3 note and also not checked against source.\n- `default` routing and translation plugin names also sit in that last record. The `PassManagerStagePlugin` subclass BC covers only the translation-stage directionality change.",
+  "cost": {
+    "total_cost_usd": 1.4696151999999998,
+    "input_tokens": 70,
+    "output_tokens": 63113,
+    "cache_read_input_tokens": 2417583,
+    "cache_creation_input_tokens": 141853
+  },
+  "model_usage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 70,
+      "outputTokens": 63113,
+      "cacheReadInputTokens": 2417583,
+      "cacheCreationInputTokens": 141853,
+      "webSearchRequests": 0,
+      "costUSD": 1.4694191,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 13410,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-haiku-5-5": {
+      "inputTokens": 1791,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00019610000000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 421.309,
+  "api_duration_s": 413.938,
+  "turns": 36,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 31,
+    "Write": 1
+  },
+  "script_calls": {
+    "handoff": 2,
+    "transform_targets": 3
+  },
+  "bash_commands": 31,
+  "audit": {
+    "violations": [],
+    "refused": [
+      {
+        "line": 180,
+        "tool": "Bash",
+        "input": "mkdir -p /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.0-2.0.0__r2/work/scratch; cat > /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.0-2.0.0__r2/work/scratch/gen.py <<'E'\nimport json\nbcs = []\ndef T(*fqns, member=None, unc=False):\n    ",
+        "rule": "searches the whole filesystem or the home directory"
+      }
+    ],
+    "warnings": [
+      {
+        "line": 103,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.0-2.0.0__r2/library; \nsig(){ for t in 1.2.0 2.0.0; do echo \"== $t $2\"; git show $t:$1 | awk -v pat=\"$2\" '$0 ~ pat {p=1} p{print; if ($0 ~ /\\):|\\) ->.*:$/) exit}' | tr -s ' \\n' ' ' | cut -c1-600; echo; done; }\nsig qiski",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 206
+  },
+  "launch": {
+    "started": "2026-10-15T23:33:11",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T23:40:13",
+    "wall_s": 422.2,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.2.0\",\n  \"new_version\": \"2.0.0\",\n  \"bc_count\": 53,\n  \"pattern_count\": 353,\n  \"handoff_sha256\": \"0a236f4a9525a88750e4ab04458605e33b6c385dda4b239b17a55b8a1fc25dca\",\n  \"bc_list_sha256\": \"1a3ae383a61bad5056984ea407ed2683160e729c202f096ed6b6e3fc0fbcef4c\",\n  \"pattern_file_sha256\": \"c39b76926548d962b312d9ea5a14c917af24fc16305cd0c0b54025cb11d6ea37\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.0-2.0.0__r2/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.0-2.0.0__r2/work/locator1.json\"\n}\n"
+  }
+}

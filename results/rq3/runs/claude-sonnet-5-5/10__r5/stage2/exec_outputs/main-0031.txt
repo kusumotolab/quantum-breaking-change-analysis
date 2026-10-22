@@ -1,0 +1,39 @@
+    ) -> float:
+        if name == 'barrier':
+            return 0
+    
+        parameters = list(parameters) if parameters else []
+    
+        try:
+            candidate_instructions = (
+                # instruction tied to a tuple of qubit
+                self._qiskit_to_proc_mapping.get((name, tuple(qubits)), None)
+                # instruction with all-to-all instruction
+                or self._qiskit_to_proc_mapping[(name, None)]
+            )
+        except KeyError as e:
+            raise ValueError(
+                _instruction_not_found(name, qubits, parameters)
+            ) from e
+    
+        for instr, proc_instr_name in candidate_instructions:
+            if _have_same_params(
+                requested=parameters, definition=instr.params
+            ):
+                applied_instr = self._proc.apply_instruction(
+                    name=proc_instr_name,
+                    qubits=tuple(qubits),
+                    params=parameters,
+                )
+                return self._convert_unit(applied_instr.duration, 's', to_unit)
+    
+>       raise ValueError(_instruction_not_found(name, qubits, parameters))
+E       ValueError: The processor does not support instruction "initialize" on qubits [0] with params "[]"
+     44 E       ValueError: The processor does not support instruction "initialize" on qubits [0] with params "[]"
+     21 E           ValueError: Either basic_approximations or basis_gates + depth can be specified, not both.
+      3 E       AttributeError: '_SingletonYGate' object has no attribute 'condition'
+      2 E       AttributeError: '_Singleton_MxMarkerGate' object has no attribute 'condition'
+      2 E       AttributeError: 'Initialize' object has no attribute 'condition'
+      1 E       assert not [('sx', ValueError('Either basic_approximations or basis_gates + depth can be specified, not both.')), ('x', ValueErro...)), ('ccx', ValueError('The processor does not support instruction "initialize" on qubits [0] with params "[]"')), ...]
+      1 E       AttributeError: 'InstructionSet' object has no attribute 'c_if'
+      1 E               ValueError: The processor does not support instruction "initialize" on qubits [0] with params "[]"

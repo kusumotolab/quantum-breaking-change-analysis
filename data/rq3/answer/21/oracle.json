@@ -1,0 +1,82 @@
+{
+  "task_id": "21",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Every check takes the result of the code before the migration, run in the old version, as correct (reference: orig), and a run whose results differ from it in any respect is plausible but not equivalent. Every time it judges, it checks that the developers' fix passes all of these checks and that the code before the migration, run in the new version, differs in at least one.",
+    "Checks all of S1-S6 of ground_truth.json (6 required sites)."
+  ],
+  "table": [
+    {
+      "sites": "S1-S3",
+      "if": "Replace variable_labels with variables (or another correct way of turning the sample of lowest energy into {label: value})",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1-S3",
+      "if": "Mismatch the columns of the samples and the labels (zip with sorted labels and so on)",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S3",
+      "if": "Change how the top topk are ordered by energy",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S4",
+      "if": "Return numerical biases as they are, without evaluating them",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S4",
+      "if": "Swallow the exception and make it 0, or stop evaluating coefficients that contain a Placeholder",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S5, S6",
+      "if": "Put the keys of the quadratic terms in the same orientation as the original (the smaller first)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S5, S6",
+      "if": "Put them in both orientations without aligning, or double the values",
+      "label": "not equivalent"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2"],
+      "script": "oracle/c1_solvers.py",
+      "reference": "orig",
+      "what": "Calls solve_qubo and solve_ising on small problems with a unique answer, and compares the {label: value} returned. neal's annealing is replaced with dimod.ExactSolver (exhaustive). The labels are added in an order different from their names, so mismatching the columns of the samples and the labels shifts the values.",
+      "criterion": "S1 and S2 are equivalent if they return the sample of lowest energy as {label: value}. Mismatching the columns of record.sample and the labels is wrong"
+    },
+    {
+      "id": "C2",
+      "sites": ["S3"],
+      "script": "oracle/c2_decode.py",
+      "reference": "orig",
+      "what": "Passes the exhaustive answer of a constrained model of 3 variables to decode_dimod_response, and compares the sequence of (solution, broken constraints, energy) for all (no topk) and for the top 3. The 8 energies all differ.",
+      "criterion": "S3 is equivalent if it returns the sample of lowest energy as {label: value}, keeping the ordering of the top topk by energy"
+    },
+    {
+      "id": "C3",
+      "sites": ["S4"],
+      "script": "oracle/c3_int_bias.py",
+      "reference": "orig",
+      "what": "Compares the values of to_qubo, to_ising and energy for an expression with a variable that appears only in quadratic terms (x*y + y*z + 3*z) and expressions with a Placeholder (a*x*y + z, (x + y - a)**2). The orientation of the keys of the quadratic terms does not matter here (they are sorted before comparison). The int 0 and the float 0.0 count as the same.",
+      "criterion": "S4 is equivalent if int (any number) biases are returned as they are, without evaluating them. Swallowing the exception and making it 0, or no longer evaluating a Coefficient that contains a Placeholder, is wrong (two values of the Placeholder are given, so values that are not evaluated do not match)"
+    },
+    {
+      "id": "C4",
+      "sites": ["S5", "S6"],
+      "script": "oracle/c4_key_order.py",
+      "reference": "orig",
+      "what": "For 4 expressions, compares the keys of the quadratic terms that to_qubo and to_ising return, and their orientation, with both labels and indices (index_label=True).",
+      "criterion": "S5 and S6 are equivalent if the keys of the quadratic terms are aligned to the same unique orientation as in the old version. Putting the same pair in both orientations without aligning, or adding up the values to double them, is wrong"
+    }
+  ],
+  "not_checked": []
+}

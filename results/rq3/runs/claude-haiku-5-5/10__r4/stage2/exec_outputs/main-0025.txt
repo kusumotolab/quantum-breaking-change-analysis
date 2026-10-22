@@ -1,0 +1,97 @@
+15:from __future__ import annotations
+17:from qiskit.circuit import Gate
+18:from qiskit.utils.deprecation import deprecate_func
+19:from qiskit._accelerate.synthesis.discrete_basis import GateSequence
+21:from .solovay_kitaev import SolovayKitaevDecomposition
+27:        "Use the SolovayKitaevDecomposition class directly, to generate, store, and load the "
+31:def generate_basic_approximations(
+31:def generate_basic_approximations(
+32-    basis_gates: list[str | Gate], depth: int, filename: str | None = None
+33-) -> list[GateSequence]:
+34-    """Generates a list of :class:`GateSequence`\\ s with the gates in ``basis_gates``.
+35-
+36-    Args:
+37-        basis_gates: The gates from which to create the sequences of gates.
+38-        depth: The maximum depth of the approximations.
+39-        filename: If provided, the basic approximations are stored in this file.
+40-
+41-    Returns:
+42-        List of :class:`GateSequence`\\ s using the gates in ``basis_gates``.
+43-
+26:    GateSequence,
+33:class SolovayKitaevDecomposition:
+40:    def __init__(
+42:        basic_approximations: str | dict[str, np.ndarray] | list[GateSequence] | None = None,
+52:            If ``basic_approximations`` is passed as ``.npy`` file, pickle is used internally
+57:            basic_approximations: A specification of the basic SO(3) approximations in terms
+65:                :class:`.GateSequence` objects, which contain the SO(3) matrix and gates.
+76:        if basic_approximations is None:
+83:                "Either basic_approximations or basis_gates + depth can be specified, not both."
+87:        elif isinstance(basic_approximations, str) and basic_approximations[~3:] != ".npy":
+88:            self._sk = RustSolovayKitaevSynthesis.from_basic_approximations(
+89:                basic_approximations, True
+92:            sequences = self.load_basic_approximations(basic_approximations)
+100:    def depth(self) -> int:
+105:    def check_input(self) -> bool:
+110:    def basis_gates(self) -> list[str] | None:
+118:    def load_basic_approximations(data: list | str | dict) -> list[GateSequence]:
+138:            A list of basic approximations as type ``GateSequence``.
+149:            "It is suggested to pass basic_approximations in the binary format produced "
+150:            "by SolovayKitaevDecomposition.save_basic_approximations, which is more "
+156:        # is already a list of GateSequences
+173:            sequence = GateSequence.from_gates_and_matrix(gates, matrix, global_phase)
+178:    def save_basic_approximations(self, filename: str):
+182:        via :meth:`load_basic_approximations`::
+185:            sk.save_basic_approximations(filename)
+204:        self._sk.save_basic_approximations(filename)
+206:    def run(
+246:    def query_basic_approximation(self, gate: np.ndarray | Gate) -> QuantumCircuit:
+261:    def find_basic_approximation(self, sequence: GateSequence) -> GateSequence:
+262:        """Find ``GateSequence`` in ``self._basic_approximations`` that approximates ``sequence``.
+265:            sequence: ``GateSequence`` to find the approximation to.
+268:            ``GateSequence`` in that approximates ``sequence``.
+280:    def normalize(gate: Gate | str) -> Gate:
+38:class SolovayKitaev(TransformationPass):
+39-    r"""Approximately decompose 1q gates to a discrete basis using the Solovay-Kitaev algorithm.
+40-
+41-    The Solovay-Kitaev theorem [1] states that any single qubit gate can be approximated to
+124:        :meth:`~.SolovayKitaevDecomposition.save_basic_approximations` method can be used.
+125-
+126-        .. code-block:: python
+--
+137:            decomp.save_basic_approximations(fname)
+138-
+139-            # load them for running Solovay-Kitaev
+140:            skd = SolovayKitaev(recursion_degree=2, basic_approximations=fname)
+141-
+142-
+--
+154:    def __init__(
+155-        self,
+156-        recursion_degree: int = 5,
+157:        basic_approximations: str | dict[str, np.ndarray] | None = None,
+158-        *,
+159-        basis_gates: list[str | Gate] | None = None,
+--
+167:            basic_approximations: The basic approximations for the finding the best discrete
+168-                decomposition at the root of the recursion. If a string, it specifies the
+169-                file to load the approximations from. If a dictionary, it contains
+--
+172:                Note that if ``basic_approximations`` is passed, ``basis_gates`` and
+173-                ``depth`` cannot be set.
+174-            basis_gates: The basis gates used to build the net of basic approximations.
+--
+176:                ``basic_approximations`` is provided.
+177-            depth: The maximal gate depth used in basic approximations. This argument cannot be
+178:                set if ``basic_approximations`` is provided.
+179-        """
+180-        super().__init__()
+--
+183:            basic_approximations, basis_gates=basis_gates, depth=depth
+184-        )
+185-
+--
+235:    basic_approximations (str | dict):
+236-        The basic approximations for the finding the best discrete decomposition at the root of the
+237-        recursion. If a string, it specifies the ``.npy`` file to load the approximations from.
+--

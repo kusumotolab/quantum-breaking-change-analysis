@@ -1,0 +1,118 @@
+===============================================================================================
+tests/qiskit_provider/test_ng_provider.py:63-111 (function test_ng_provider_vs_standard_qiskit)
+  BC 23: line 90 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 28: line 90 col 21 call high via import [pylocate] filter=applied  call qiskit.transpile omits:optimization_level
+  BC 31: line 90 col 21 call high via import [pylocate] filter=applied  call qiskit.transpile omits:qubits_initially_zero
+   63  def test_ng_provider_vs_standard_qiskit():
+   64      """Compare the Noisy Gates backend with the standard Qiskit provider
+   65      for a Bell state circuit. Frequencies should be close."""
+   66      # Arrange
+   67      provider = NoisyGatesProvider(token=IBM_TOKEN)
+   68      backend = provider.get_ibm_backend('ibm_brisbane')
+   69  
+   70      # IBM fake backend
+   71      fake_provider = FakeProviderForBackendV2()
+   72      fake_backend = fake_provider.backend('fake_brisbane')
+   73  
+   74      shots = 1000
+   75      n_qubit = 2
+   76  
+   77      # Create Bell state circuit
+   78      circ = QuantumCircuit(n_qubit, n_qubit)
+   79      circ.h(0)
+   80      circ.cx(0, 1)
+   81      circ.barrier()
+   82      circ.measure(range(n_qubit), range(n_qubit))
+   83  
+   84      # Transpile and run with NoisyGates backend
+   85      transpiled_ng = backend.ng_transpile(circ, init_layout=[0, 1], seed=10)
+   86      job_ng = backend.run(transpiled_ng, shots=shots)
+   87      count = job_ng.result().get_counts()
+   88  
+   89      # Transpile and run with fake IBM backend
+   90      transpiled_ibm = transpile(
+   91          circ,
+   92          backend=fake_backend,
+   93          initial_layout=[0, 1],
+   94          seed_transpiler=10
+   95      )
+   96      ibm_job = fake_backend.run(transpiled_ibm, shots=shots)
+   97      ibm_count = ibm_job.result().get_counts()
+   98  
+   99      # Compute absolute differences
+  100      c_00 = np.abs(ibm_count['00']/shots - count['00'])
+  101      c_01 = np.abs(ibm_count['01']/shots - count['01'])
+  102      c_10 = np.abs(ibm_count['10']/shots - count['10'])
+  103      c_11 = np.abs(ibm_count['11']/shots - count['11'])
+  104  
+  105      # Assert that the distribution is close
+  106      threshold = 0.1  # maximum acceptable difference
+  107  
+  108      assert c_00 <= threshold, f"Mismatch on 00: diff={c_00:.3f}"
+  109      assert c_01 <= threshold, f"Mismatch on 01: diff={c_01:.3f}"
+  110      assert c_10 <= threshold, f"Mismatch on 10: diff={c_10:.3f}"
+  111      assert c_11 <= threshold, f"Mismatch on 11: diff={c_11:.3f}"
+=================================================================================
+tests/qiskit_provider/test_ng_provider.py:113-171 (function test_random_circuits)
+  BC 23: line 145 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 28: line 145 col 21 call high via import [pylocate] filter=applied  call qiskit.transpile omits:optimization_level
+  BC 31: line 145 col 21 call high via import [pylocate] filter=applied  call qiskit.transpile omits:qubits_initially_zero
+  113  @pytest.mark.parametrize(
+  114      "nqubits, depth",
+  115      [(n, 5) for n in [2, 3, 4]],
+  116  )
+  117  def test_random_circuits(nqubits: int, depth: int):
+  118      """Compare the Noisy Gates backend with the standard Qiskit provider
+  119      with random circuit sampling. Frequencies should be close."""
+  120      shots = 1_000
+  121  
+  122      # Sample random circuit
+  123      circ = random_circuit(
+  124          num_qubits=nqubits,
+  125          depth=depth,
+  126          measure=True,
+  127          seed=_GLOBAL_SEED,
+  128      )
+  129  
+  130      # Simulate with our provider
+  131      provider = NoisyGatesProvider()
+  132      ng_backend = provider.get_ibm_backend('fake_kyiv')
+  133  
+  134      transpiled_ng = ng_backend.ng_transpile(
+  135          circ,
+  136          init_layout=list(range(nqubits)),
+  137          seed=_GLOBAL_SEED,
+  138      )
+  139      job = ng_backend.run(transpiled_ng, shots=shots)
+  140      ng_props = job.result().get_counts()
+  141  
+  142      # Transpile and run with fake IBM backend
+  143      fake_backend = FakeKyiv()
+  144  
+  145      transpiled_ibm = transpile(
+  146          circ,
+  147          backend=fake_backend,
+  148          initial_layout=list(np.arange(nqubits)),
+  149          seed_transpiler=10
+  150      )
+  151      ibm_job = fake_backend.run(transpiled_ibm, shots=shots)
+  152      ibm_count = ibm_job.result().get_counts()
+  153      ideal_probs = {bitstr: c / shots for bitstr, c in ibm_count.items()}
+  154  
+  155      print("Noisy gates probabilities")
+  156      print(ng_props)
+  157      print("Ideal probabilities")
+  158      print(ideal_probs)
+  159  
+  160      # Compute the total variation distance between the two probability distributions
+  161      support = set(ng_props) | set(ideal_probs)
+  162      tvd = 0.5 * sum(abs(ng_props.get(s, 0.0) - ideal_probs.get(s, 0.0)) for s in support)
+  163  
+  164      # Compare against a bound
+  165      k = 2 ** nqubits
+  166      bound = min(1.0, 1.5 * np.sqrt((k - 1) / shots))
+  167      assert tvd <= bound, (
+  168          f"Total variation distance={tvd:.3f} exceeds allowed {bound:.3f} "
+  169          f"for random {nqubits}-qubit depth-{depth} circuit."
+  170      )
+  171      assert False

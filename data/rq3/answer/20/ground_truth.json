@@ -1,0 +1,71 @@
+{
+  "task_id": "20",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "0.46.0",
+  "new_version": "1.0.0",
+  "break_observed": "ImportError: cannot import name 'FakeBackendV2' from 'qiskit.providers.fake_provider' (utility/backends.py:33)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "utility/backends.py",
+      "before_lines": [33, 36],
+      "before": "from qiskit.providers.fake_provider import (FakeBackendV2, FakeSherbrooke, FakeGuadalupeV2)\n...\nFAKE_PROVIDERS: Dict[str, FakeBackendV2] = {",
+      "after": "from qiskit_ibm_runtime.fake_provider import (FakeProviderForBackendV2, FakeSherbrooke,\n                                              FakeGuadalupeV2)\n...\nFAKE_PROVIDERS: Dict[str, FakeProviderForBackendV2] = {",
+      "api": "qiskit.providers.fake_provider.FakeBackendV2 / FakeSherbrooke / FakeGuadalupeV2",
+      "change": "The fake backends that model IBM's devices (FakeBackendV2 and its subclasses FakeSherbrooke, FakeGuadalupeV2 and so on) were removed from qiskit.providers.fake_provider in Qiskit 1.0 and moved to qiskit_ibm_runtime.fake_provider (they are in __init__.py of 0.46.0 and not in 1.0.0)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "utility/tomography.py",
+      "before_lines": [63, 64, 65, 71],
+      "before": "measurements = [result for result_group in result_groups\n                for result in result_group.decompose()]\nquasi_dist = [m.quasi_dists[0] for m in measurements]\n...\nshot_data = np.array([meta['shots'] for meta in measurements[0].metadata]*len(observables))",
+      "after": "quasi_dist = [dist for m in measurements for dist in m.quasi_dists]\n...\nshot_data = np.array([measurements[0].metadata[0]['shots']] * len(observables))",
+      "api": "qiskit.primitives.SamplerResult.decompose (_BasePrimitiveResult.decompose)",
+      "change": "decompose(), which splits the result of the V1 primitives (SamplerResult) into one per circuit, was deprecated in 0.46 (_BasePrimitiveResult) and removed in 1.0 (base_result.py of 1.0.0 has no decompose)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "requirements.txt",
+      "before": "qiskit ~= 0.44\nqiskit-aer ~= 0.12\nqiskit_ibm_runtime ~= 0.12\nqiskit-experiments ~= 0.5",
+      "after": "qiskit ~= 1.0\nqiskit-aer ~= 0.13\nqiskit_ibm_runtime ~= 0.19\nqiskit-experiments ~= 0.6"
+    }
+  ],
+  "co_migration": [
+    {
+      "library": "qiskit-experiments",
+      "files": ["utility/tomography.py"],
+      "before_lines": {
+        "utility/tomography.py": [31, 39, 40]
+      },
+      "summary": "The migration of qiskit-experiments from 0.5 to 0.6: removes the imports of scipy_linear_lstsq and scipy_gaussian_lstsq from qiskit_experiments.library.tomography.fitters, and deletes 'scipy_gaussian' and 'scipy_linear' from FITTER_FUNCTIONS. 0.6 removed these 2 fitters, so with the new lock (qiskit-experiments 0.6.0) the import of utility/tomography.py fails without it. The default fitter of main.py is cvxpy_gaussian, and the removed fitters are not used. The validation command (import utility.backends) does not read tomography.py, so the validations do not need it.",
+      "required_for_validation": false,
+      "pre_applied": "data/rq3/input/20/client (this change is its difference from migration_benchmark/subjects/20/before/)",
+      "note_before_lines": "The before_lines of this entry are line numbers of the original before/ (before applying). The before_lines of the sites are line numbers of client/ after applying"
+    }
+  ],
+  "developer_missed": [],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "utility/transform.py",
+      "summary": "Wraps 1/rho and sqrt(mu) in np.array(...). A fix on the numpy side for lists being passed, unrelated to Qiskit."
+    },
+    {
+      "file": "utility/tomography.py (lines 53 and 58)",
+      "summary": "Renames the argument result_groups of run_tomography and its docstring to measurements. Callers pass it by position, so the behaviour is unaffected."
+    },
+    {
+      "file": "requirements.txt (line 1)",
+      "summary": "Only adds a trailing space to the line of ipython."
+    }
+  ]
+}

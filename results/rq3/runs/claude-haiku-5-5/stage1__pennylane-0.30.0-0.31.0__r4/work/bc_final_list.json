@@ -1,0 +1,510 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "BC_description": "qml.draw / qml.drawer.draw default changed: show_matrices now defaults to True in 0.31.0 (False in 0.30.0), so matrix-valued parameters are printed below every drawn circuit unless show_matrices=False is passed. Signature order in draw(qnode, wire_order, show_all_wires, decimals, max_length, show_matrices, expansion_strategy): show_matrices is positional index 5 of a call. draw_mpl has no show_matrices parameter in either version and is not affected. Introduced in 0.31.0 (PR #3920).",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md: Breaking changes and Improvements, #3920",
+        "git v0.30.0:pennylane/drawer/draw.py:33 (show_matrices=False) vs v0.31.0:pennylane/drawer/draw.py:33 (show_matrices=True)"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.draw",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.drawer.draw",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "show_matrices",
+              "position": 5
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "Before: print(qml.draw(circuit)()) (0.30.0 output had no matrix block). After: print(qml.draw(circuit, show_matrices=False)()) reproduces the 0.30.0 output; or keep the new default and accept the extra block.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 1,
+      "BC_description": "Operator.data (and Tensor.data) now returns a tuple instead of a list in 0.31.0. The base Operator stores parameters as a tuple (self.data = tuple(...) at pennylane/operation.py:1027 in v0.31.0; list in v0.30.0), and Tensor.data returns tuple(...) at v0.31.0:operation.py:2063 (sum(..., []) list at v0.30.0:operation.py:2039). Client code that mutates op.data in place or compares it to a list changes behaviour or fails.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md: Breaking changes, #4222",
+        "git v0.30.0:pennylane/operation.py vs v0.31.0:pennylane/operation.py (data handling)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "pennylane.operation.Operator",
+            "member": "data",
+            "uncertain": true
+          },
+          {
+            "fqn": "pennylane.operation.Tensor",
+            "member": "data",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: vals = op.data; vals[0] = x (item assignment or list methods on op.data). After: data is a tuple, so build a new list and reassign: vals = list(op.data); vals[0] = x; op.data = tuple(vals). Comparisons with lists need list(op.data) == [...].",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The resolver traces receivers to Operator/Tensor only. Instances of concrete operator classes (qml.RX, qml.Hadamard, ...) are not traced to Operator, and 'data' is too generic for the ? form, so occurrences on concrete-class objects cannot be located and need manual review at repair time."
+    },
+    {
+      "Id": 2,
+      "BC_description": "ExecutionConfig no longer has a shots field: shots: Optional[Union[int, Tuple[int]]] = None was removed from pennylane/devices/experimental/execution_config.py (present at v0.30.0:41, absent at v0.31.0). Shots moved to QuantumScript.shots (QuantumScript.__init__ takes shots= at v0.31.0 qscript.py:194). Changelog: 'qml.devices.ExecutionConfig no longer has a shots property'.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md: Handling shots (#4102) and Breaking changes (#4102)",
+        "git v0.30.0:pennylane/devices/experimental/execution_config.py:41 vs v0.31.0 (no shots field)"
+      ],
+      "bc_type": "field_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.devices.experimental.ExecutionConfig",
+            "member": "shots",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.devices.experimental.execution_config.ExecutionConfig",
+            "member": "shots",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: ExecutionConfig(shots=...) or config.shots. After: pass shots on the circuit, QuantumScript(ops, measurements, shots=...), and read tape.shots.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 3,
+      "BC_description": "pennylane.devices.experimental.Device.preprocess now returns three values, (tapes, postprocessing_fn, ExecutionConfig), instead of two. The v0.30.0 return annotation was Tuple[QuantumTapeBatch, Callable]; v0.31.0 device_api.py returns Tuple[QuantumTapeBatch, PostprocessingFn, ExecutionConfig], and DefaultQubit2 unpacks three values at default_qubit_2.py:172. Callers that unpack two values break.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md: Breaking changes, #4007 and #4102",
+        "git v0.31.0:pennylane/devices/experimental/device_api.py (preprocess return annotation and docstring)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.devices.experimental.Device",
+            "member": "preprocess",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: tapes, postprocess = dev.preprocess(circuits, execution_config=config). After: tapes, postprocess, config = dev.preprocess(circuits, execution_config=config); the returned config carries the decided gradient_method and grad_on_execution.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 4,
+      "BC_description": "Device subclasses that override preprocess must now return the ExecutionConfig as a third value, as the 0.31.0 device contract requires (device_api.py; changelog #4007). A two-value override does not match the contract that DefaultQubit2 follows.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md: Breaking changes, #4007 and #4102",
+        "git v0.31.0:pennylane/devices/experimental/device_api.py and default_qubit_2.py:172"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "subclass",
+        "targets": [
+          {
+            "fqn": "pennylane.devices.experimental.Device",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: def preprocess(self, circuits, execution_config=...): ... return tapes, postprocess. After: ... return tapes, postprocess, execution_config, with the config updated for the decided values.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 5,
+      "BC_description": "ParametrizedEvolution.__init__ now raises ValueError when len(params) differs from the number of scalar-valued functions in the Hamiltonian (len(H.coeffs_parametrized)); HardwareHamiltonian is exempt (pennylane/pulse/parametrized_evolution.py:404-408 at v0.31.0). The qml.evolve(H)(params, t) path already raised in ParametrizedHamiltonian.__call__ at v0.30.0 (parametrized_hamiltonian.py:235), so the new break is only direct construction of ParametrizedEvolution with a mismatched params list, which v0.30.0 accepted. Changelog: Improvements, #4216.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md: Improvements, #4216",
+        "git v0.31.0:pennylane/pulse/parametrized_evolution.py:404-408; v0.30.0:pennylane/pulse/parametrized_hamiltonian.py:235"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.pulse.ParametrizedEvolution",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: ParametrizedEvolution(H, params=p, t=T) with len(p) != len(H.coeffs_parametrized) was accepted. After: pass exactly one parameter per scalar-valued function, len(H.coeffs_parametrized); a ValueError is raised otherwise.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 6,
+      "BC_description": "DiagonalQubitUnitary decomposition changed: compute_decomposition (and so .decomposition()) returns RZ, IsingZZ and MultiRZ gates in 0.31.0 instead of one QubitUnitary holding the dense matrix (v0.30.0 matrix_ops.py: return [QubitUnitary(DiagonalQubitUnitary.compute_matrix(D), wires=wires)]). Client code that relies on the decomposed gate types sees different operations. Changelog: Breaking changes, #4035.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md: Breaking changes, #4035",
+        "git v0.30.0:pennylane/ops/qubit/matrix_ops.py:317 vs v0.31.0:pennylane/ops/qubit/matrix_ops.py compute_decomposition (~line 341)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.DiagonalQubitUnitary",
+            "member": "decomposition",
+            "uncertain": true
+          },
+          {
+            "fqn": "pennylane.DiagonalQubitUnitary",
+            "member": "compute_decomposition",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.ops.qubit.matrix_ops.DiagonalQubitUnitary",
+            "member": "decomposition",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: [op] = qml.DiagonalQubitUnitary(D, wires).decomposition() returned [QubitUnitary]. After: the call returns RZ, IsingZZ and MultiRZ gates, so code that expects a QubitUnitary must be changed to handle those types.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The changelog and source give the new decomposition but no client-side migration. Whether a client breaks depends on what it does with the decomposed gates, so the fix is client-specific."
+    },
+    {
+      "Id": 7,
+      "BC_description": "qml.ops.qubit.CY (and pennylane.ops.qubit.non_parametric_ops.CY) no longer exists in 0.31.0. CY moved to pennylane/ops/op_math/controlled_ops.py as a ControlledOp subclass (v0.30.0 non_parametric_ops.py:1143 'class CY(Operation)'; v0.31.0 controlled_ops.py:148). ops/qubit/__init__.py no longer lists CY, so from pennylane.ops.qubit import CY fails. qml.CY still resolves through the top-level star import from pennylane.ops.op_math. Changelog: Operators, #4116.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md: Operators, #4116",
+        "git v0.30.0:pennylane/ops/qubit/non_parametric_ops.py:1143 vs v0.31.0:pennylane/ops/op_math/controlled_ops.py:148"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.ops.qubit.CY",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.ops.qubit.non_parametric_ops.CY",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from pennylane.ops.qubit import CY (or from pennylane.ops.qubit.non_parametric_ops import CY). After: from pennylane.ops.op_math import CY, or use qml.CY.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 8,
+      "BC_description": "qml.ops.qubit.attributes.has_unitary_generator no longer contains IsingXY, SingleExcitation, DoubleExcitation, OrbitalRotation or FermionicSWAP, and now contains PCPhase (attributes.py diff v0.30.0 to v0.31.0). Membership tests for the removed operators now return False. The commit 'Remove has_unitary_generator attribute from operators with non-unitary generators (#4055) (#4183)' is in the range.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md: has_unitary_generator entry, #4183",
+        "git v0.30.0:pennylane/ops/qubit/attributes.py:140 vs v0.31.0:pennylane/ops/qubit/attributes.py:127; commit in range: 'Remove has_unitary_generator attribute ... (#4183)'"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.ops.qubit.attributes.has_unitary_generator",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: op in has_unitary_generator was True for IsingXY, SingleExcitation, DoubleExcitation, OrbitalRotation and FermionicSWAP. After: those are False, and PCPhase is True. No migration is given in the sources.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No upstream migration exists for clients that relied on membership of the removed operators. The sources do not say what should replace that check."
+    },
+    {
+      "Id": 9,
+      "BC_description": "pennylane.ops.qubit.attributes.has_unitary_generator_types is removed in 0.31.0. It was a public module-level list of operator classes at v0.30.0 (attributes.py:171) and was imported by pennylane/ops/op_math/exp.py at v0.30.0 (lines 36 and 278). It no longer exists at v0.31.0, and exp.py no longer imports it. Not listed in the changelog; found by source comparison and in the commit 'Remove has_unitary_generator attribute ... (#4183)'.",
+      "Reference": [
+        "git v0.30.0:pennylane/ops/qubit/attributes.py:171 and v0.30.0:pennylane/ops/op_math/exp.py:36,278",
+        "git v0.31.0:pennylane/ops/qubit/attributes.py (name absent)"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.ops.qubit.attributes.has_unitary_generator_types",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from pennylane.ops.qubit.attributes import has_unitary_generator_types; for op_class in has_unitary_generator_types: ... After: the name is gone. The 0.31.0 replacement, has_unitary_generator, is a set of operator names rather than a list of classes, so the loop cannot be ported unchanged.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No documented replacement. has_unitary_generator is an Attribute (a set of names), not a list of classes, so the client must rewrite the loop; the sources do not say how."
+    },
+    {
+      "Id": 10,
+      "BC_description": "qml.op_sum (and pennylane.ops.op_math.op_sum) is removed in 0.31.0. It was deprecated in v0.29 with the message 'The op_sum function is deprecated and will be removed soon. Please use sum instead.' (v0.30.0 ops/op_math/sum.py:35-38; deprecations.rst: 'Will be removed in v0.31'). qml.sum takes the same summands and keyword arguments; the do_queue default changed from True (op_sum) to None (sum).",
+      "Reference": [
+        "git v0.30.0:pennylane/ops/op_math/sum.py:35-38, pennylane/__init__.py:68",
+        "git v0.30.0:doc/development/deprecations.rst (pending deprecations: op_sum)",
+        "git v0.31.0:pennylane/__init__.py (no op_sum)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.op_sum",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.ops.op_math.op_sum",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.op_sum(a, b, ...). After: qml.sum(a, b, ...), with the same summands and keyword arguments.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 11,
+      "BC_description": "The qml.grouping module is removed in 0.31.0 (pennylane/grouping/ is absent at v0.31.0). It was deprecated for v0.27 to v0.30 with 'will be removed in v0.31' (v0.30.0 doc/development/deprecations.rst), and v0.30.0 pennylane/__init__.py had a module __getattr__ shim for qml.grouping, which is removed at v0.31.0. Its functions moved to qml.pauli: every name exported by v0.30.0 pennylane/grouping/__init__.py is exported by v0.31.0 pennylane/pauli/__init__.py under the same name.",
+      "Reference": [
+        "git v0.30.0:doc/development/deprecations.rst (grouping: will be removed in v0.31)",
+        "git v0.30.0:pennylane/__init__.py:344-358 (__getattr__ shim) vs v0.31.0 (removed)",
+        "git v0.31.0:pennylane/pauli/__init__.py (exports)",
+        "git v0.31.0:tests/pauli/grouping/test_pauli_group_observables.py:22 (imports pennylane.pauli.grouping.group_observables)"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.grouping",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.grouping.group_observables(...) or from pennylane.grouping import optimize_measurements. After: qml.pauli.group_observables(...) or from pennylane.pauli import optimize_measurements. The same name mapping applies to every exported name: PauliGroupingStrategy, graph_colouring, qwc_rotation, diagonalize_pauli_word, diagonalize_qwc_pauli_words, diagonalize_qwc_groupings, is_pauli_word, are_identical_pauli_words, pauli_to_binary, binary_to_pauli, pauli_word_to_string, string_to_pauli_word, pauli_word_to_matrix, is_qwc, are_pauli_words_qwc, observables_to_binary_matrix, qwc_complement_adj_matrix, pauli_group, pauli_mult, pauli_mult_with_phase, partition_pauli_group.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 12,
+      "BC_description": "pennylane.utils.sparse_hamiltonian is removed in 0.31.0. At v0.30.0 it warned 'The method sparse_hamiltonian is deprecated. Please use the method sparse_matrix of the Hamiltonian operator instead.' (utils.py:31-80). It is absent at v0.31.0, and deprecations.rst records 'Removed in v0.31'.",
+      "Reference": [
+        "git v0.30.0:pennylane/utils.py:31-80 (deprecated body)",
+        "git v0.30.0:doc/development/deprecations.rst (sparse_hamiltonian: Removed in v0.31)",
+        "git v0.31.0:pennylane/utils.py (name absent)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.utils.sparse_hamiltonian",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: sparse_hamiltonian(H, wires=w). After: H.sparse_matrix(wire_order=w). The v0.30.0 body was 'return H.sparse_matrix(wire_order=wires)' with wires defaulting to H.wires, so without wires pass H.sparse_matrix(wire_order=H.wires) to keep the ordering.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 13,
+      "BC_description": "The pennylane.collections module (QNodeCollection, apply, dot, map, sum) is removed in 0.31.0. It was deprecated in v0.29 with 'will be removed in v0.31' (v0.30.0 collections/*.py docstrings and deprecations.rst). Each deprecation docstring says: 'Individual QNodes can now handle multiple measurements and parameter broadcasting.'",
+      "Reference": [
+        "git v0.30.0:pennylane/collections/__init__.py, apply.py, dot.py, map.py, sum.py, qnode_collection.py (deprecation warnings)",
+        "git v0.30.0:doc/development/deprecations.rst (collections: will be removed in v0.31)",
+        "git v0.31.0 (no pennylane/collections)"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.collections",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "The v0.30.0 deprecation docstrings name no replacement API for each function. The only stated direction is that one QNode can now handle multiple measurements and parameter broadcasting. No code-level Before to After is given in the sources.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No code-level migration for collections.apply, dot, map, sum or QNodeCollection exists in the sources. The fix depends on how each collection was built, so Stage 2 must read the client's use."
+    },
+    {
+      "Id": 14,
+      "BC_description": "qml.map is removed in 0.31.0. It was exported at top level in v0.30.0 (pennylane/__init__.py: from .collections import QNodeCollection, map) and deprecated there: 'map is deprecated and will be deleted in v0.31. A single QNode can now handle multiple measurements' (collections/map.py:48). Top-level qml.map is absent at v0.31.0.",
+      "Reference": [
+        "git v0.30.0:pennylane/__init__.py:110 and pennylane/collections/map.py:47-48",
+        "git v0.31.0:pennylane/__init__.py (no map from collections)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.map",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.map(template, dev, ...)(...) to build QNodes for several inputs. After: no direct replacement in the sources; the v0.30.0 docstring says one QNode can now handle multiple measurements.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The sources give no code-level migration for qml.map. A single QNode returning multiple measurements is the only direction the docs give, so each use must be rewritten by hand."
+    },
+    {
+      "Id": 15,
+      "BC_description": "qml.QNodeCollection is removed in 0.31.0. It was exported at top level in v0.30.0 (from .collections import QNodeCollection) and deprecated there: 'QNodeCollection is deprecated and will be deleted in v0.31' (collections/qnode_collection.py:33). It is absent from the v0.31.0 package.",
+      "Reference": [
+        "git v0.30.0:pennylane/__init__.py:110 and pennylane/collections/qnode_collection.py:33",
+        "git v0.31.0 (no QNodeCollection)"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.QNodeCollection",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: code that builds a qml.QNodeCollection of QNodes. After: no replacement is named in the sources; the v0.30.0 docs point to qml.map (also removed) and to individual QNodes that handle multiple measurements.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No documented migration for QNodeCollection exists in the sources. Stage 2 must decide per use."
+    },
+    {
+      "Id": 16,
+      "BC_description": "Gradient transforms and qml.metric_tensor no longer accept argnum with the Jax interface. In 0.30.0 argnum was remapped to argnums with a warning. In 0.31.0 passing argnum with a Jax-interface QNode raises QuantumFunctionError: 'argnum does not work with the Jax interface. You should use argnums instead.' The check is in gradient_transform.py jacobian_wrapper, which every gradient_transform instance uses, and in transforms/metric_tensor.py. The keyword argnum is necessary for the break, so keywords=['argnum'] is a sound filter. Commit 80d2df151 (#4076); changelog Breaking changes; v0.30.0 deprecations.rst: 'argnums is the only option for gradient transforms using JAX in v0.31'.",
+      "Reference": [
+        "git commit 80d2df151 '[Deprecation] Remove argnum with Jax in gradient transform (#4076)'",
+        "doc/releases/changelog-0.31.0.md: Breaking changes, #4076",
+        "git v0.30.0:doc/development/deprecations.rst (argnum for Jax gradient transforms)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.gradients.param_shift",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.parameter_shift.param_shift",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.finite_diff",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.finite_difference.finite_diff",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.param_shift_cv",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.parameter_shift_cv.param_shift_cv",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.spsa_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.spsa_gradient.spsa_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.hadamard_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.hadamard_gradient.hadamard_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.stoch_pulse_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.pulse_gradient.stoch_pulse_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.metric_tensor",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.metric_tensor.metric_tensor",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "keywords": [
+            "argnum"
+          ]
+        }
+      },
+      "Adaptation_method": "Before: qml.gradients.param_shift(qnode, argnum=0) with a Jax-interface QNode. After: qml.gradients.param_shift(qnode, argnums=0). The same applies to the other gradient transforms and to qml.metric_tensor.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 17,
+      "BC_description": "stoch_pulse_grad can no longer be applied to a QNode directly in 0.31.0. The QNode wrapper calls raise_pulse_diff_on_qnode (pennylane/gradients/pulse_gradient.py:876-884), which raises NotImplementedError. At v0.30.0 the stoch_pulse_grad docstring documented the QNode input ('If the input is a QNode, an object representing the Jacobian'). Changelog: Breaking changes, #4241, which also names pulse_generator; pulse_generator is new at 0.31.0, so it is not a break.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md: Breaking changes, #4241",
+        "git v0.31.0:pennylane/gradients/pulse_gradient.py:876-884 (raise_pulse_diff_on_qnode)",
+        "git v0.30.0:pennylane/gradients/pulse_gradient.py:241-244 (QNode docstring)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.gradients.stoch_pulse_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.pulse_gradient.stoch_pulse_grad",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.gradients.stoch_pulse_grad(qnode)(params), with the transform applied to a QNode. After: keep the QNode with interface='jax' and diff_method=qml.gradients.stoch_pulse_grad, then differentiate it with jax.grad or jax.jacobian, as in the 0.31.0 pulse_generator docstring example (pulse_generator_gradient.py:496).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 18,
+      "BC_description": "Dependency upper bounds tightened in 0.31.0. scipy went from ~=1.8 (requirements.txt at v0.30.0) to >=1.8,<=1.10, and autograd from ~=1.4 to >=1.4,<=1.5. setup.py at v0.31.0 declares scipy<=1.10, autograd<=1.5 and pennylane-lightning>=0.31. No python_requires is declared in either version, so the Python version is unchanged. A client that pins scipy above 1.10 or autograd above 1.5 cannot install 0.31.0 with the library's declared requirements.",
+      "Reference": [
+        "git v0.30.0 vs v0.31.0: requirements.txt, setup.py",
+        "git commit 18603e2f4 'bump lightning to 0.31 in setup.py, pin scipy to [1.8,1.10] (#4304)'"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "Keep the client's scipy within >=1.8,<=1.10 and autograd within >=1.4,<=1.5, and require pennylane-lightning>=0.31 when the client uses the library's Lightning integration.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    }
+  ]
+}

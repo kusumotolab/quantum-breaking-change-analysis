@@ -1,0 +1,92 @@
+diff --git a/notebooks/QV fitter example.ipynb b/notebooks/QV fitter example.ipynb
+index 0236574..ff2cd41 100644
+--- a/notebooks/QV fitter example.ipynb	
++++ b/notebooks/QV fitter example.ipynb	
+@@ -58,7 +58,8 @@
+     "backend = Aer.get_backend('statevector_simulator')\n",
+     "ideal_results = execute(\n",
+     "    [qc_no_meas[i][0] for i in range(len(qc_no_meas))], \n",
+-    "    backend=backend\n",
++    "    backend=backend,\n",
++    "    shots=1024\n",
+     ").result()"
+    ]
+   },
+diff --git a/qvtsim/numerical_class.py b/qvtsim/numerical_class.py
+index b0641a2..84a27b0 100644
+--- a/qvtsim/numerical_class.py
++++ b/qvtsim/numerical_class.py
+@@ -109,7 +109,8 @@ def generate_ideal(nqubits: int,
+     # circuit simulation
+     ideal_results = execute(
+         qv_circs_nomeas,
+-        backend=backend_ideal
++        backend=backend_ideal,
++        shots=1024
+     ).result()
+                                   
+     # identify heavy outcomes
+diff --git a/qvtsim/transpiler_passes.py b/qvtsim/transpiler_passes.py
+index d21d01d..52fb9f8 100644
+--- a/qvtsim/transpiler_passes.py
++++ b/qvtsim/transpiler_passes.py
+@@ -22,7 +22,7 @@ import numpy as np
+ 
+ # transpile options
+ from qiskit.circuit import QuantumCircuit, QuantumRegister
+-from qiskit.dagcircuit import DAGCircuit
++from qiskit.dagcircuit import DAGCircuit, DAGOpNode
+ from qiskit.transpiler import PassManager
+ from qiskit.circuit.library import SwapGate, CXGate
+ from qiskit.circuit.library import RXXGate, RYYGate, RZZGate
+@@ -143,7 +143,7 @@ class ApproxBlocks(TransformationPass):
+         for node in dag.topological_op_nodes():
+             if node not in all_block_nodes:
+                 # need to add this node to find out where in the list it goes
+-                preds = [nd for nd in dag.predecessors(node) if nd.type == 'op']
++                preds = [nd for nd in dag.predecessors(node) if isinstance(nd, DAGOpNode)]
+ 
+                 block_count = 0
+                 while preds:
+@@ -176,7 +176,7 @@ class ApproxBlocks(TransformationPass):
+                 new_dag.apply_operation_back(
+                     block[0].op, 
+                     [qubit_map[q] for q in block[0].qargs],
+-                    block[0].cargs, block[0].condition
++                    block[0].cargs
+                 )
+             else:
+                 # find the qubits involved in this block
+@@ -232,8 +232,7 @@ class ApproxBlocks(TransformationPass):
+                         new_dag.apply_operation_back(
+                             nd.op, 
+                             [qubit_map[q] for q in nd.qargs], 
+-                            nd.cargs, 
+-                            nd.condition
++                            nd.cargs
+                         )
+         return new_dag
+         
+diff --git a/requirements.txt b/requirements.txt
+index f625eaf..1586af0 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,4 +1,4 @@
+-qiskit==0.30.1
++qiskit==0.37.0
+ numpy==1.20.1
+ scipy==1.6.1
+ matplotlib==3.5.1
+diff --git a/setup.py b/setup.py
+index 8084b44..de6a70f 100644
+--- a/setup.py
++++ b/setup.py
+@@ -20,7 +20,7 @@ with open("README.md", "r") as fh:
+     long_description = fh.read()
+ 
+ requirements = [
+-    'qiskit==0.30.1',
++    'qiskit==0.37.0',
+     'numpy>=1.20.1',
+     'scipy>=1.6.1',
+     'matplotlib>=3.5.1',

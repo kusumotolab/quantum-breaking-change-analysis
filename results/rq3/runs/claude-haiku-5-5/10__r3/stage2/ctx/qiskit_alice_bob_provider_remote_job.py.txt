@@ -1,0 +1,39 @@
+=================================================================
+qiskit_alice_bob_provider/remote/job.py:247-282 (function result)
+  BC 32: line 255 col 15 call high via import [pylocate]  call qiskit.result.Result#__init__
+  247      def result(
+  248          self, timeout: Optional[float] = None, wait: float = 2
+  249      ) -> Result:
+  250          """Wait until the job is complete, then return a result."""
+  251          self._monitor_state(timeout, wait)
+  252          status = self.status()
+  253          assert self._last_response is not None
+  254          success = status == JobStatus.DONE
+  255          return Result(
+  256              job_id=self.job_id(),
+  257              backend_name=self._backend_v2.name,
+  258              backend_version=self._backend_v2.backend_version,
+  259              qobj_id=id(self._circuit),
+  260              success=success,
+  261              status=status.value,
+  262              results=[
+  263                  ExperimentResult(
+  264                      shots=self._last_response['inputParams']['nbShots'],
+  265                      success=success,
+  266                      status=str(self._last_response['errors']),
+  267                      header=QobjExperimentHeader(
+  268                          name=self._circuit.name,
+  269                          input_params=self._last_response['inputParams'],
+  270                          memory_slots=self._circuit.num_clbits,
+  271                      ),
+  272                      data=ExperimentResultData(
+  273                          counts=self._get_counts() if success else None,
+  274                          memory=self._get_memory()
+  275                          if success and self._has_memory
+  276                          else None,
+  277                          input_qir=self._get_input_qir(),
+  278                          transpiled_qir=self._get_transpiled_qir(),
+  279                      ),
+  280                  )
+  281              ],
+  282          )

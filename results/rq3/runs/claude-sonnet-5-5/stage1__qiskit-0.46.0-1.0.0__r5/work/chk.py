@@ -1,0 +1,53 @@
+import subprocess,re,sys
+L="../library"
+def show(t,p):
+    r=subprocess.run(["git","-C",L,"show",f"{t}:{p}"],capture_output=True,text=True)
+    return r.stdout if r.returncode==0 else None
+def chk(p,pat):
+    out=[]
+    for t in("0.46.0","1.0.0"):
+        s=show(t,p)
+        out.append("nofile" if s is None else str(len(re.findall(pat,s,re.M))))
+    print(out,p,pat)
+Q="qiskit/circuit/quantumcircuit.py"
+for m in "bind_parameters snapshot squ diagonal hamiltonian isometry iso uc ucrx ucry ucrz cnot toffoli fredkin mct i qasm".split():
+    chk(Q,rf"^    def {m}\(")
+chk(Q,r"self\.(header|extension_lib)\s*=")
+chk("qiskit/circuit/library/arithmetic/integer_comparator.py",r"def num_ancilla_qubits")
+chk("qiskit/circuit/bit.py",r"def (register|index)\(")
+chk("qiskit/circuit/register.py",r"name_format")
+chk("qiskit/circuit/register.py",r"def qasm")
+chk("qiskit/pulse/schedule.py",r"def (scoped_parameters|search_parameters)")
+chk("qiskit/primitives/primitive_job.py",r"def (submit|wait_for_final_state)")
+chk("qiskit/transpiler/passmanager.py",r"def passes")
+chk("qiskit/transpiler/passmanager.py",r"max_iteration")
+chk("qiskit/visualization/state_visualization.py",r"def (num_to_latex_ket|numbers_to_latex_terms)")
+chk("qiskit/passmanager/flow_controllers.py",r"def append")
+chk("qiskit/passmanager/flow_controllers.py",r"^class (FlowController)\b")
+chk("qiskit/visualization/timeline/stylesheet.py",r"link_interval_dt")
+chk("qiskit/transpiler/passes/__init__.py",r"LinearFunctionsSynthesis|Unroller|NoiseAdaptiveLayout|CrosstalkAdaptiveSchedule")
+chk("qiskit/pulse/builder.py",r"^def (call_gate|cx|u1|u2|u3|x|active_transpiler_settings|active_circuit_scheduler_settings|transpiler_settings|circuit_scheduler_settings)\(")
+chk("qiskit/pulse/builder.py",r"default_transpiler_settings")
+chk("qiskit/dagcircuit/dagcircuit.py",r"def apply_operation_(back|front)")
+chk("qiskit/visualization/pulse/__init__.py",r"x")
+chk("qiskit/pulse/library/__init__.py",r"ParametricPulse|discrete|Gaussian\b")
+chk("qiskit/visualization/counts_visualization.py",r"QuasiDistribution|ProbDistribution")
+chk("qiskit/synthesis/__init__.py",r"TwoQubitBasisDecomposer|OneQubitEulerDecomposer|XXDecomposer|two_qubit_cnot_decompose|TwoQubitWeylDecomposition|synth_cnot_phase_aam")
+chk("qiskit/transpiler/passes/__init__.py",r"RZXCalibrationBuilder|rzx_templates")
+chk("qiskit/quantum_info/__init__.py",r"synthesis|OneQubit|TwoQubit|XXDec|two_qubit")
+chk("qiskit/quantum_info/synthesis/__init__.py",r"decompose_clifford|decompose_cnotdihedral|cnot_rxx_decompose")
+chk("qiskit/transpiler/synthesis/__init__.py",r"graysynth|cnot_synth")
+chk("qiskit/pulse/transforms/__init__.py",r"x")
+chk("qiskit/qpy/__init__.py",r"x")
+chk("qiskit/circuit/__init__.py",r"qpy_serialization")
+chk("qiskit/exceptions.py",r"class QiskitError")
+chk("qiskit/converters/__init__.py",r"ast_to_dag")
+chk("qiskit/utils/__init__.py",r"QuantumInstance|algorithm_globals|parallel_map|local_hardware_info")
+chk("qiskit/quantum_info/operators/measures.py",r"_input_formatter|def (process_fidelity|average_gate_fidelity|gate_error|diamond_norm)")
+chk("qiskit/transpiler/passes/synthesis/unitary_synthesis.py",r"AQCSynthesisPlugin")
+chk("qiskit/transpiler/passes/synthesis/aqc_plugin.py",r"class AQCSynthesisPlugin")
+chk("qiskit/synthesis/unitary/aqc/aqc_plugin.py",r"class AQCSynthesisPlugin")
+chk("qiskit/synthesis/unitary/aqc/__init__.py",r"AQCSynthesisPlugin")
+chk("qiskit/transpiler/synthesis/aqc/__init__.py",r"AQCSynthesisPlugin")
+chk("qiskit/transpiler/preset_passmanagers/generate_preset_pass_manager.py",r"approximation_degree")
+chk("qiskit/pulse/library/symbolic_pulses.py",r"disable_validation")

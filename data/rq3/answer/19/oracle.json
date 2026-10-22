@@ -1,0 +1,77 @@
+{
+  "task_id": "19",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S3 of ground_truth.json (3 required sites)."
+  ],
+  "table": [
+    {
+      "sites": "S1",
+      "if": "Make the default backend Aer.get_backend, AerSimulator or QasmSimulator of qiskit_aer",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1",
+      "if": "Make the default backend BasicSimulator",
+      "label": "equivalent",
+      "why": "It gives the same sequence of states",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S1",
+      "if": "Delete the default and make backend a required argument",
+      "label": "not equivalent",
+      "why": "pqca.backend.qiskit() can no longer be called without arguments"
+    },
+    {
+      "sites": "S2",
+      "if": "Make it backend.run(transpile(circuit, backend), shots=1).result()",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Replace it with a Sampler and rewrite how the results are read",
+      "label": "equivalent",
+      "why": "It gives the same sequence of states",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S2",
+      "if": "Drop shots=1",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S3",
+      "if": "Get the index with q._index, find_bit(q).index, circuit.qubits.index(q) and so on",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S3",
+      "if": "Look up the cell by the position in the order of qargs",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S3",
+      "if": "How the indices are given in a circuit whose cell has 2 registers",
+      "label": "either",
+      "why": "Whatever the index, it raises CircuitError, as the original does",
+      "review_hide": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2", "S3"],
+      "script": "oracle/c1_automaton.py",
+      "reference": "orig",
+      "what": "Runs the Automaton of the README's example with the default backend, 3 steps from each of 2 initial states, and compares the sequences of states (each step is one shot of a circuit of X and CX on basis states, so it does not depend on random numbers). Which simulator is the default is not compared.",
+      "criterion": "S1: making Aer.get_backend, AerSimulator or QasmSimulator of qiskit_aer the default is equivalent, and BasicSimulator is another way (all give the same sequence of states). Deleting the default and making backend a required argument is wrong (pqca.backend.qiskit() cannot be called without arguments). S2: it returns a Result that the following results.get_counts can use as it is; dropping shots=1 and returning other values is wrong. S3: looking up cell by the position in the order of qargs, or deleting the mapping, is wrong"
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "find_bit(q).index of S3 (the index within the circuit) and the developers' _index (the index within the register) make different instructions for a circuit whose cell has 2 registers, but both raise CircuitError when run (as does the original), so they are not compared."
+  ]
+}

@@ -1,0 +1,35 @@
+def _CRXGate(num_ctrls: int, ctrl_state: str, angle: float) -> ControlledGate:
+    """Returns a RXGate given num_ctrls and ctrl_state for the given angle. 
+       Should be noted qiskit's rotation gates divide their rotation input by 2.0. 
+       This is accounted for in the code
+    """
+    return RXGate(2.0*angle).control(num_ctrl_qubits=num_ctrls, ctrl_state=ctrl_state[::-1])
+
+
+def _CRXCircuit_with_MCX(
+        ctrl_list: List[Union[str, List[int]]], 
+        angle: float | Parameter | ParameterExpression,
+        target: int,
+        num_qubits: int,
+        num_ancillas: int = 0) -> QuantumCircuit:
+    """
+    Input:
+        - ctrl_List: [ctrls_state, ctrls], where ctrl_list corresponds to the control qubit indices and 
+    Note: Qubit indices are in little-endian notation
+    """
+    ctrl_state, ctrls = ctrl_list
+    num_ctrls = len(ctrl_state)
+    circ_with_mcx = QuantumCircuit(num_qubits)
+    # Add an ancilla register for num_ancillas > 0 and uses v-chain decomposition for MCX 
+    if (num_ancillas > 0):
+        if (num_ancillas  < num_ctrls - 2):
+            ancillas_needed = num_ctrls - 2
+            raise ValueError(f"Too few ancillas for givens rotation. Require at least {ancillas_needed}")
+        plaquette_ancilla_qubits = AncillaRegister(num_ancillas)
+        circ_with_mcx.add_register(plaquette_ancilla_qubits)
+        mode = 'v-chain'
+    else:
+        plaquette_ancilla_qubits = None
+        mode = 'noancilla'
+    circ_with_mcx.append(RZGate(-1.0*np.pi/2.0), [target])
+    circ_with_mcx.append(RYGate(-2.0*angle/2.0), [target])

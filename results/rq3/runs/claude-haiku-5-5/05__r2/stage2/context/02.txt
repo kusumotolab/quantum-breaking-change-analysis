@@ -1,0 +1,97 @@
+============================================================
+src/algorithms/QAOA/QAOA.py:229-283 (function qaoa_optimize)
+  BC 16: line 263 col 20 call high via import [pylocate]  call qiskit.transpile
+  229  def qaoa_optimize(qubo, layers, backend=AerSimulator()):
+  230      """
+  231      Implements QAOA with given QUBO.
+  232  
+  233      Parameters:
+  234      - qubo (numpy.ndarray): A QUBO matrix which defines the problem to be solved.
+  235      - layers (int): The number of QAOA layers to apply.
+  236      - backend: The backend to run the QAOA on.
+  237  
+  238      Returns:
+  239      - qc (QuantumCircuit): Complete QAOA circuit.
+  240      - parameters (ParameterVector): A list of parameters used in the QAOA circuit.
+  241      - theta (numpy.ndarray): An array of optimized parameters
+  242      - minimum_objective_value (float): Minimum objective value at the end of the optimization
+  243      - exp_value_list (list): A list of expectation values in every QAOA layer
+  244      """
+  245  
+  246      # Number of qubits = length of the QUBO matrix
+  247      n = len(qubo)
+  248  
+  249      # Initialize circuit
+  250      qc = initialize_qaoa(n)
+  251  
+  252      # Initialize parameters
+  253      parameters = ParameterVector('theta', 2 * layers)
+  254      theta = initialize_parameters(layers)
+  255  
+  256      # Convert the QUBO matrix to the Ising Hamiltonian
+  257      ising, offset = convert_qubo_to_ising(qubo)
+  258  
+  259      # Apply the QAOA layers
+  260      add_qaoa_layer(qc, ising, parameters, layers, n)
+  261  
+  262      qc.measure_all()
+  263      qc_transpiled = transpile(qc, backend, seed_transpiler=77, layout_method='sabre', routing_method='sabre')
+  264  
+  265      estimator_kind, estimator = _create_estimator(backend)
+  266  
+  267      # Optimize the parameters
+  268      #theta, minimum_objective_value, exp_value_list = optimize_parameters(qc, qubo, parameters, theta, backend)
+  269      theta, minimum_objective_value, exp_value_list = optimize_parameters(
+  270          qc_transpiled, ising, parameters, theta, estimator, estimator_kind
+  271      )
+  272  
+  273      qaoa_dict = {
+  274          "qc": qc,
+  275          "parameters": parameters,
+  276          "theta": theta,
+  277          "minimum_objective_value": minimum_objective_value,
+  278          "exp_value_list": exp_value_list,
+  279          "offset": offset
+  280      }
+  281  
+  282      # Return QAOA circuit, parameter list, optimized values for the parameters, minimum objective value at the end of the optimization and expectation values (objective values) in every QAOA layer
+  283      return qaoa_dict
+=============================================================
+src/algorithms/QAOA/QAOA.py:286-321 (function sample_results)
+  BC 16: line 287 col 20 call high via import [pylocate]  call qiskit.transpile
+  286  def sample_results(qc, parameters, theta, backend=AerSimulator()):
+  287      qc_transpiled = transpile(qc, backend, seed_transpiler=77, layout_method='sabre', routing_method='sabre')
+  288  
+  289      sampler_kind, sampler = _create_sampler(backend)
+  290  
+  291      if backend.name == 'aer_simulator':
+  292          qc_transpiled_parameters = qc_transpiled.decompose(reps=1).assign_parameters({parameters: theta})
+  293      else:
+  294          qc_transpiled_parameters = qc_transpiled.assign_parameters({parameters: theta})
+  295  
+  296      if sampler_kind == "runtime_v2":
+  297          job = sampler.run([qc_transpiled_parameters])
+  298          result = job.result()[0]
+  299          counts = result.data.meas.get_counts()
+  300      else:
+  301          job = sampler.run(qc_transpiled_parameters)
+  302          result = job.result()
+  303          quasi_dist = result.quasi_dists[0]
+  304          counts = {
+  305              format(int(state), f"0{qc_transpiled_parameters.num_qubits}b"): probability
+  306              for state, probability in quasi_dist.items()
+  307          }
+  308      if os.getenv("C2Q_VERBOSE_COUNTS", "0") == "1":
+  309          LOGGER.info("QAOA sample counts: %s", counts)
+  310      highest_possible_solution = 0
+  311      max_count = 0
+  312      for key, count in counts.items():
+  313          if count > max_count:
+  314              max_count = count
+  315              highest_possible_solution = key
+  316  
+  317      # Convert string to array
+  318      X = np.fromiter(highest_possible_solution, dtype=int)
+  319      X = X[::-1]
+  320      #print(f'Most probable solution: {highest_possible_solution}')
+  321      return X

@@ -1,0 +1,163 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index e5ac7ce..36f309c 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -24,9 +24,9 @@ dependencies = [
+   "PyLaTeX==1.4.2",
+   "pylatexenc==2.10",
+   "fpdf==1.7.2",
+-  "qiskit==1.4.3",
+-  "qiskit-aer==0.16.0; python_version < '3.13'",
+-  "qiskit-aer==0.16.4; python_version >= '3.13' and python_version < '3.14'",
++  "qiskit==2.5.0",
++  "qiskit-aer==0.17.2; python_version < '3.13'",
++  "qiskit-aer==0.17.2; python_version >= '3.13' and python_version < '3.14'",
+   "python-sat==1.8.dev13; python_version < '3.13'",
+   "python-sat==1.9.dev5; python_version >= '3.13' and python_version < '3.14'",
+ ]
+diff --git a/requirements-core.txt b/requirements-core.txt
+index 76ee784..d5a7e8c 100644
+--- a/requirements-core.txt
++++ b/requirements-core.txt
+@@ -9,8 +9,8 @@ seaborn==0.13.2
+ PyLaTeX==1.4.2
+ pylatexenc==2.10
+ fpdf==1.7.2
+-qiskit==1.4.3
+-qiskit-aer==0.16.0; python_version < "3.13"
+-qiskit-aer==0.16.4; python_version >= "3.13" and python_version < "3.14"
++qiskit==2.5.0
++qiskit-aer==0.17.2; python_version < "3.13"
++qiskit-aer==0.17.2; python_version >= "3.13" and python_version < "3.14"
+ python-sat==1.8.dev13; python_version < "3.13"
+ python-sat==1.9.dev5; python_version >= "3.13" and python_version < "3.14"
+diff --git a/requirements-lock.txt b/requirements-lock.txt
+index 8d4cc22..89fcd97 100644
+--- a/requirements-lock.txt
++++ b/requirements-lock.txt
+@@ -178,8 +178,8 @@ pytket-quantinuum==0.45.0
+ pytz==2024.1
+ PyYAML==6.0.1
+ pyzmq==26.0.3
+-qiskit==1.4.3
+-qiskit-aer==0.16.0
++qiskit==2.5.0
++qiskit-aer==0.17.2
+ qiskit-algorithms==0.3.0
+ qiskit-braket-provider==0.5.0
+ qiskit-ibm-runtime==0.34.0
+diff --git a/requirements.txt b/requirements.txt
+index 8d4cc22..89fcd97 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -178,8 +178,8 @@ pytket-quantinuum==0.45.0
+ pytz==2024.1
+ PyYAML==6.0.1
+ pyzmq==26.0.3
+-qiskit==1.4.3
+-qiskit-aer==0.16.0
++qiskit==2.5.0
++qiskit-aer==0.17.2
+ qiskit-algorithms==0.3.0
+ qiskit-braket-provider==0.5.0
+ qiskit-ibm-runtime==0.34.0
+diff --git a/src/algorithms/GAS/Grover_Adaptive_Search.ipynb b/src/algorithms/GAS/Grover_Adaptive_Search.ipynb
+index 5fdb22b..36e6bd8 100644
+--- a/src/algorithms/GAS/Grover_Adaptive_Search.ipynb
++++ b/src/algorithms/GAS/Grover_Adaptive_Search.ipynb
+@@ -12,7 +12,7 @@
+     "import networkx as nx\n",
+     "import numpy as np\n",
+     "\n",
+-    "from qiskit.primitives import Sampler\n",
++    "from qiskit.primitives import StatevectorSampler\n",
+     "from qiskit_optimization.algorithms import GroverOptimizer\n",
+     "from qiskit_optimization import QuadraticProgram\n",
+     "\n",
+@@ -174,7 +174,7 @@
+    "metadata": {},
+    "outputs": [],
+    "source": [
+-    "grover_optimizer = GroverOptimizer(len(Q), num_iterations=10, sampler=Sampler())\n",
++    "grover_optimizer = GroverOptimizer(len(Q), num_iterations=10, sampler=StatevectorSampler())\n",
+     "results = grover_optimizer.solve(qp)"
+    ]
+   },
+diff --git a/src/algorithms/VQE/VQE.py b/src/algorithms/VQE/VQE.py
+index b1fbbdd..2bebef1 100644
+--- a/src/algorithms/VQE/VQE.py
++++ b/src/algorithms/VQE/VQE.py
+@@ -1,6 +1,6 @@
+ from qiskit.circuit.library import TwoLocal
+ from qiskit.circuit import ParameterVector
+-from qiskit.primitives import Estimator
++from qiskit.primitives import StatevectorEstimator
+ from qiskit import transpile
+ from qiskit_aer import AerSimulator
+ 
+@@ -22,19 +22,19 @@ def initialize_parameters(reps):
+     return theta
+ 
+ 
+-def cost_func_vqe(theta, circuit, hamiltonian, estimator=Estimator()):
++def cost_func_vqe(theta, circuit, hamiltonian, estimator=StatevectorEstimator()):
+     """Return estimate of energy from estimator
+ 
+     Parameters:
+         params (ndarray): Array of ansatz parameters
+         ansatz (QuantumCircuit): Parameterized ansatz circuit
+         hamiltonian (SparsePauliOp): Operator representation of Hamiltonian
+-        estimator (Estimator): Estimator primitive instance
++        estimator (StatevectorEstimator): Estimator primitive instance
+ 
+     Returns:
+         float: Energy estimate
+     """
+-    cost = estimator.run(circuit, hamiltonian, theta, shots=1000).result().values[0]
++    cost = estimator.run([(circuit, hamiltonian, theta)], precision=1000 ** -0.5).result()[0].data.evs
+ 
+     return cost
+ 
+diff --git a/src/problems/factorization.py b/src/problems/factorization.py
+index bfcff01..47c53c3 100644
+--- a/src/problems/factorization.py
++++ b/src/problems/factorization.py
+@@ -13,7 +13,7 @@ from src.problems.problem import Problem
+ from qiskit.circuit.library import PhaseOracle, GroverOperator
+ #from qiskit_algorithms import AmplificationProblem, Grover
+ from qiskit import qasm2, QuantumCircuit, transpile
+-from qiskit.primitives import Sampler
++from qiskit.primitives import StatevectorSampler
+ 
+ 
+ # src/algorithms/base_algorithm.py
+diff --git a/src/tests/tests.py b/src/tests/tests.py
+index ca8164b..49950c2 100644
+--- a/src/tests/tests.py
++++ b/src/tests/tests.py
+@@ -738,7 +738,6 @@ class MyTestCase(unittest.TestCase):
+ 
+     def test_def(self):
+         # Create a sample circuit
+-        from qiskit import assemble
+         qc = QuantumCircuit(2)
+         qc.h(0)
+         qc.cx(0, 1)
+@@ -746,13 +745,12 @@ class MyTestCase(unittest.TestCase):
+         # Choose a backend (here, a simulator)
+         backend = Aer.get_backend('qasm_simulator')
+ 
+-        # Transpile and assemble the circuit into a Qobj
++        # Transpile the circuit; Qobj/assemble were removed, so run it directly
+         transpiled_qc = transpile(qc, backend)
+-        qobj = assemble(transpiled_qc, backend)
++        result = backend.run(transpiled_qc).result()
+ 
+-        # Convert the Qobj to a dictionary and then to JSON
+-        qobj_dict = qobj.to_dict()  # Qobj has a to_dict() method
+-        json_str = json.dumps(qobj_dict, indent=2)
++        # Convert the result to a dictionary and then to JSON
++        json_str = json.dumps(result.to_dict(), indent=2, default=str)
+         print(json_str)
+ 
+ 

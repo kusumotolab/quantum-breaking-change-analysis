@@ -1,0 +1,60 @@
+    def supports_gate_lengths(self):
+        return False
+
+    @property
+    def supports_gate_errors(self):
+        return False
+
+    @property
+    def supports_gate_lengths_by_qubit(self):
+        return True
+
+    @property
+    def supports_gate_errors_by_qubit(self):
+        return True
+
+    @property
+    def max_qubits(self):
+        return None
+
+    @property
+    def min_qubits(self):
+        return None
+
+    @property
+    def supported_bases(self):
+        return None
+
+    @property
+    def supports_target(self):
+        return True
+
+    def run(self, unitary, **options):
+        # Approximation degree is set directly as an attribute on the
+        # instance by the UnitarySynthesis pass here as it's not part of
+        # plugin interface. However if for some reason it's not set assume
+        # it's 1.
+        approximation_degree = getattr(self, "_approximation_degree", 1.0)
+        basis_gates = options["basis_gates"]
+        coupling_map = options["coupling_map"][0]
+        natural_direction = options["natural_direction"]
+        pulse_optimize = options["pulse_optimize"]
+        qubits = options["coupling_map"][1]
+        target = options["target"]
+
+        # The options "gate_lengths_by_qubit" and "gate_errors_by_qubit" should
+        # be subsumed by target.
+
+        _coupling_edges = set(coupling_map.get_edges()) if coupling_map is not None else set()
+
+        synth_dag = synthesize_unitary_matrix(
+            unitary,
+            qubits,
+            target,
+            basis_gates,
+            _coupling_edges,
+            approximation_degree,
+            natural_direction,
+            pulse_optimize,
+        )
+        return synth_dag

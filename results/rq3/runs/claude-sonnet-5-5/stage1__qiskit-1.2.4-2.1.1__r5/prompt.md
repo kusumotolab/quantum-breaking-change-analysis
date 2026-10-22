@@ -1,0 +1,24 @@
+Use the `bd-python-repair` skill and run **Stage 1 only**.
+
+Skill: /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-2.1.1__r5/skill/SKILL.md -- read it, and the references it names, before starting.
+Python for the skill's scripts: /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/.tools/bin/python
+
+package_name: qiskit
+upstream_repo: Qiskit/qiskit
+import_roots:
+  - qiskit
+old_version: 1.2.4
+new_version: 2.1.1
+library_repo: /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-2.1.1__r5/library
+upstream_old_tag: 1.2.4
+upstream_old_commit: 2ce1b09cc91002c5a6f3efb32e38640e63d9e00a
+upstream_new_tag: 2.1.1
+upstream_new_commit: 6dd1267466e6effb9b1a60e98ecaae1ac718e5b2
+work_dir: /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-2.1.1__r5/work
+
+Mine the breaking changes between the two versions from the release notes,
+migration guides and the library source, confirm each against the source, and
+write bc_final_list.json, locator.json, the precision-reviewed locatorN.json and
+handoff.json (pass --old-commit and --new-commit) into work_dir. Report that
+`handoff.py validate` passed. Where evidence is missing, record that instead of
+guessing. This stage is about the library only; there is no client to look at.

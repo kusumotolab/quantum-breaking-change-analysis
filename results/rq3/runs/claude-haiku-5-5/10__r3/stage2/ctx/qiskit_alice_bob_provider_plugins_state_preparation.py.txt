@@ -1,0 +1,128 @@
+===================================================================
+qiskit_alice_bob_provider/plugins/state_preparation.py:112-113 (if)
+  BC 54: line 112 col 36 read low via import [pylocate] filter=undecidable  call qiskit.dagcircuit.DAGInNode kw:dag
+  112              if not isinstance(node, DAGInNode):
+  113                  continue
+===================================================================
+qiskit_alice_bob_provider/plugins/state_preparation.py:117-118 (if)
+  BC 54: line 117 col 45 read low via import [pylocate] filter=undecidable  call qiskit.dagcircuit.DAGOpNode kw:dag
+  117                  if not isinstance(successor, DAGOpNode):
+  118                      continue
+=============================================================================================
+qiskit_alice_bob_provider/plugins/state_preparation.py:310-424 (class StatePreparationPlugin)
+  BC 69: line 310 col 29 subclass high via import [pylocate]  subclass qiskit.transpiler.preset_passmanagers.plugin.PassManagerStagePlugin
+  310  class StatePreparationPlugin(PassManagerStagePlugin):
+  311      """A translation plugin built on top of the base translator plugin with
+  312      the extra operations:
+  313      - Apply a Layout embedding from the target's coupling map.
+  314      - Ensure all qubits are initialized with a known state among 0, 1, +, -.
+  315      - Format and break down the initialize gates.
+  316      - Ensure we unroll custom gate definitions before applying synthesis.
+  317      """
+  318  
+  319      def pass_manager(
+  320          self,
+  321          pass_manager_config: PassManagerConfig,
+  322          optimization_level=None,
+  323      ) -> PassManager:
+  324          custom_pm = PassManager()
+  325          custom_pm.append(TrivialLayout(pass_manager_config.target))
+  326          custom_pm.append(EnsurePreparationPass(lambda: Initialize('0')))
+  327          custom_pm.append(IntToLabelInitializePass())
+  328          custom_pm.append(BreakDownInitializePass())
+  329  
+  330          # Can probably be removed (replaced by HighLevelSynthesis?)
+  331          custom_pm.append(
+  332              UnrollCustomDefinitions(
+  333                  equivalence_library=SessionEquivalenceLibrary,
+  334                  basis_gates=pass_manager_config.basis_gates,
+  335                  target=pass_manager_config.target,
+  336              )
+  337          )
+  338  
+  339          # Replace passes from qiskit generate_translation_passmanager() with
+  340          # passes that work for us.
+  341          # By default, qiskit returns
+  342          #   [UnitarySynthesis, HighLevelSynthesis, BasisTranslator]
+  343          # In our case, we need
+  344          # 1. to replace UnitarySynthesis with our CustomUnitarySynthesis class
+  345          # 2. to adapt the passes to handle the "Clifford + T gate basis" case
+  346  
+  347          if 'rz' in pass_manager_config.target:
+  348              # In this case, no need to modify the BasisTranslator pass and to
+  349              # force the SK synthesis after.
+  350              need_synthesis = False
+  351              basis_translator_target = pass_manager_config.target
+  352          else:
+  353              # In this case, our basis target consists of Clifford + T gate,
+  354              # i.e. {cx, h, s, t}. It does not contain unitary rotations
+  355              # (e.g. rz).
+  356              #
+  357              # This is a universal set of gates, but it requires synthesis
+  358              # (e.g. with SK algorithm), for transpilation to succeed. This
+  359              # synthesis (that transforms rotations into discrete gates of our
+  360              # basis target) is done during the CustomUnitarySynthesis pass.
+  361              #
+  362              # Unfortunately, qiskit BasisTranslator pass does not handle
+  363              # synthesis. It tries to match existing gates in the circuit to
+  364              # gates in the target basis, but only for exact equivalence (doing
+  365              # a graph search).
+  366              #
+  367              # Therefore, as a workaround, when the target basis does not
+  368              # support unitary rotations natively, we
+  369              #   - add the 'rz' to the BasisTranslator target basis set, to
+  370              #     trick the algorithm into thinking that rotations are
+  371              #     supported by the target.
+  372              #   - add a 2nd CustomUnitarySynthesis pass after that, to get
+  373              #     rid of any 'rz' pass generated in the pass above.
+  374              #
+  375              # Example :
+  376              # > Input circuit ('cs')
+  377              # q_0: ──■──
+  378              #      ┌─┴─┐
+  379              # q_1: ┤ S ├
+  380              #      └───┘
+  381              #
+  382              # > output of BasisTranslator, with 'rz' in target :
+  383              #      ┌─────────┐
+  384              # q_0: ┤ Rz(π/4) ├──■────────────────■─────────────
+  385              #      └─────────┘┌─┴─┐┌──────────┐┌─┴─┐┌─────────┐
+  386              # q_1: ───────────┤ X ├┤ Rz(-π/4) ├┤ X ├┤ Rz(π/4) ├
+  387              #                 └───┘└──────────┘└───┘└─────────┘
+  388              #
+  389              # > output of BasisTranslator, without 'rz' in target :
+  390              # TranspilerError: "Unable to translate the operations..."
+  391              #
+  392              # > output of the 2nd CustomUnitarySynthesis :
+  393              #      ┌───┐
+  394              # q_0: ┤ T ├──■───────────■───────
+  395              #      └───┘┌─┴─┐┌─────┐┌─┴─┐┌───┐
+  396              # q_1: ─────┤ X ├┤ Tdg ├┤ X ├┤ T ├
+  397              #           └───┘└─────┘└───┘└───┘
+  398              need_synthesis = True
+  399  
+  400              # Ideally, we would use the `target_basis` argument of
+  401              # BasisTranslator to specify we want to add the "rz" gate.
+  402              # Unfortunately, in the .run method, this argument is ignored in
+  403              # favor of the target.target_basis when the target is defined.
+  404              # Therefore, we create a copy of the current target and modify
+  405              # its set of supported instructions just for this pass.
+  406              basis_translator_target = deepcopy(pass_manager_config.target)
+  407              basis_translator_target.add_instruction(RZGate(0))
+  408  
+  409          custom_pm.append(_get_unitary_synthesis(pass_manager_config))
+  410          custom_pm.append(_get_high_level_synthesis(pass_manager_config))
+  411          custom_pm.append(
+  412              BasisTranslator(
+  413                  SessionEquivalenceLibrary,
+  414                  pass_manager_config.basis_gates,
+  415                  basis_translator_target,
+  416              ),
+  417          )
+  418          if need_synthesis:
+  419              custom_pm.append(_get_unitary_synthesis(pass_manager_config))
+  420  
+  421          custom_pm += generate_embed_passmanager(
+  422              pass_manager_config.coupling_map
+  423          )
+  424          return custom_pm

@@ -1,0 +1,36 @@
+4:import warnings
+6:from qiskit.circuit import Delay, Gate, ParameterExpression
+7:from qiskit.dagcircuit import DAGOpNode, DAGCircuit
+8:from qiskit.transpiler.basepasses import AnalysisPass
+9:from qiskit.transpiler.exceptions import TranspilerError
+10:from qiskit.transpiler.instruction_durations import InstructionDurations
+11:from qiskit.transpiler.passes.scheduling.time_unit_conversion import TimeUnitConversion
+12:from qiskit.transpiler.target import Target
+15:class BaseScheduler(AnalysisPass):
+20:    def __init__(self, durations: InstructionDurations = None, target: Target = None):
+31:        self.durations = durations
+33:            self.durations = target.durations()
+36:        self.requires.append(TimeUnitConversion(inst_durations=durations, target=target))
+39:        if "node_start_time" in self.property_set:
+45:        self.property_set["node_start_time"] = {}
+47:    def _get_node_duration(
+                raise TranspilerError(
+                    f"Parameterized duration ({duration}) "
+                    f"of {node.op.name} on qubits {indices} is not bounded."
+                ) from exc
+
+        if duration is None:
+            raise TranspilerError(f"Duration of {node.op.name} on qubits {indices} is not found.")
+
+        return duration
+
+    def run(self, dag: DAGCircuit):
+        raise NotImplementedError
+20:class ASAPScheduleAnalysis(BaseScheduler):
+21-    """ASAP Scheduling pass, which schedules the start time of instructions as early as possible.
+22-
+23-    See the :ref:`transpiler-scheduling-description` section in the :mod:`qiskit.transpiler`
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/scheduling/base_scheduler.py:31:    def __init__(self, durations: InstructionDurations = None, target: Target = None):
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/scheduling/base_scheduler.py-32-        """Scheduler initializer.
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/scheduling/base_scheduler.py-33-
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/scheduling/base_scheduler.py-34-        Args:

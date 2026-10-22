@@ -1,0 +1,79 @@
+{
+  "task_id": "22",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "dimod",
+  "old_version": "0.9.16",
+  "new_version": "0.10.6",
+  "break_observed": "AttributeError: 'BinaryQuadraticModel' object has no attribute 'remove_offset' (hybrid/utils.py:156, 23 tests) and TypeError: 'builtin_function_or_method' object is not subscriptable (hybrid/utils.py:601, 12 tests). 35 of the 259 tests fail",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "hybrid/utils.py",
+      "before_lines": [156],
+      "before": "subbqm.remove_offset()",
+      "after": "subbqm.offset = 0",
+      "api": "dimod.BinaryQuadraticModel.remove_offset",
+      "change": "dimod 0.10 replaced BinaryQuadraticModel with a new implementation (dimod/binary/binary_quadratic_model.py), and remove_offset() is gone (it is at dimod/core/bqm.py:463 of 0.9.16, and not in the new BinaryQuadraticModel of 0.10.6). offset can be assigned as an attribute",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "hybrid/utils.py",
+      "before_lines": [601],
+      "before": "mask = [variables.index[v] for v in ss.variables]",
+      "after": "mask = [variables.index(v) for v in ss.variables]",
+      "api": "dimod.variables.Variables.index",
+      "change": "Variables.index of dimod 0.9.16 was an _Index that accepts both calls and subscripts (dimod/variables.py:56, noted as a deprecated API to become a plain method in the future). In 0.10, Variables became a Cython implementation (dimod/cyvariables.pyx), and index is only a method",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "hybrid/utils.py",
+      "before_lines": [94, 95],
+      "before": "if not keep_offset:\n    subbqm.remove_offset()",
+      "after": "if not keep_offset:\n    subbqm.offset = 0",
+      "api": "dimod.BinaryQuadraticModel.remove_offset",
+      "change": "As S1 (dimod 0.10 removed remove_offset()). Reached only when bqm_reduced_to is called with keep_offset=False. The developers did not fix this line (developer_missed). Unless it is fixed, bqm_reduced_to(..., keep_offset=False) raises AttributeError in the new version (the old version returns a BQM with offset 0, as the docstring also says)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "requirements.txt",
+      "before": "dimod==0.9.16",
+      "after": "dimod==0.10.6"
+    },
+    {
+      "file": "setup.py",
+      "before": "'dimod>=0.8.11,<0.10'",
+      "after": "'dimod>=0.8.11,<0.11,!=0.10.0,!=0.10.1,!=0.10.2,!=0.10.3,!=0.10.4'"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [
+    {
+      "file": "hybrid/utils.py",
+      "before_lines": [94, 95],
+      "api": "dimod.BinaryQuadraticModel.remove_offset",
+      "summary": "subbqm.remove_offset() in bqm_reduced_to (reached only with keep_offset=False). dimod 0.10 removed remove_offset, so it raises AttributeError in the new version. The developers fixed only the same call in bqm_induced_by (S1). Added as site S3 (required)."
+    }
+  ],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "hybrid/utils.py (docstring, lines 181-183)",
+      "summary": "Adds # doctest: +SKIP to the doctest of bqm_edges_between_variables, noting that the order is not fixed. Documentation adjusted to the change in the order of the edges in dimod 0.10, not a migration of the code (pytest does not run the doctests)."
+    },
+    {
+      "file": ".circleci/config.yml",
+      "summary": "Adds dimod ~=0.10.0 to the CI matrix. CI settings only."
+    }
+  ]
+}

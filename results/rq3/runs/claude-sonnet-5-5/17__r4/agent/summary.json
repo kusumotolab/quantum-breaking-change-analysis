@@ -1,0 +1,130 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 49
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "f2135e13-b7f0-4b8d-bdf2-4fc4125260b9",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 2 is complete. In the sandbox on qiskit 1.0.2, `cd /w && python -m pytest -q -p no:cacheprovider` passes (15 passed, exec_seq 26). Before the repair it was 12 failed, 3 passed. `repair_report.py validate` accepts the ledger, and the sandbox is stopped.\n\nThe locator was complete (23 files scanned, no supplemental scan needed) and found 13 hits across BCs 11, 12 and 39. It missed two breaks that the failing tests exposed, plus a stale test fixture, so I fixed those separately.\n\n## Dispositions (51 BCs)\n| BC | Status | Detail |\n|---|---|---|\n| 11 `bind_parameters` | repaired | 4 hits in tests; now `assign_parameters`. |\n| 12 `QuantumCircuit.qasm()` | repaired | 8 hits in 2 app files and 2 test files; now `qasm2.dumps(...)`, with `qasm2` added to the existing `from qiskit import ...` lines. |\n| 25 `Bit.index` | repaired | The locator missed it (untraced receiver). It surfaced as an AttributeError in `app/partition.py`. `DAGDependency` has no `find_bit` in 1.0.2, so I used `dag.qubits.index(qarg)`, which gives the same 0-based index. |\n| 39 `transpile` broadcasting | unaffected | The one hit calls `transpile` on a single circuit inside a list comprehension. |\n| 48 | environment_checked | Still importable at 1.0.2; the client doesn't use it. |\n| 49 | environment_checked | Python 3.10 is fine. `requirements.txt` updated (see below). |\n| 50 | environment_checked | The client doesn't use QPY, `CouplingMap` equality, `Options`, Clifford or preset pass managers. |\n| the other 41 | not_found | No locator hits and no use of the changed API found. |\n\n## Changes outside any BC (no BC covers them)\n- **`SamplerResult.experiments` is gone in 1.0.** `app/utils.py` and `test/test_reconstruction_gate_cutting.py` now read `quasi_dists` and `metadata`.\n- **Test fixture changed.** `test_automatic_cutting_qiskit` embedded a base64 pickle written by Qiskit 0.43, which 1.0 cannot load. I replaced it with a circuit built and pickled at test time: `EfficientSU2(5, reps=1)`, decomposed, parameters bound to 0.5, plus `measure_all()`. It is a similar circuit rather than the original. The request and the 200-status assertion are unchanged.\n\n## Dependencies\nPolicy is `update`; `requirements.txt` is the only manifest and there is no lockfile. `qiskit` is now `==1.0.2`. I also moved three other pins to match what the lock installs: `symengine` 0.9.2 to 0.11.0 (qiskit 1.0 needs at least 0.11), `circuit-knitting-toolbox` 0.5.0 to 0.7.1, and `qiskit_qasm3_import` `~=0.3.0` to `~=0.4.2`. No extra install commands were needed.\n\n## `git diff`\nThe full diff was printed above. It touches 9 files:\n- `app/model/response_cut_circuits.py`\n- `app/model/response_gate_cut_circuits.py`\n- `app/partition.py`\n- `app/utils.py`\n- `requirements.txt`\n- `test/test_circuit_cutting.py`\n- `test/test_gate_cutting.py`\n- `test/test_partition.py`\n- `test/test_reconstruction.py`\n- `test/test_reconstruction_gate_cutting.py`\n\nArtifacts are in `stage2/`: `preflight.json`, `locations.json`, `locate-run.json`, `repair_report.json` and the sandbox log.",
+  "cost": {
+    "total_cost_usd": 0.598187,
+    "input_tokens": 54,
+    "output_tokens": 14733,
+    "cache_read_input_tokens": 1267935,
+    "cache_creation_input_tokens": 78786
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1830,
+      "outputTokens": 28,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.000197,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 54,
+      "outputTokens": 14733,
+      "cacheReadInputTokens": 1267935,
+      "cacheCreationInputTokens": 78786,
+      "webSearchRequests": 0,
+      "costUSD": 0.59799,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 2759,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 527.344,
+  "api_duration_s": 121.043,
+  "turns": 29,
+  "tool_calls": {
+    "Read": 2,
+    "Bash": 26
+  },
+  "script_calls": {
+    "preflight": 1,
+    "py_locate": 1,
+    "handoff": 1,
+    "sandbox": 16,
+    "repair_report": 3
+  },
+  "bash_commands": 26,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 143
+  },
+  "launch": {
+    "started": "2026-10-16T07:13:36",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T07:22:24",
+    "wall_s": 528.3,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "note: changed source files no BC claims: app/utils.py, test/test_circuit_cutting.py\nRepair report valid: 51 BC dispositions, validation=passed, qiskit==1.0.2 in the sandbox\n"
+  },
+  "diff_stat": " app/model/response_cut_circuits.py       |  6 +++---\n app/model/response_gate_cut_circuits.py  |  4 ++--\n app/partition.py                         |  2 +-\n app/utils.py                             |  6 ++++--\n requirements.txt                         |  8 ++++----\n test/test_circuit_cutting.py             | 10 +++++++++-\n test/test_gate_cutting.py                |  6 +++---\n test/test_partition.py                   |  2 +-\n test/test_reconstruction.py              | 12 ++++++------\n test/test_reconstruction_gate_cutting.py |  7 +++----\n 10 files changed, 36 insertions(+), 27 deletions(-)\n"
+}

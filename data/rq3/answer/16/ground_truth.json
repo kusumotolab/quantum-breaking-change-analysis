@@ -1,0 +1,92 @@
+{
+  "task_id": "16",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "1.2.4",
+  "new_version": "2.1.1",
+  "break_observed": "ImportError: cannot import name 'DAGOpNode' from 'qiskit.dagcircuit.dagcircuit' (src/cutqc2/core/cut_circuit.py:11); ModuleNotFoundError: No module named 'qiskit.circuit.quantumregister' (src/cutqc2/core/dag.py:2)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "src/cutqc2/core/cut_circuit.py",
+      "before_lines": [11],
+      "before": "from qiskit.dagcircuit.dagcircuit import DAGOpNode, DAGCircuit",
+      "after": "from qiskit.dagcircuit import DAGOpNode, DAGCircuit",
+      "api": "qiskit.dagcircuit.dagcircuit.DAGOpNode",
+      "change": "qiskit/dagcircuit/dagcircuit.py became a module that only re-exports the Rust implementation of DAGCircuit (from 1.3.0), and in 2.1.1 DAGOpNode cannot be imported from it. DAGOpNode is exported from qiskit.dagcircuit (dagnode)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "src/cutqc2/core/cut_circuit.py",
+      "before_lines": [172, 176, 182, 183],
+      "before": "if vertex_name not in node_name_ids and id(vertex) not in vertex_ids:\n...\n    vertex_ids[id(vertex)] = curr_node_id\n...\n        u_id = vertex_ids[id(u)]\n        v_id = vertex_ids[id(v)]",
+      "after": "if vertex_name not in node_name_ids and hash(vertex) not in vertex_ids:\n...\n    vertex_ids[hash(vertex)] = curr_node_id\n...\n        u_id = vertex_ids[hash(u)]\n        v_id = vertex_ids[hash(v)]",
+      "api": "qiskit.dagcircuit.DAGCircuit.topological_op_nodes / DAGCircuit.edges (the identity of the node objects returned)",
+      "change": "In 1.3.0, DAGCircuit became a Rust implementation, and a node is made as a new Python object every time it is accessed. In the Python implementation of 1.2.4 the rustworkx graph held the same objects, so id() was stable, but in the new version the id() of the objects topological_op_nodes() and edges() return do not match. The __hash__ of DAGOpNode is computed from the node's index and the name of its operation (crates/circuit/src/dag_node.rs of 2.1.1), and is stable across accesses",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "src/cutqc2/core/dag.py",
+      "before_lines": [2],
+      "before": "from qiskit.circuit.quantumregister import Qubit",
+      "after": "from qiskit.circuit import Qubit",
+      "api": "qiskit.circuit.quantumregister.Qubit",
+      "change": "qiskit/circuit/quantumregister.py was removed in Qiskit 2.0 (it is in the tree of 1.3.0 and not in 2.0.0). Qubit is exported from qiskit.circuit",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S4",
+      "file": "src/cutqc2/core/dag.py",
+      "before_lines": [3],
+      "before": "from qiskit.dagcircuit.dagcircuit import DAGCircuit",
+      "after": "from qiskit.dagcircuit import DAGCircuit",
+      "api": "qiskit.dagcircuit.dagcircuit.DAGCircuit",
+      "change": "qiskit/dagcircuit/dagcircuit.py of 2.1.1 re-exports DAGCircuit, so this import still works in the new version. The developers only moved it to the public path",
+      "required": false,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S5",
+      "file": "tests/test_dynamic_definition.py",
+      "before_lines": [2],
+      "before": "from qiskit.circuit.quantumregister import QuantumRegister, Qubit",
+      "after": "from qiskit.circuit import QuantumRegister, Qubit",
+      "api": "qiskit.circuit.quantumregister",
+      "change": "As S3 (qiskit/circuit/quantumregister.py removed)",
+      "required": true,
+      "is_test": true,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "pyproject.toml",
+      "before": "\"qiskit==1.2\" (no h5py)",
+      "after": "\"qiskit\" (the version removed), and \"h5py\" added"
+    },
+    {
+      "file": "requirements.txt",
+      "before": "qiskit==1.2.4, numpy==2.1.3, scipy==1.15.3 and others",
+      "after": "qiskit==2.1.1, qiskit-qasm3-import==0.6.0, openqasm3==1.0.1, numpy==2.3.1, scipy==1.16.0 and others (development packages such as sphinx, pre-commit, ruff and plotly added, and many small upgrades)"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "pyproject.toml (version), src/cutqc2/__init__.py",
+      "summary": "Raises the package's version from 0.0.1 to 0.0.2. Not a migration."
+    }
+  ]
+}

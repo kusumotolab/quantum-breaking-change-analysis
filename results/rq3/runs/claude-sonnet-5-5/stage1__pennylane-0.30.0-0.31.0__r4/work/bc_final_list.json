@@ -1,0 +1,744 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "BC_description": "0.31.0: the default of `show_matrices` changed from False to True in qml.draw and tape_text (pennylane/drawer/draw.py and tape_text.py: `show_matrices=False` at v0.30.0, `True` at v0.31.0), so printed diagrams now append matrix-valued parameters. Calls that rely on the default print different text. Position 5 counts qnode/tape as index 0.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #3920"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.draw",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.drawer.draw",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.drawer.draw.draw",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.drawer.tape_text",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.drawer.tape_text.tape_text",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "show_matrices",
+              "position": 5
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "Before: qml.draw(qnode)(*args)  After (keep old output): qml.draw(qnode, show_matrices=False)(*args). Same for tape_text(tape, show_matrices=False).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 1,
+      "BC_description": "0.31.0: the default of `show_matrices` in QuantumScript.draw (and QuantumTape.draw) changed from False to True (pennylane/tape/qscript.py). Calls relying on the default print matrices below the diagram.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #3920"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.tape.QuantumScript",
+            "member": "draw",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.tape.QuantumTape",
+            "member": "draw",
+            "uncertain": false
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "show_matrices",
+              "position": 4
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "Before: tape.draw()  After (keep old output): tape.draw(show_matrices=False).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 2,
+      "BC_description": "0.31.0: DiagonalQubitUnitary now decomposes into RZ, IsingZZ and MultiRZ (and QubitUnitary only in some cases) instead of a single QubitUnitary (pennylane/ops/qubit/matrix_ops.py). Code inspecting or depending on the decomposition's gate types or counts changes silently.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #4035",
+        "git diff v0.30.0 v0.31.0 -- pennylane/ops/qubit/matrix_ops.py"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.DiagonalQubitUnitary",
+            "member": "decomposition",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.DiagonalQubitUnitary",
+            "member": "compute_decomposition",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.ops.qubit.DiagonalQubitUnitary",
+            "member": "decomposition",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.ops.qubit.DiagonalQubitUnitary",
+            "member": "compute_decomposition",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.ops.qubit.matrix_ops.DiagonalQubitUnitary",
+            "member": "decomposition",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.ops.qubit.matrix_ops.DiagonalQubitUnitary",
+            "member": "compute_decomposition",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "No API change: code that expects `[QubitUnitary]` from DiagonalQubitUnitary.decomposition() must handle RZ/IsingZZ/MultiRZ gates; the result is equivalent up to the operator's matrix.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Only the decomposition behaviour changed; implicit uses through qml.transforms.unitary_to_rot / expand / device decomposition are not locatable."
+    },
+    {
+      "Id": 3,
+      "BC_description": "0.31.0: JAX trainable parameters are now `Tracer` instead of `JVPTracer`. Client code testing `isinstance(p, JVPTracer)` on trainable parameters changes behaviour. Not verified against source (only the release note was read) and not locatable.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #4075"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "No migration given upstream; replace JVPTracer checks with `jax.core.Tracer` only if client code relied on the class.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No source verification performed; no concrete API to pattern-match; no migration in the sources."
+    },
+    {
+      "Id": 4,
+      "BC_description": "0.31.0: the experimental device interface `qml.devices.experimental.Device.preprocess` must now return a 3-tuple `(circuits, postprocessing_fn, ExecutionConfig)` (device_api.py annotation `Tuple[QuantumTapeBatch, PostprocessingFn, ExecutionConfig]` at v0.31.0). Subclasses overriding `preprocess` returning two values break.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #4007",
+        "PR #4102",
+        "git show v0.31.0:pennylane/devices/experimental/device_api.py"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "subclass",
+        "targets": [
+          {
+            "fqn": "pennylane.devices.experimental.Device",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.devices.experimental.device_api.Device",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: `return circuits, postprocessing_fn`  After: `return circuits, postprocessing_fn, execution_config` (the possibly-updated ExecutionConfig argument).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Adaptation derived from the release note and return annotation; PRs #4007/#4102 were not opened."
+    },
+    {
+      "Id": 5,
+      "BC_description": "0.31.0: gradient transforms no longer support the `argnum` keyword with the JAX interface; passing it raises (pennylane/gradients/gradient_transform.py: 'argnum does not work with the Jax interface. You should use argnums instead.'). Condition `interface == \"jax\"` cannot be checked from the call, so only the keyword is filtered.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #4076",
+        "git show v0.31.0:pennylane/gradients/gradient_transform.py"
+      ],
+      "bc_type": "optional_param_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.gradients.param_shift",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.finite_diff",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.param_shift_cv",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.param_shift_hessian",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.spsa_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.hadamard_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.stoch_pulse_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.pulse_generator",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.parameter_shift.param_shift",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.finite_difference.finite_diff",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.spsa_gradient.spsa_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.hadamard_gradient.hadamard_grad",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "keywords": [
+            "argnum"
+          ]
+        }
+      },
+      "Adaptation_method": "Before: qml.gradients.param_shift(qnode, argnum=[0])(x)  After (JAX interface): qml.gradients.param_shift(qnode, argnums=[0])(x).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 6,
+      "BC_description": "0.31.0: `qml.collections` module removed (QNodeCollection, collections.map/apply/dot/sum) together with top-level `qml.map` and `qml.QNodeCollection`. At v0.30.0 pennylane/collections/ existed and pennylane/__init__.py imported `QNodeCollection, map` from it; at v0.31.0 the package directory and imports are gone.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #4071",
+        "commit b1a3c655a"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.collections",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.map",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.QNodeCollection",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No replacement is documented upstream; replace QNodeCollection/qml.map with an explicit list or loop of QNodes (e.g. `[qml.QNode(f, d) for d in devices]`).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The release note names no replacement; the suggested loop is the agent's own and not backed by upstream docs."
+    },
+    {
+      "Id": 7,
+      "BC_description": "0.31.0: `qml.op_sum` removed (pennylane/ops/op_math/sum.py `op_sum` at v0.30.0, absent at v0.31.0; also dropped from pennylane/__init__.py and ops.op_math).",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #4071",
+        "commit b1a3c655a"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.op_sum",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.ops.op_sum",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.ops.op_math.op_sum",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.ops.op_math.sum.op_sum",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.op_sum(A, B)  After: qml.sum(A, B) (qml.sum still exists in pennylane/__init__.py at v0.31.0; the old op_sum was a wrapper around Sum).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "qml.sum existing is verified; the equivalence with op_sum's `lazy` / `do_queue` / `id` arguments was not compared in the PR."
+    },
+    {
+      "Id": 8,
+      "BC_description": "0.31.0: `qml.utils.sparse_hamiltonian` removed (pennylane/utils.py:31 at v0.30.0, absent at v0.31.0).",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #4071",
+        "commit b1a3c655a"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.utils.sparse_hamiltonian",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No replacement named in the sources; use `H.sparse_matrix(wire_order=...)` only after confirming it fits the client's use.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Release note gives no replacement; `sparse_matrix` suggestion is not backed by the sources."
+    },
+    {
+      "Id": 9,
+      "BC_description": "0.31.0: the `qml.grouping` module was removed (pennylane/grouping/ present at v0.30.0 with a DeprecationWarning shim in pennylane/__init__.py `__getattr__`; both gone at v0.31.0). Functionality now lives in `qml.pauli`.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Deprecations (statement that the module has been removed)",
+        "PR #3783",
+        "commit b896b5b34"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.grouping",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.grouping.group_observables(...) / from pennylane.grouping import X  After: qml.pauli.group_observables(...) / from pennylane.pauli import X (pennylane.pauli exports group_observables, optimize_measurements, qwc_rotation, diagonalize_pauli_word, diagonalize_qwc_pauli_words, pauli_group, partition_pauli_group, graph_colouring at v0.31.0).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 10,
+      "BC_description": "0.31.0: `Operator.data` now returns a tuple instead of a list (pennylane/operation.py: `self.data = tuple(...)` at v0.31.0, a list at v0.30.0). Client code that mutates, concatenates with a list, or compares to a list breaks or changes.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #4222"
+      ],
+      "bc_type": "attribute_type_change",
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "pennylane.operation.Operator",
+            "member": "data",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.operation.Operation",
+            "member": "data",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.operation.Observable",
+            "member": "data",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: op.data + [x] / op.data.append(x) / op.data == [..]  After: tuple(op.data) + (x,) / list(op.data) first / op.data == (..).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 11,
+      "BC_description": "0.31.0: pulse differentiation methods `pulse_generator` and `stoch_pulse_grad` now raise NotImplementedError when applied to a QNode directly (raise_pulse_diff_on_qnode in pennylane/gradients/pulse_gradient.py).",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #4241"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.gradients.pulse_generator",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.stoch_pulse_grad",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.pulse_generator_gradient.pulse_generator",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.gradients.pulse_gradient.stoch_pulse_grad",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.gradients.pulse_generator(qnode)(params)  After: differentiate through a JAX entry point, e.g. jax.grad(qnode)(params) with diff_method=qml.gradients.pulse_generator.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 12,
+      "BC_description": "0.31.0: pennylane.transforms.qcut graphs now use `(op, id(op))` as nodes instead of `op` (diff of pennylane/transforms/qcut/ at v0.31.0). Client code that builds or indexes the graphs from tape_to_graph, fragment_graph, etc. by operator breaks.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Breaking changes",
+        "PR #4227"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.transforms.qcut.tape_to_graph",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.qcut.graph_to_tape",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.qcut.replace_wire_cut_nodes",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.qcut.replace_wire_cut_node",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.qcut.fragment_graph",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.qcut.find_and_place_cuts",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.qcut.place_wire_cuts",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.qcut.expand_fragment_tape",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.qcut.expand_fragment_tapes_mc",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.qcut.contract_tensors",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.cut_circuit",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.cut_circuit_mc",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.cut_circuit",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.cut_circuit_mc",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: graph.nodes[op] / MeasureNode lookup by op  After: node = (op, id(op)); graph.nodes[(op, id(op))].",
+      "RequireInfoFlag": true,
+      "RequireInfo": "cut_circuit/cut_circuit_mc use the graphs only internally; they were included for recall and may not break clients. Node-level access examples are in upstream docstrings only."
+    },
+    {
+      "Id": 13,
+      "BC_description": "0.31.0: `has_unitary_generator` in qml.ops.qubit.attributes no longer contains operators whose generators are non-unitary (bug fix listed in changelog, commit 54fa0a0be). Membership tests on this attribute change result.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Bug Fixes",
+        "PR #4183",
+        "commit 54fa0a0be"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "pennylane.ops.qubit.attributes.has_unitary_generator",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: op in has_unitary_generator  After: same call, but expect False for operators with non-unitary generators; no code change except removing dependence on the old membership.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Which operators were removed was not enumerated."
+    },
+    {
+      "Id": 14,
+      "BC_description": "0.31.0: `LieAlgebraOptimizer` renamed to `RiemannianGradientOptimizer`; the old class still exists as a subclass that issues a UserWarning on construction (pennylane/optimize/lie_algebra.py) with the same constructor arguments.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Deprecations",
+        "PR #4153"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.LieAlgebraOptimizer",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.optimize.LieAlgebraOptimizer",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.optimize.lie_algebra.LieAlgebraOptimizer",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.LieAlgebraOptimizer(circuit, stepsize=0.01)  After: qml.RiemannianGradientOptimizer(circuit, stepsize=0.01).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 15,
+      "BC_description": "0.31.0: `Operation.base_name` deprecated; the property now emits a UserWarning (pennylane/operation.py) and returns the class name.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Deprecations"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "pennylane.operation.Operation",
+            "member": "base_name",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: op.base_name  After: op.name or type(op).__name__.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 16,
+      "BC_description": "0.31.0: `name` keyword argument and property of QuantumScript (also QuantumTape, OperationRecorder) deprecated; both warn (pennylane/tape/qscript.py `_warn_name`).",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Deprecations",
+        "PR #4141"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "pennylane.tape.QuantumScript",
+            "member": "name",
+            "uncertain": false
+          },
+          {
+            "fqn": "pennylane.tape.QuantumTape",
+            "member": "name",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: QuantumTape(name='x'); tape.name  After: drop the name argument and property use.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 17,
+      "BC_description": "0.31.0: `qml.math.reduced_dm` deprecated in favour of `qml.math.reduce_dm` (density matrix input) or `qml.math.reduce_statevector` (state vector input); both new functions exist in pennylane/math/quantum.py at v0.31.0.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Deprecations",
+        "PR #4173"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.math.reduced_dm",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.quantum.reduced_dm",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.math.reduced_dm(state, indices)  After: qml.math.reduce_statevector(state, indices) for state vectors, qml.math.reduce_dm(rho, indices) for density matrices.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 18,
+      "BC_description": "0.31.0: `qml.math.purity`, `vn_entropy`, `mutual_info`, `fidelity`, `relative_entropy`, `max_entropy` deprecate state-vector input (a warning is issued by _state_param_deprecation_warning in pennylane/math/quantum.py; a 2D array is now interpreted as a density matrix). The changelog says 'no longer support'; the source at v0.31.0 still dispatches state vectors with a warning.",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Deprecations",
+        "PR #4186",
+        "git diff v0.30.0 v0.31.0 -- pennylane/math/quantum.py"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.math.purity",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.quantum.purity",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.vn_entropy",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.quantum.vn_entropy",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.mutual_info",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.quantum.mutual_info",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.fidelity",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.quantum.fidelity",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.relative_entropy",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.quantum.relative_entropy",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.max_entropy",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.math.quantum.max_entropy",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.math.purity(state_vector, [0])  After: qml.math.purity(qml.math.dm_from_state_vector(state_vector), [0]).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 19,
+      "BC_description": "0.31.0: the `do_queue` keyword of `qml.operation.Operator` deprecated; passing it warns (pennylane/operation.py:1029).",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Deprecations",
+        "PR #4148"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "pennylane.operation.Operator",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: MyOp(..., do_queue=False)  After: with qml.QueuingManager.stop_recording(): MyOp(...).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 20,
+      "BC_description": "0.31.0: `zyz_decomposition` and `xyx_decomposition` deprecated in favour of `one_qubit_decomposition` (warning in single_qubit_unitary.py; `one_qubit_decomposition(U, wire, rotations=\"ZYZ\", return_global_phase=False)` exists at v0.31.0).",
+      "Reference": [
+        "doc/releases/changelog-0.31.0.md (v0.31.0) Deprecations",
+        "PR #4230"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "pennylane.transforms.zyz_decomposition",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.decompositions.zyz_decomposition",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.decompositions.single_qubit_unitary.zyz_decomposition",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.xyx_decomposition",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.decompositions.xyx_decomposition",
+            "member": null
+          },
+          {
+            "fqn": "pennylane.transforms.decompositions.single_qubit_unitary.xyx_decomposition",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: qml.transforms.zyz_decomposition(U, wire)  After: qml.transforms.one_qubit_decomposition(U, wire, rotations='ZYZ'); for xyx use rotations='XYX'.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    }
+  ]
+}

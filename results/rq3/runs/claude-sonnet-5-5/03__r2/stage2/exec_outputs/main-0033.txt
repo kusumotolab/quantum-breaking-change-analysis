@@ -1,0 +1,44 @@
+        circ = QuantumCircuit(1)
+        circ.initialize('+')
+        transpiled = transpile(circ, backend)
+        _assert_one_initialize(transpiled, '+')
+    
+        # if no reset / initialize, add Initialize('0')
+        circ = QuantumCircuit(1)
+        circ.x(0)
+        transpiled = transpile(circ, backend)
+        _assert_one_initialize(transpiled, '0')
+    
+        # if reset, convert to Intialize('0')
+        circ = QuantumCircuit(1)
+        circ.reset(0)
+        transpiled = transpile(circ, backend)
+        _assert_one_initialize(transpiled, '0')
+    
+        # if reset, convert to Intialize('0')
+        circ = QuantumCircuit(3)
+        circ.initialize(2, [0, 1])
+        circ.reset(2)
+        transpiled = transpile(circ, backend)
+>       _assert_many_initializes(transpiled, ['0', '1', '0'])
+
+tests/local/test_backend.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+circuit = <qiskit.circuit.quantumcircuit.QuantumCircuit object at 0x764f66baeab0>
+expected = ['0', '1', '0']
+
+    def _assert_many_initializes(
+        circuit: QuantumCircuit, expected: List[str]
+    ) -> None:
+        initializes = circuit.get_instructions('initialize')
+        assert len(initializes) == len(expected)
+        for initialize in initializes:
+            assert len(initialize.qubits) == 1
+            qubit = circuit.find_bit(initialize.qubits[0]).index
+            assert isinstance(initialize.operation, Initialize)
+>           assert initialize.operation.params[0] == expected[qubit]
+E           AssertionError: assert '0' == '1'
+E             
+E             - 1
+E             + 0

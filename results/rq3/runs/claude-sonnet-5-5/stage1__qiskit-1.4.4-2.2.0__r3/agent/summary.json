@@ -1,0 +1,138 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 70
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "b98e6745-65ed-478d-b783-86df760f7e56",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is finished and `handoff.py validate handoff.json` passed (exit 0). It reports 50 BCs and 361 patterns, and the handoff points at `locator1.json` with `--precision-reviewed` and both commits.\n\nAll deliverables are in `work/`: `bc_final_list.json`, `locator.json`, `locator1.json` and `handoff.json`.\n\n**What the list covers (qiskit 1.4.4 → 2.2.0)**\n- **Removed modules and classes:** Pulse, `qobj`, the assembler, the scheduler, `BackendV1`, the fake V1 backends, the V1 primitives, `result.mitigation`, `classicalfunction`, and `Provider`/`ProviderV1`.\n- **Removed passes:** `StochasticSwap`, `CXCancellation`, the legacy scheduling passes and the calibration passes.\n- **Instruction and circuit APIs:** `Instruction.c_if`, `condition`, `duration` and `unit`, the `QuantumCircuit` internal helpers, and `add_control`.\n- **Changed signatures:** `transpile`, `generate_preset_pass_manager`, `PassManagerConfig`, `Target.from_configuration`, the layout and synthesis pass constructors, `GenericBackendV2`, `PhaseOracle`, `DAGOpNode(dag=)` and `Result` (now keyword-only).\n- **Changed defaults and behaviour:** `idle_wires=\"auto\"`, `seed_transpiler` in `generate_routing_passmanager`, `SolovayKitaev`, `qs_decomposition`, QPY version bounds, `measure_active`, `control_flow_op_nodes` and `.control(annotated=True)` on the X-gate family.\n- **Environment:** 64-bit only, and sympy, symengine and dateutil no longer installed by default. This BC is recorded but not locatable.\n\nI confirmed each BC against the source at both tags using signature comparisons (`work/sig.py`, `work/apidiff.py`), file existence at each tag, and the Rust crate sources. No API diff directory was given, and the repo ships no migration guide, so the release notes were the main text source. The `omits` filters on `seed_transpiler`, `recursion_degree` and `target` and the `kw:dag` filter are backed by the signatures at both tags. The same signature check is why I left filters off wherever an argument can be passed positionally or the removal shifts positions.\n\n**Precision pass:** 24 patterns carried a `?`. I removed it only on `BasicSimulator#configuration`, which is too generic a name. The rest stay: `c_if`, the `QuantumCircuit` internal helpers, `sort_key`, `control_flow_op_nodes` and `run_experiment` are specific names, and their receivers usually lose provenance.\n\n**Where evidence is missing (`RequireInfoFlag: true` or stated in the description)**\n- **`classicalfunction` replacement:** the release note names `BitFlipOracleGate` and `PhaseOracleGate` but gives no Before → After code, and I did not read their signatures.\n- **`Bit`/`Register` subclassing:** the release note says it is impossible, but `bit.rs` still marks both as `pyclass(subclass)`. Only direct instantiation of the base classes is confirmed.\n- **Evolution BC:** the `atomic_evolution` signature change gives no worked example.\n- **Sympy-dependent APIs and the `CommutationChecker` threshold:** release-note evidence only.\n- **`RemoveIdentityEquivalent` tolerance:** `MINIMUM_TOL = 1e-12` is confirmed, but there is no documented option to restore the old value.\n\n**Dropped or not asserted**\n- **`propagate_condition`:** the 2.0 note says it was removed, but `substitute_node_with_dag` still accepts it at 2.2.0 and only warns, so it is not a break.\n- **Not enumerated:** `SparsePauliOp.assign_parameters` dtype, `UnitaryGate` params, private `ParameterExpression` internals after the Rust rewrite, and the C API changes.\n- **DAGNode constructors:** only the `DAGOpNode` constructor change was confirmed, not `DAGInNode`/`DAGOutNode`.\n\nThe Python at `.tools/bin/python` has no `yaml`, so I extracted the `upgrade*` release-note sections from 2.0 through 2.2 with a plain-text parser (`work/extract.py`). Notes outside those sections were only spot-checked.",
+  "cost": {
+    "total_cost_usd": 1.5101453999999999,
+    "input_tokens": 74,
+    "output_tokens": 58924,
+    "cache_read_input_tokens": 2778647,
+    "cache_creation_input_tokens": 145933
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1785,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0001955,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 74,
+      "outputTokens": 58924,
+      "cacheReadInputTokens": 2778647,
+      "cacheCreationInputTokens": 145933,
+      "webSearchRequests": 0,
+      "costUSD": 1.5099498999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 21553,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 424.37,
+  "api_duration_s": 419.312,
+  "turns": 37,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 33
+  },
+  "script_calls": {
+    "transform_targets": 3,
+    "locator_lang": 1,
+    "handoff": 2
+  },
+  "bash_commands": 33,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 23,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.4.4-2.2.0__r3; W=work; git -C library diff --name-status 1.4.4 2.2.0 -- releasenotes/notes | awk '$1==\"A\"||$1==\"M\"||$1 ~ /^R/{print $NF}' > $W/notes_changed.txt; wc -l $W/notes_changed.txt\ncat > $W/extract.py <<'EOF'\nimp",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 264
+  },
+  "launch": {
+    "started": "2026-10-16T02:51:21",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T02:58:27",
+    "wall_s": 425.5,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.4.4\",\n  \"new_version\": \"2.2.0\",\n  \"bc_count\": 50,\n  \"pattern_count\": 361,\n  \"handoff_sha256\": \"342cc4d199e5f023d7bce3a4152ad5a4ae1b1bbdd2fc1a8aae4324d2d6e175b6\",\n  \"bc_list_sha256\": \"8730acf70ac0fa111c7437833dd2b3b9348b7997cd78e92b775bb5c1b1b85d03\",\n  \"pattern_file_sha256\": \"372303ed5482562166077dca4c8a59e6cecbc74929adeb62a97a77da0377ec28\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.4.4-2.2.0__r3/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.4.4-2.2.0__r3/work/locator1.json\"\n}\n"
+  }
+}

@@ -1,0 +1,509 @@
+### 2.1/add-new-half-adder-6532be58252b2a86.yaml [upgrade_circuits]
+The circuit definition of :class:`.HalfAdderGate` has been upgraded to use
+:func:`.adder_ripple_r25`. To obtain the old behaviour, use the definition of
+:func:`.adder_qft_d00` instead.
+
+### 2.1/deprecate-3.9-b0c1d363a38cafbd.yaml [deprecations]
+Support for running Qiskit with Python 3.9 has been deprecated and will
+be removed in the Qiskit 2.3.0 release. The 2.3.0 is the first release after
+Python 3.9 goes end of life and is no longer supported. [1] This means that
+starting in the 2.3.0 release you will need to upgrade the Python version
+you're using to Python 3.9 or above.
+
+[1] https://devguide.python.org/versions/
+
+### 2.1/deprecate-library-circuits-4f8b234500f90d50.yaml [deprecations_circuits]
+The circuit library underwent a refactoring in the Qiskit 1.3 release,
+in which alternatives for objects of type :class:`.QuantumCircuit` were provided
+that are either a :class:`.Instruction` or a Python function for construction. This refactoring
+allows the compiler to reason about high-level instructions, and reduces the
+overhead for circuits that do not require high-level optimizations.
+
+All :class:`.QuantumCircuit` subclasses are now deprecated in favor of their
+alternatives introduced in Qiskit 1.3. As part of this, the :class:`.BlueprintCircuit`
+is also deprecated. All have an extended deprecation period and will only be removed for
+Qiskit 3.0.
+
+The :class:`.BlueprintCircuit` does not have a direct replacement, instead use
+a :class:`.QuantumCircuit` directly or a function that generates circuits.
+See :mod:`qiskit.circuit.library` and the migration guide for more details, but some
+common circuits have the following replacements:
+
+  * :class:`.QFT` ``-->`` :class:`.QFTGate`
+  * :class:`.TwoLocal` ``-->`` :func:`~qiskit.circuit.library.n_local.n_local`
+    (this is not a typo, this function covers the :class:`.NLocal` and :class:`.TwoLocal` functionality)
+  * :class:`.EfficientSU2` ``-->`` :func:`~qiskit.circuit.library.efficient_su2.efficient_su2`
+  * :class:`.RealAmplitudes` ``-->`` :func:`~qiskit.circuit.library.real_amplitudes.real_amplitudes`
+  * :class:`.ZZFeatureMap` ``-->`` :func:`.zz_feature_map`
+  * :class:`.QuantumVolume` ``-->`` :func:`.quantum_volume`
+  * :class:`.EvolvedOperatorAnsatz` ``-->`` :func:`.evolved_operator_ansatz`
+  * :class:`.MCXGrayCode` ``-->``  :func:`.synth_mcx_gray_code`
+  * :class:`.MCXRecursive` ``-->``  :func:`.synth_mcx_n_dirty_i15`
+  * :class:`.MCXVChain` ``-->`` :func:`.synth_mcx_n_clean_m15`
+
+### 2.1/excitation-preserving-xx-plus-yy-7c72028cd09f9d04.yaml [upgrade_circuits]
+:func:`~.circuit.library.excitation_preserving` and :class:`~.circuit.library.ExcitationPreserving` now use a
+single :class:`~.circuit.library.XXPlusYYGate` where before it used an :class:`~.circuit.library.RXXGate`
+followed by an :class:`~.circuit.library.RYYGate`.
+
+### 2.1/extend-deprecation-tuple-inst-f24ab7a5632191e3.yaml [deprecations_circuits]
+The deprecated tuple-like interface for :class:`~.circuit.CircuitInstruction` was not
+removed in this release as originally planned. It will be removed in Qiskit 3.0.0
+instead. Instead, use the
+:class:`~.circuit.CircuitInstruction.operation`,
+:class:`~.circuit.CircuitInstruction.qubits`, and
+:class:`~.circuit.CircuitInstruction.clbits` named attributes.
+
+### 2.1/improve-controlled-UnitaryGate-5f3aa3d44034cfa7.yaml [upgrade_circuits]
+The `control` method of :class:`.UnitaryGate` now uses :func:`.qs_decomposition` instead of :class:`.Isometry` for decomposition.
+This change reduces the number of :class:`.CXGate` by approximately 2x.
+
+### 2.1/improve-standard-gate-definitions-1be3d27996cf15b6.yaml [upgrade_circuits]
+The definitions of certain standard gates have been updated
+according to the following principles:
+
+* When available, a definition using Clifford gates is preferred over
+  one that includes non-Clifford gates.
+* When available, a definition using Clifford+T gates is preferred over
+  one that includes ``UGate``.
+* The use of ``PhaseGate`` is preferred over ``U1Gate``.
+* The use of ``UGate`` is preferred over ``U2Gate`` and ``U3Gate``.
+
+Crucially, the following invariant still holds: by recursively expanding
+gate definitions, any gate can be ultimately expressed using only the
+``["cx", "u"]`` basis.
+
+### 2.1/minor-mcx-improvements-a1ed81f83275ce35.yaml [upgrade_synthesis]
+The synthesis function :func:`.synth_mcx_1_clean_b95` now produces a circuit
+with fewer layers of wrappings.
+
+### 2.1/no-dateutil-ca2ca5f5a75fbb22.yaml [upgrade]
+The ``python-dateutil`` library is no longer a dependency of Qiskit. Since
+Qiskit 2.0.0 nothing in the library was actively using the library anymore
+and Qiskit didn't actually depend on the library anymore. This release
+removes it from the dependency list so it is not automatically installed
+as a prerequisite anymore. If you were relying on Qiskit to install
+dateutil for you as a dependency you will now need to ensure you're manually
+installing it (which is best practice for direct dependencies).
+
+### 2.1/no-layout-presets-87e0bcde698f002e.yaml [upgrade_transpiler]
+:ref:`The built-in layout plugins <transpiler-preset-stage-layout>` for the present pass
+managers will no longer contain their principal component (e.g. a :class:`.SabreLayout` instance
+for :ref:`the "sabre" stage <transpiler-preset-stage-layout-sabre>`) if no coupling constraints
+are provided.  Previously, the plugins would construct invalid instances of their layout passes,
+under an assumption that separate logic would prevent the passes from executing and raising
+exceptions.
+
+This should have no meaningful effect on the use of the preset pass managers or the plugins,
+since it was already never valid to call the passes in an invalid state .
+
+### 2.1/no-sympy-19687d5ca814042c.yaml [upgrade]
+``sympy`` is no longer a requirement for installing Qiskit. After the migration to
+a Rust based symbolic engine for the :class:`.ParameterExpression` class the uses
+of SymPy are isolated to some visualization utilities, the :class:`.TemplateOptimization`
+transpiler pass, :meth:`.ParameterExpression.sympify` (which is explicitly for SymPy interoperability)
+and :meth:`.SparsePauliOp.simplify` if using parameterized coefficients. This functionality is
+not the most commonly used so SymPy is now treated as an optional dependency and those functions
+will raise a :class:`.MissingOptionalLibrary` exception if they're used and SymPy is not
+installed.
+
+### 2.1/parameter-expression-rs-6fddbb2556b7e1f7.yaml [upgrade_circuits]
+Qiskit now uses its own, Rust-based symbolic expression library to implement
+the internals of :class:`.ParameterExpression` and :class:`.Parameter`. As this is
+a new implementation of the core symbolic math engine used for
+:class:`.ParameterExpression` there might be minor differences in
+the exact behavior of some functionality. It should always produce
+equivalent results for the documented API. Please open an issue if there
+are any problems with correctness found.
+
+### 2.1/parameter-expression-rs-6fddbb2556b7e1f7.yaml [upgrade]
+The dependency on ``symengine`` which was used for building :class:`.ParameterExpression`
+objects has been removed. It has been replaced by a internal symbolic engine and is no
+longer required for core functionality in Qiskit. The only exception is that symengine
+was embedded into QPY formats 10, 11, and 12 so it is still required if you are
+deserializing those formats. The dependency on symengine for :func:`.qpy.load` was made
+explicitly optional in 2.0.0, but if you were previously relying on symengine getting
+installed by default for this functionality you will now need to manually install it
+to load the payload.
+
+### 2.1/sk-rust-cfd5b85115e7e858.yaml [upgrade_synthesis]
+The serialization format in for basic approximations in the Solovay Kitaev algorithms has
+been changed from ``.npy`` to another binary format, based on Rust's ``serde`` and ``bincode``.
+All routines loading basic approximations (such as :func:`.generate_basic_approximations`,
+:meth:`.SolovayKitaevDecomposition.load_basic_approximations` or the initializer of
+:class:`.SolovayKitaev`) still support loading the legacy format.  Any new file, however, will
+be stored in the new format.  If you relied on the old format, downgrade Qiskit to <2.2
+and store the required files.
+
+### 2.1/sk-rust-cfd5b85115e7e858.yaml [upgrade_synthesis]
+The default values for :class:`.SolovayKitaev` (and related classes) have increased to
+``depth=12`` and ``reps=5``. This is due to the underlying implementation now being in Rust,
+which allows us to increase the default precision, while still being significantly faster
+than the previous Python version.
+
+### 2.2/VanRentergem_modular_adder-957957b56b8e57fb.yaml [upgrade_circuits]
+The circuit definition of :class:`.ModularAdderGate` has been upgraded to use
+:func:`.adder_modular_v17`. To obtain the old behaviour, use the definition of
+:func:`.adder_qft_d00` instead.
+
+### 2.2/bump-msrv-185-42b9306217cb816a.yaml [upgrade]
+The minimum support Rust version for building Qiskit from source (including
+building the C API in standalone mode) has been increased from Rust 1.79 to
+Rust 1.85. This change was necessary to enable using a newer version of the
+Rust linear algebra library `faer <https://crates.io/crates/faer>`__ that is
+used inside Qiskit. There were issues identified when running Qiskit on
+Windows with the previous version of faer. These were fixed in the newer
+release, however a newer version of the Rust compiler is required to build
+the newer version of faer.
+
+### 2.2/c-api-version-support-55b018bf9552db1f.yaml [deprecations_c]
+Deprecated the macro ``QISKIT_VERSION_NUMERIC`` in favor of the direct replacement
+``QISKIT_GET_VERSION_HEX``. This macro can be used to generate a hexanumeric version format
+from decimal version numbers.
+
+### 2.2/cbindgen-usize-to-size_t-544294518fdfcbb0.yaml [upgrade_c]
+Changed the behavior of `cbindgen` to map Rust's `usize` type to C's `size_t` in the generated C API. This makes `usize`
+struct fields, function parameters and function return values accurately aligned in their variable type to their intended
+usage in C.
+
+### 2.2/default-transpile-properties-610c0f16ec967f34.yaml [upgrade_transpiler]
+The circuit :class:`.PassManager` now always sets the properties ``original_circuit_indices``
+and ``num_input_qubits`` before execution starts on individual passes.  These are properties of
+the input circuit, which it was previously up to individual passes to set, often as a side
+effect of their primary purpose.
+
+### 2.2/deprecate-circuit-libraries-d39877bc0e962f05.yaml [deprecations_circuits]
+The following classes in the circuit library are deprecated as of Qiskit 2.2
+and will be removed in Qiskit 3.0. They have been replaced with modern gate equivalents.
+
+  * :class:`.ExactReciprocal` ``-->`` :class:`.ExactReciprocalGate`
+  * :class:`.LinearAmplitudeFunction` ``-->`` :class:`.LinearAmplitudeFunctionGate`
+  * :class:`.PhaseOracle` ``-->`` :class:`.PhaseOracleGate`
+  * :class:`.PiecewisePolynomialPauliRotations` ``-->`` :class:`.PiecewisePolynomialPauliRotationsGate`
+  * :class:`.QuantumVolume` ``-->`` :func:`.quantum_volume`
+
+### 2.2/fix-controlled-mcx-gates-6972270a555fe418.yaml [upgrade_circuits]
+The methods :meth:`.XGate.control`, :meth:`.CXGate.control`, :meth:`.CCXGate.control`,
+:meth:`.C3XGate.control`, :meth:`.C4XGate.control`, and  :meth:`.MCXGate.control` no
+longer return an :class:`.AnnotatedOperation` when the argument ``annotated`` is set to
+``True``, and instead return the same explicit :class:`.MCXGate` that one would get when 
+``annotated`` is ``False``. This is consistent with how the argument ``annotated`` is
+used across the standard circuit library, where we generally avoid introducing an
+:class:`.AnnotatedOperation` when a native gate class is already available. In practice,
+this leads to more efficient decompositions of control-annotated gates in the MCX family.
+
+### 2.2/improve-qsd-zxz-block-decomposition-73a1a9e155ccc809.yaml [upgrade_synthesis]
+The default values of the arguments ``opt_a1`` and ``opt_a2`` of :func:`.qs_decomposition`
+are now ``opt_a1 = None`` and ``opt_a2 = None``. The new defaults will choose the
+optimal value based on whether the input unitary for the ``mat`` argument is controlled
+or not to result in the minimal :class:`.CXGate` count by default. If you require the previous
+behavior you can explicitly call ``opt_a1 = True`` and ``opt_a2 = True`` to maintain the same
+behavior as previous releases.
+
+### 2.2/sparsepauliop-assign_parameters-dtype-c0fef1f957beb1b2.yaml [upgrade_quantum_info]
+:meth:`.SparsePauliOp.assign_parameters` will now set the dtype of the output
+:attr:`~.SparsePauliOp.coeffs` array to :class:`complex` if all parameters are fully bound to
+numeric values.
+
+### 2.3/add-name-field-targetentry-1643769a9bf3554d.yaml [upgrade_c]
+The :c:func:`qk_target_entry_new_fixed` functions have a new parameter ``name`` to set the name of the target entry.
+
+### 2.3/add-sparseobservable-qpy-efe8ce85401b04c0.yaml [upgrade]
+QPY has been upgraded to version 17 to support :class:`.SparseObservable` serialization
+by introducing the ``SPARSE_OBSERVABLE`` format.
+In particular, this allows to serialize :class:`.PauliEvolutionGate` objects that internally 
+use this operator and the payload of the evolution gate is updated. 
+See :mod:`qiskit.qpy` for more details on the updated payloads.
+
+### 2.3/clib-definition-noname-75d0daf1355f4038.yaml [upgrade_circuits]
+The names of the circuits produced as definitions of standard circuit library gates are now set to ``None``.
+Previously, these circuits had the same name as the gate, making it very easy to construct
+opaque gates with names matching a standard gate. This violates a common assumption in Qiskit,
+where standard gate names should be unique.
+
+### 2.3/control-flow-rs-639506776f571c86.yaml [upgrade_circuits]
+The internal representation of :class:`.ControlFlowOp`\ s has changed when
+they're added to a :class:`.QuantumCircuit`. The object stored in the circuit 
+and returned on future access will not necessarily be the same instance added
+to the circuit. This was never guaranteed to be the case and mutating control
+flow operation objects directly or by reference was unsound and always
+likely to corrupt the circuit.
+
+As with all in-place mutations to Python objects stored within a :class:`.QuantumCircuit` or
+:class:`.DAGCircuit`, you must re-assign the instruction to the circuit in order for Rust space
+to pick up the modifications.  For example, when adding annotations to a :class:`.BoxOp` that is
+already on a circuit, a transpiler pass should make sure to use :meth:`.DAGCircuit.substitute_node`
+to update the Rust-space object::
+
+  from qiskit.circuit import QuantumCircuit, Annotation
+
+  class MyAnnotation(Annotation):
+      namespace = "my"
+
+  qc = QuantumCircuit(2)
+  with qc.box():
+      qc.cx(0, 1)
+  dag = qc.to_dag()
+
+  # Modifications to the box's annotations in-place require
+  # writing back the information to Rust space.
+  box_node = next(dag.topological_op_nodes())
+  box_node.op.annotations.append(MyAnnotation())
+
+  # Write back the operation.
+  dag.substitute_node(box_node, box_node.op)
+
+### 2.3/control-flow-rs-639506776f571c86.yaml [upgrade_circuits]
+Transpiler performance in the presence of :class:`.ControlFlowOp` instructions, including
+:class:`.BoxOp`, is expected to be temporarily worse in Qiskit 2.3, as we transition the internal
+representation of control flow from its previously Python-centred version to a Rust-native one.
+We expect the performance to improve again in Qiskit 2.4, and to enable us to resolve
+long-standing API deficiencies in transpiler passes acting on control-flow operations.
+
+### 2.3/control-flow-rs-639506776f571c86.yaml [upgrade_circuits]
+The blocks of :class:`.ControlFlowOp` instances will no longer track :attr:`~.QuantumCircuit.name`
+or :attr:`~.QuantumCircuit.metadata` fields.  These were already unsettable with the control-flow
+builder interface, and their existence was an unintended implementation detail rather than an
+intentional API.
+
+### 2.3/deprecate-control-annotated-none-223bda4f23ce74e9.yaml [deprecations_circuits]
+Since Qiskit 1.0, the methods :meth:`.Gate.control` and :meth:`.QuantumCircuit.control`
+accept the argument ``annotated`` which can be either ``False``, ``True`` or ``None``.
+Presently, a controlled gate is represented using a dedicated controlled-gate class
+when it exists, regardless of the value of ``annotated``, for instance a two-controlled
+version of an  :class:`.XGate` is a :class:`.CCXGate`. If a dedicated controlled-gate
+class does not exist, the controlled gate is represented as a :class:`.ControlledGate`
+when ``annotated=False`` and as an :class:`.AnnotatedOperation` when ``annotated=True``.
+The default value ``annotated=None`` is treated exactly the same as ``False``. 
+
+In Qiskit 3.0, we will no longer allow setting ``annotated=None`` and instead change
+set the default to ``annotated=True``. This is recommended, as it defers the
+construction of the controlled circuit from the circuit construction to the transpiler,
+and enables additional controlled-gate optimizations, typically leading to higher-quality
+circuits (especially for hierarhical circuits).
+
+However, you will still be able to explicitly set ``annotated=False`` to preserve the
+previous behavior.
+
+### 2.3/deprecate-sk-legacy-format-7e2770aa302ce6d3.yaml [deprecations_transpiler]
+Deprecated the legacy serialization format used in :class:`.SolovayKitaevDecomposition`,
+which was based on pickling the basic approximations in form of a Python dictionary.
+The loading process is a potential security vulnerability and should only be used with trusted files.
+The new serialization format avoids this vulnerability.
+The functions to generate the legacy format, :func:`.generate_basic_approximations`, and load it,
+:meth:`.SolovayKitaevDecomposition.load_basic_approximations` and in the initializer
+of :class:`.SolovayKitaevDecomposition`, have been deprecated.
+Instead, use :meth:`.SolovayKitaevDecomposition.save_basic_approximations` to generate a format
+that can safely be loaded in the class initializer.
+
+### 2.3/drop-python3.9-6aedf82b4aa9ad54.yaml [upgrade_misc]
+The minimum supported version of Python is now 3.10, following the end of life of Python 3.9
+and deprecation warnings in Qiskit since version 2.1.
+
+### 2.3/fix-consolidate-blocks-reuse-a18828999cef56ee.yaml [upgrade]
+:class:`.ConsolidateBlocks` now reads a :class:`.PropertySet` key ``ConsolidateBlocks_qubit_map``
+on entry.  This key and its value are not public and should not be read or written to by other
+passes.
+
+### 2.3/macos-x86_64-tier-2-023a00d34984665f.yaml [upgrade]
+Support for macOS x86_64 has been downgraded from tier 1 to tier 2. This means that
+tests are no longer run on the platform for every proposed change to Qiskit and that
+the platform is only tested when building the wheels for publishing at release time.
+This change was due to Apple marking the platform support as deprecated and will no
+longer continue supporting the CPU architecture on their platform. Subsequently
+Github decreasing their support for using the platform in Github actions which Qiskit
+relies on for CI resources to run tests.
+
+While platform support hasn't been removed yet it is worth pointing out that this
+will likely happen in the lead up to Fall 2027 when Github has documented that they
+will retire the only images with support for running on x86_64 macOS. [#]_
+
+.. [#] https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/
+
+### 2.3/move-wrap-angles-registry-7fa4f1eb8dd6cdc0.yaml [upgrade_transpiler]
+The preferred location for the default registry for the :class:`.WrapAngles` transpiler pass is
+now :attr:`.WrapAngles.DEFAULT_REGISTRY`.  The previous deeply nested
+:data:`.WRAP_ANGLES_REGISTRY` path will continue to work for backwards compatibility, but we
+encourage downstream packages to use the new location.  The previous path was an oversight in
+Qiskit 2.2, and traverse modules that were never intended to be part of the public API.
+
+### 2.3/reduce-vf2post-limits-6a6ff25491f8ac4f.yaml [upgrade_transpiler]
+The maximum call and trial limits for the exact-matching run of :class:`.VF2PostLayout` at
+``optimization_level=3`` have been reduced to avoid excessive runtimes for highly symmetric
+trial circuits being mapped to large coupling maps.
+
+### 2.3/statevector-identity-expval-performance-2b1a7b9f5d86c1d5.yaml [upgrade_quantum_info]
+Improved the performance of :meth:`.Statevector.expectation_value` for
+all-identity Pauli operators by relying on the optimized general-case
+implementation instead of a dedicated shortcut that scaled poorly with
+the number of qubits.
+
+### 2.3/update-gate-control-methods-3d6ea2619fab86fe.yaml [upgrade_circuits]
+The method ``gate.control`` no longer returns an :class:`.AnnotatedOperation` when
+the argument ``annotated`` is set to ``True`` when a native controlled-gate class
+is available. This change is consistent with how the argument ``annotated``
+is used across the standard circuit library, and enables more efficient decompositions
+of control-annotated gates. The affected gates are:
+
+* Single-controlled ``H``, ``S``, ``Sdg``, ``U3``, ``Y``, ``Z``, ``SX``, ``RX``, ``RY``,
+  ``RZ``, ``Swap`` and ``CZ`` gates;
+
+* Double-controlled ``Z``-gate;
+
+* arbitrarily-controlled ``Phase``, ``CPhase``, ``MCPhase``, ``U1``, ``CU1``, ``MCU1``
+  and ``MCMT`` gates.
+
+### 2.3/update-gate-control-methods-3d6ea2619fab86fe.yaml [upgrade_circuits]
+The default value of the argument ``annotated`` in :meth:`QuantumCircuit.control` is now
+``None`` instead of ``False``. This does not affect the actual circuits, but is consistent
+with the default value of ``annotated`` used across the circuit library.
+
+### 2.3/vf2-updates-51c215bb041f2c0f.yaml [upgrade_transpiler]
+While the interface to :class:`.VF2Layout` and :class:`.VF2PostLayout` remain logically the
+same, the ``max_trials`` argument now has much less effect as a runtime limiter, other than when
+set to the value ``1``.  This is because, with the new on-the-fly score-and-prune algorithm used
+internally by the class, "complete" layouts are encountered far more rarely, and the count of
+"trials" only increments when a new layout is encountered that is better in error rate than a
+previous one.  You should instead use ``call_limit`` as the deterministic runtime limiter; where
+``max_trials`` measures complete layouts encountered, ``call_limit`` measures partial-layout
+extensions.
+
+### 2.3/vf2-updates-51c215bb041f2c0f.yaml [deprecations_c]
+The function :c:func:`qk_transpiler_pass_standalone_vf2_layout` is deprecated, as callers should
+now use :c:func:`qk_transpiler_pass_standalone_vf2_layout_average`.  The new function name is
+more descriptive of the scoring heuristic, and the API allows encapsulated access to the whole
+new configuration object, including the two-limit form of ``call_limit``.
+
+This deprecation is not entirely necessary for users, but with the C API still explicitly
+unstable, we are using this as a trial of managing deprecations and compiler-specific warnings
+in the C API, before we reach stability guarantees.
+
+### 2.4/bump-manylinux-1e139c60ca73b7b4.yaml [upgrade_misc]
+Qiskit now builds on the `manylinux_2_28 image <https://github.com/pypa/manylinux?tab=readme-ov-file#manylinux_2_28-almalinux-8-based>`__,
+which effectively increases the required version of ``glibc`` on Linux hosts to 2.28, up from 2.17.
+This should be supported on Debian 10+ (buster), Ubuntu 18.10+ (cosmic), Fedora 29+ and RHEL 8+.
+
+NumPy on Python 3.14 already requires glibc 2.28, so in practice, Qiskit was already not usable on platforms limited to the manylinux2014 dependencies
+with later Python versions.  The glibc version was updated for all Python versions for consistency
+in the build.
+
+It may continue to be possible to build Qiskit from source using older versions of ``glibc``, though this will no longer be tested in CI.
+
+### 2.4/c-python-circuit-8134e518a12612af.yaml [upgrade_c]
+:c:func:`qk_circuit_to_python` no longer returns a complete :class:`.QuantumCircuit`, but only the type of :attr:`.QuantumCircuit._data`.  The new method :c:func:`qk_circuit_to_python_full` provides the old functionality.
+
+### 2.4/c-python-obs-07a063ccc4a75e6c.yaml [upgrade_c]
+:c:func:`qk_obs_to_python` now both requires and takes ownership of the given observable.  You now must not free the observable after calling this function.  This is consistent with all other ``*_to_python`` functions in the C API, and avoids the overhead of cloning the data.
+
+### 2.4/csplayout-seed-change-907ae581a22ed14a.yaml [upgrade_transpiler]
+The internal random number generator usage for the :class:`.CSPLayout` pass
+has been changed. This means that for a fixed seed the pass will potentially
+return different results from previous releases. The seed for seed results
+are not a guaranteed between releases for the :mod:`~qiskit.transpiler`
+but if you were relying on the exact results from this pass you can run the
+pass in an early release and use :mod:`~qiskit.qpy` to save the output and
+load it with the latest release.
+
+### 2.4/deprecate-c-optimize-1q-754e351607af84e8.yaml [deprecations_c]
+Deprecate the :c:func:`qk_transpiler_standalone_optimize_1q_sequences` in favor of using :c:func:`qk_transpiler_pass_standalone_optimize_1q_sequences` as it sticks closer to the naming convention of the C standalone transpiler passes.
+
+### 2.4/fix_qasm3_export_for_loop-23429092276a53fa.yaml [upgrade_qasm]
+Previous OpenQASM 3 code generated by :mod:`qiskit.qasm3` did not include the type in the iterator variable. The exporter now includes an explicit type, following the OpenQASM 3.0 specification.
+
+### 2.4/qk-gate-param-e86fb60fa75bd7e8.yaml [upgrade_c]
+:c:member:`QkInstruction.params` was changed from a pointer to ``double`` to a pointer
+to ``const QkParam *`` objects. This change happened because gate parameters in the
+C API are no longer restricted to fixed numeric values, but may also be parameterized
+expressions with unbound symbols, which are represented by a ``QkParam *``.
+
+### 2.4/remove-old-c-version-b44a21055da7d293.yaml [upgrade_c]
+The `QISKIT_VERSION_NUMERIC` symbol was removed from the header file, after being
+marked deprecated in Qiskit 2.2.  Use `QISKIT_VERSION_HEX` instead, which correctly
+includes information about the pre-release status.
+
+### 2.4/target-c-api-qkparams-12c6c57e99582b2b.yaml [upgrade_c]
+Modified :c:struct:`QkTargetOp` to use :c:struct:`QkParam` as the type for its :c:member:`QkTargetOp.params` attribute. Allowing users to access any free or fixed parameter in an operation.
+
+### 2.4/upgrade_solovay_kitaev_serialization-8435ea81163255fa.yaml [upgrade_synthesis]
+The serialization format used by
+:meth:`.SolovayKitaevDecomposition.save_basic_approximations` and
+:meth:`.SolovayKitaevDecomposition.load_basic_approximations` has been
+upgraded. Files saved with Qiskit 2.3 or earlier will not be compatible
+with Qiskit 2.4 or later.
+
+### 2.4/vf2post-in-c-transpile-0228cfd71fcbf18b.yaml [upgrade_c]
+The :c:func:`qk_transpile_stage_optimization` function has a new required argument, ``layout`` which
+takes a mutable pointer to a :c:struct:`QkTranspileLayout` object which represents the layout of
+the transpile pipeline up until that point. Typically this will be the object as returned from
+:c:func:`qk_transpile_stage_layout` and :c:func:`qk_transpile_stage_routing`. This is necessary
+because at optimization level 3 the optimization stage will run the :class:`.VF2PostLayout` pass
+which can change the layout and that needs to be tracked when running the stage.
+
+### 2.5/bump-numpy-1d0810023b17c90c.yaml [upgrade_misc]
+The minimum required version of NumPy is now 2.0, consistent with `SPEC 0 recommendations <https://scientific-python.org/specs/spec-0000/>`__.
+
+### 2.5/deprecation_15004-27fdb0281d08d502.yaml [deprecations_synthesis]
+Several behaviors of arguments of :func:`.qs_decomposition` are now deprecated and will be
+removed in Qiskit v3.0.
+
+* Setting ``opt_a1`` and ``opt_a2`` is no longer necessary; the function automatically determines
+  whether the optimizations can apply.
+
+* ``decomposer_1q`` and ``decomposer_2q`` should be instances of
+  :class:`.OneQubitEulerDecomposer` or :class:`.TwoQubitBasisDecomposer`, respectively; using
+  arbitrary Python callables is non-performant compared to the Rust core.
+
+### 2.5/fix-parameterexpression-replay-154ba293a5c598ed.yaml [issues]
+Qiskit v2.2 and v2.3 can generate unreadable QPY files for circuits containing a
+:class:`.ParameterExpression` where all the contained :class:`.Parameter` instances were
+cancelled out of the final expression.  For example, if the expression ``0*x + 1.5`` appears in
+a circuit, Qiskit v2.2 and v2.3 will both produce a QPY file that cannot be read by any version
+of Qiskit, including themselves and v2.4, due to errors in the QPY generation.
+
+This error will typically appear (in Qiskit v2.4, at least) as a :exc:`.QpyError` with a message
+such as "malformed expression: stack was empty before expression completed".
+
+### 2.5/no-warn-vector-qpy-28ecc9aefafcfd8e.yaml [issues]
+QPY files generated by ``qiskit-terra`` v0.24 and prior may define :class:`.ParameterVector`
+instances whose elements have disconnected :attr:`.Parameter.uuid`
+attributes, which cannot be completely round-tripped.  Prior to this version of Qiskit, QPY
+would emit a warning if it detected an implicit :class:`.ParameterVector` that had not been
+completely reconstructed.  QPY will no longer warn in this situation.
+
+In order to observe the dangerous behavior, all the following are required:
+
+* you load two separate QPY circuit payloads (in the same file, or separate files) generated by
+  ``qiskit-terra`` v0.24 or earlier.
+* the two circuits use :class:`.ParameterVectorElement` instances derived from the same
+  :class:`.ParameterVector`.
+* one circuit uses a particular element from the vector, and the other does not use it.
+* you attempt to compare the directly deserialized :class:`.ParameterVectorElement` from the
+  circuit that used it to the same element index, but retrieved through the
+  :attr:`.ParameterVectorElement.vector` backreference of a different element from the circuit
+  that does not use the compared element.
+
+The warning has been removed because in modern Qiskit it is a false positive far more often than
+it indicates an observed problem.  Qiskit v2.5 onwards in fact will create an implicit
+:class:`.ParameterVector` whose elements compare equal between circuits.
+
+### 2.5/numpy-policy-97fd8af2da27715b.yaml [upgrade_misc]
+Qiskit now has a formal dependency-version policy, tracked in the
+`repository's contributing documentation
+<https://github.com/Qiskit/qiskit/blob/main/CONTRIBUTING.md#using-dependencies>`__.
+This is:
+
+* NumPy and SciPy follow the scientific Python community's `SPEC 0
+  <https://scientific-python.org/specs/spec-0000/>`__ (two years of support);
+* All other Python and Rust dependencies have no constraints beyond platform support;
+* Optional, build-only, and developer-only Python dependencies have no constraints, and do not need
+  to support all runtime versions of Python or host platforms.
+
+### 2.5/remove_commutation_cache-545d7a087023f735.yaml [deprecations_circuits]
+The :class:`.CommutationChecker` no longer maintains an internal cache of commutation
+relationships.  The following items are therefore now deprecated, and will be removed in Qiskit
+v3.0:
+
+* the ``cache_max_entries`` argument of the contructor; setting this now has no effect.
+* :meth:`~.CommutationChecker.clear_cached_commutations` method; calling this has no effect.
+* the :meth:`~.CommutationChecker.num_cached_entries` method; calling this will always return 0.
+

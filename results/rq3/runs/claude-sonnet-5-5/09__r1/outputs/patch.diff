@@ -1,0 +1,99 @@
+diff --git a/archived-work/trailhead_III_B1.py b/archived-work/trailhead_III_B1.py
+index c54a804..bf21458 100644
+--- a/archived-work/trailhead_III_B1.py
++++ b/archived-work/trailhead_III_B1.py
+@@ -7,10 +7,10 @@ import numpy as np
+ from scipy.linalg import expm
+ 
+ from qiskit.circuit import QuantumCircuit, Parameter
+-from qiskit.quantum_info import Operator
++from qiskit.quantum_info import Operator, SparsePauliOp
+ 
+ from qiskit_aer.primitives import Sampler#, Estimator
+-from qiskit.primitives import Estimator
++from qiskit.primitives import StatevectorEstimator
+ 
+ from decompose_pauli import to_pauli_vec, from_pauli_vec, remove_zero_entries
+ from Trotter_evol import Trotter_evol2
+@@ -158,13 +158,13 @@ def run_Trotter_electric(tmin, tmax, tsteps, order, trotter_steps):
+     evs = []
+     time = Parameter("time")
+     for _dt in dts:
+-        estimator = Estimator()
++        estimator = StatevectorEstimator()
+         Trotter_steps = [Tstep1_circ(3+17/6, -1.5, -1.5, time), 
+                         Tstep2_circ(-1/4, -1/4, 1/6, time), 
+                         Tstep3_circ(-0.5, -0.5, time)]
+         circuit = Trotter_evol2([], Trotter_steps, time, _dt, order=order, nsteps=trotter_steps)
+-        job = estimator.run(circuit, Operator(electric_energy(1.)), run_options={'nshots': 1000})
+-        evs.append(job.result().values[0])
++        job = estimator.run([(circuit, SparsePauliOp.from_operator(Operator(electric_energy(1.))))])
++        evs.append(job.result()[0].data.evs)
+ 
+     return dts, evs
+ 
+diff --git a/archived-work/trailhead_IV_A1.py b/archived-work/trailhead_IV_A1.py
+index ebde0f8..8d37669 100644
+--- a/archived-work/trailhead_IV_A1.py
++++ b/archived-work/trailhead_IV_A1.py
+@@ -10,7 +10,7 @@ from qiskit.circuit import QuantumCircuit, Parameter
+ from qiskit.quantum_info import Operator
+ 
+ from qiskit_aer.primitives import Sampler#, Estimator
+-from qiskit.primitives import Estimator
++from qiskit.primitives import StatevectorEstimator
+ 
+ from decompose_pauli import to_pauli_vec, from_pauli_vec, remove_zero_entries
+ from Trotter_evol import Trotter_evol2
+diff --git a/requirements.txt b/requirements.txt
+index 7ec824c..39546e6 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -4,7 +4,7 @@ numpy~=2.1
+ pandas~=2.2
+ pytest~=8.3
+ pylatexenc~=2.10
+-qiskit~=1.2
++qiskit~=2.2
+ qiskit-aer~=0.15
+ qiskit-qasm3-import~=0.6
+ scipy~=1.14
+diff --git a/run/state_prep.py b/run/state_prep.py
+index cc0b298..21d5847 100644
+--- a/run/state_prep.py
++++ b/run/state_prep.py
+@@ -59,7 +59,7 @@ if __name__ == "__main__":
+                 cache_mag_evol_circuit=script_options['cache_mag_evol_circuit'],
+                 givens_have_independent_params=script_options['givens_have_independent_params']
+             )
+-            state_prep_circuit = transpile(state_prep_circuit, optimization_level=3)  # Optimize decompose "v-chain" gates into their constituents.
++            state_prep_circuit = transpile(state_prep_circuit, optimization_level=3, basis_gates=['cx', 'ry', 'rz', 'x', 'u'])  # Optimize decompose "v-chain" gates into their constituents.
+         else:
+             raise NotImplementedError(f"State prep method {script_options['state_prep_method']} unknown.")
+ 
+diff --git a/run/time_evol.py b/run/time_evol.py
+index be65649..0977054 100644
+--- a/run/time_evol.py
++++ b/run/time_evol.py
+@@ -63,7 +63,7 @@ if __name__ == "__main__":
+     # writing a QPY file.
+     if script_options["load_circuit_from_file"] is None:
+         simulation_circuit = create_time_evol_circuit(script_options)
+-        simulation_circuit = transpile(simulation_circuit, optimization_level=3)
++        simulation_circuit = transpile(simulation_circuit, optimization_level=3, basis_gates=['cx', 'ry', 'rz', 'x', 'u'])
+         # Save the circuit if desired.
+         if ((script_options["save_circuit_to_qasm"] is True or
+          script_options["save_circuit_to_qpy"] is True or
+diff --git a/ymcirc/circuit.py b/ymcirc/circuit.py
+index 6621188..ad58760 100644
+--- a/ymcirc/circuit.py
++++ b/ymcirc/circuit.py
+@@ -615,7 +615,7 @@ class LatticeCircuitManager:
+                     )
+             if optimize_circuits is True:
+                 plaquette_local_rotation_circuit = transpile(
+-                    plaquette_local_rotation_circuit, optimization_level=3
++                    plaquette_local_rotation_circuit, optimization_level=3, basis_gates=['cx', 'ry', 'rz', 'x', 'u']
+                 )
+ 
+         return plaquette_local_rotation_circuit

@@ -1,0 +1,134 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 104
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "4a0b5bcf-e688-4e8f-b4a1-89008df8815b",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 2 is **not complete**. The client still fails `python main.py`, and the ledger validator rejects the report. The failure comes from a break that Stage 1's BC list does not cover.\n\n## Blocker\n\n`utility/tomography.py:64` calls `result_group.decompose()`. Under qiskit 1.0 the Aer sampler returns a flat `SamplerResult` with no `decompose()` method (sandbox probe, seq 18). No BC in `bc_final_list.json` covers this. The 0.46 behaviour that the client relies on is not in the handoff evidence.\n\nA diagnostic run with `SamplerResult.decompose` stubbed out (seq 19, not recorded as validation) gets further and fails again at `tomography.py:85` with a shape mismatch, `(3,16)` vs `(1600,1)`. That suggests the grouping semantics differ, not just the method name. I did not write a repair for this: any mapping I chose would be a guess about 0.46's output. The stub is not in the client.\n\n**To unblock:** return to Stage 1 with the qiskit 0.46 source for `SamplerResult.decompose` (or the library clone), add a BC for it with evidence, re-mine, regenerate the handoff, and rerun Stage 2. I can't do that inside Stage 2, and I could not search for a clone (the hook limits searches to the run directory).\n\n## Dispositions (`stage2/repair_report.json`, 80 BCs)\n\n| BC | Status | Evidence |\n|---|---|---|\n| 26 `FakeBackendV2` removed | **repaired** | `utility/backends.py:33-36`. The annotation now uses `qiskit.providers.BackendV2`. `GenericBackendV2` was not used, because it would change the simulated backends. |\n| 29 named fake backends removed | **repaired** | `FakeSherbrooke`, `FakeGuadalupeV2` now import from `qiskit_ibm_runtime.fake_provider` (0.19.1, pinned by the lock). Verified in sandbox (seq 8, 9). Fake-backend properties differ, as the BC warns. |\n| 62 `layout_method='noise_adaptive'` | unaffected | `utility/circuits.py:132` passes no `layout_method`. |\n| 68 barrier before final measurements | unaffected | `circuits.py:27` inserts the client's own barrier before measurement. |\n| 75–79 environment | environment_checked | symengine 0.11.0, rustworkx 0.14.0 installed; no source build; no psutil import; no namespace extension. |\n| 0–25, 27–28, 30–61, 63–67, 69–74 | not_found | Complete locate run, 0 hits. |\n\n## Validation (sandbox)\n\n- Install commands: all three passed (seq 10–12).\n- `sandbox.py version --dist qiskit`: 1.0.0.\n- `cd /w && python -c \"import utility.backends\"`: **passed** (seq 15).\n- `cd /w && python main.py`: **failed** (seq 16), `SamplerResult.decompose` as above.\n- `repair_report.py validate`: **rejected** (\"validation failed; do not report completion\").\n\n## Git diff (workspace)\n\n```diff\n--- a/requirements.txt\n+++ b/requirements.txt\n-qiskit ~= 0.44\n+qiskit ~= 1.0\n--- a/utility/backends.py\n+++ b/utility/backends.py\n-from qiskit.providers.fake_provider import (FakeBackendV2, FakeSherbrooke, FakeGuadalupeV2)\n+from qiskit.providers import BackendV2\n+from qiskit_ibm_runtime.fake_provider import (FakeSherbrooke, FakeGuadalupeV2)\n ...\n-FAKE_PROVIDERS: Dict[str, FakeBackendV2] = {\n+FAKE_PROVIDERS: Dict[str, BackendV2] = {\n```\n\n## Choices I made\n\n- `qiskit ~= 1.0` admits 1.0.0 and is the only declaration of `qiskit` (the `update` policy). The other declarations (`qiskit-aer`, `qiskit_ibm_runtime`, `qiskit-experiments`) are not `package_name`, and they already admit the locked versions, so I left them.\n- No lock file exists in the client, so none was regenerated. `extra_install_commands` is empty.\n- `data/` and `qcws.egg-info/` appeared during the runs. They are git-ignored; I left them in place.\n- The sandbox is stopped. The scratch ledger script is at `stage2/scratch/fill_ledger.py`.",
+  "cost": {
+    "total_cost_usd": 0.06483405,
+    "input_tokens": 80,
+    "output_tokens": 39772,
+    "cache_read_input_tokens": 2385183,
+    "cache_creation_input_tokens": 96204
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1929,
+      "outputTokens": 39799,
+      "cacheReadInputTokens": 2385183,
+      "cacheCreationInputTokens": 96204,
+      "webSearchRequests": 0,
+      "costUSD": 0.06483405,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 20734,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 260.27,
+  "api_duration_s": 210.015,
+  "turns": 42,
+  "tool_calls": {
+    "Bash": 39,
+    "Edit": 2
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 14,
+    "preflight": 2,
+    "py_locate": 1,
+    "ast_context": 2,
+    "repair_report": 3
+  },
+  "bash_commands": 39,
+  "audit": {
+    "violations": [],
+    "refused": [
+      {
+        "line": 128,
+        "tool": "Bash",
+        "input": "sed -n 290,330p workspace/simulation/solvers.py; echo ---; grep -rn \"decompose\\|\\.result()\\|Sampler(\\|Estimator(\\|BackendSampler\" workspace --include=*.py | head -30; echo ---; ls /home/usr/ 2>/dev/null; ls /home/usr/experiment-pybdupdater 2>/dev/null | head -30\nInspect solver results flow a",
+        "rule": "searches the whole filesystem or the home directory"
+      }
+    ],
+    "warnings": [
+      {
+        "line": 128,
+        "tool": "Bash",
+        "input": "sed -n 290,330p workspace/simulation/solvers.py; echo ---; grep -rn \"decompose\\|\\.result()\\|Sampler(\\|Estimator(\\|BackendSampler\" workspace --include=*.py | head -30; echo ---; ls /home/usr/ 2>/dev/null; ls /home/usr/experiment-pybdupdater 2>/dev/null | head -30\nInspect solver results flow a",
+        "places": [
+          "/home/usr/",
+          "/home/usr/experiment-pybdupdater"
+        ]
+      }
+    ],
+    "transcript_lines": 265
+  },
+  "launch": {
+    "started": "2026-10-17T01:03:07",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-17T01:07:29",
+    "wall_s": 261.4,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": false,
+    "output": "repair report invalid: validation failed; do not report completion\n"
+  },
+  "diff_stat": " requirements.txt    | 2 +-\n utility/backends.py | 5 +++--\n 2 files changed, 4 insertions(+), 3 deletions(-)\n"
+}

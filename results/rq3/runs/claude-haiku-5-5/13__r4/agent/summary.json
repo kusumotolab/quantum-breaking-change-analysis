@@ -1,0 +1,124 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 191
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "77a39c87-f788-48dc-8966-874438fd4c00",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "8596..120d8fc 100644\n--- a/paulicirq/utils/_cirq.py\n+++ b/paulicirq/utils/_cirq.py\n@@ -12,7 +12,7 @@ def get_all_measurement_keys(circuit: cirq.Circuit) -> set:\n     for moment in circuit:\n         for op in moment:\n             if cirq.is_measurement(op):\n-                all_measurement_keys.add(cirq.measurement_key(op))\n+                all_measurement_keys.add(cirq.measurement_key_name(op))\n \n     return all_measurement_keys\n \ndiff --git a/paulicirq/utils/_tf.py b/paulicirq/utils/_tf.py\nindex 76722d7..fd47b92 100644\n--- a/paulicirq/utils/_tf.py\n+++ b/paulicirq/utils/_tf.py\n@@ -65,11 +65,12 @@ def substates(\n     keep_indices: typing.List[int],\n     atol: typing.Union[int, float] = 1e-8\n ) -> tf.Tensor:\n+    @tf.autograph.experimental.do_not_convert\n     def _substate(\n         one_state: tf.Tensor\n     ) -> tf.Tensor:\n         import cirq\n-        one_substate = cirq.subwavefunction(\n+        one_substate = cirq.sub_state_vector(\n             one_state.numpy(), keep_indices=keep_indices, atol=atol\n         )\n         return tf.convert_to_tensor(one_substate)\ndiff --git a/requirements.txt b/requirements.txt\nindex f64e791..2408bf4 100644\n--- a/requirements.txt\n+++ b/requirements.txt\n@@ -1,4 +1,4 @@\n-cirq==0.8.2\n+cirq==0.13.1\n ddt>=1.4.1\n openfermion>=0.10.0\n mpmath\ndiff --git a/setup.py b/setup.py\nindex 36e1c82..b891604 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -17,7 +17,7 @@ description = \"Toolkit for quantum computing based on Cirq.\"\n long_description = open(\"README.md\").read()\n \n install_requires = [\n-    \"cirq==0.5.0\",\n+    \"cirq==0.13.1\",\n     \"ddt\",\n     \"openfermion>=0.10.0\",\n     \"mpmath\"\ndiff --git a/tests/gates_test/pauli_exp_gates_test.py b/tests/gates_test/pauli_exp_gates_test.py\nindex b65bcab..d696582 100644\n--- a/tests/gates_test/pauli_exp_gates_test.py\n+++ b/tests/gates_test/pauli_exp_gates_test.py\n@@ -165,14 +165,14 @@ class PauliWordExpGateTest(unittest.TestCase):\n                     initial_state=initial_state\n                 )  # type: cirq.SimulationTrialResult\n                 # print(circuit)\n-                print(result.final_state)\n+                print(result.final_state_vector)\n                 # print(cirq.unitary(circuit_compressed))\n \n                 results.append(result)\n \n             self.assertTrue(np.allclose(\n-                results[0].final_state,\n-                results[1].final_state,\n+                results[0].final_state_vector,\n+                results[1].final_state_vector,\n                 rtol=1e-4, atol=1e-5\n             ))\n \n@@ -215,6 +215,6 @@ class GlobalPhaseGateTest(unittest.TestCase):\n             circuit = cirq.resolve_parameters(sym_circuit, {\"rad\": rad})\n             result = simulator.simulate(circuit)\n             self.assertTrue(np.allclose(\n-                result.final_state,\n+                result.final_state_vector,\n                 np.exp(1.0j * rad * np.pi) * np.array([1, 0])\n             ))\ndiff --git a/tests/utils.py b/tests/utils.py\nindex b48f216..8d03118 100644\n--- a/tests/utils.py\n+++ b/tests/utils.py\n@@ -63,9 +63,9 @@ def test_op_tree_identical_with_simulator(\n         simulator_2 = cirq.Simulator()\n \n         state_1 = (simulator_1.simulate(circuit_1, initial_state=i)\n-                   .final_state)\n+                   .final_state_vector)\n         state_2 = (simulator_2.simulate(circuit_2, initial_state=i)\n-                   .final_state)\n+                   .final_state_vector)\n \n         testcase.assertTrue(np.allclose(state_1, state_2))\n \ndiff --git a/tests/utils_test.py b/tests/utils_test.py\nindex 6150abe..3f4ed18 100644\n--- a/tests/utils_test.py\n+++ b/tests/utils_test.py\n@@ -176,7 +176,7 @@ class SubstatesTest(unittest.TestCase):\n         with self.assertRaisesRegex(\n             ValueError,\n             re.compile(\n-                \"Input wavefunction could not be factored into pure state over \"\n+                \"Input state vector could not be factored into pure state over \"\n                 \"indices \\[1\\]\"\n             )\n         ):\n```",
+  "cost": {
+    "total_cost_usd": 0.5189343049999999,
+    "input_tokens": 130,
+    "output_tokens": 103167,
+    "cache_read_input_tokens": 6516194,
+    "cache_creation_input_tokens": 183721
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2446,
+      "outputTokens": 103196,
+      "cacheReadInputTokens": 6516194,
+      "cacheCreationInputTokens": 183721,
+      "webSearchRequests": 0,
+      "costUSD": 0.5189343049999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 54344,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 923.661,
+  "api_duration_s": 502.542,
+  "turns": 84,
+  "tool_calls": {
+    "Bash": 59,
+    "Edit": 24
+  },
+  "script_calls": {
+    "sandbox": 35,
+    "handoff": 1,
+    "preflight": 2,
+    "py_locate": 1,
+    "ast_context": 1,
+    "repair_report": 5
+  },
+  "bash_commands": 59,
+  "audit": {
+    "violations": [],
+    "refused": [
+      {
+        "line": 418,
+        "tool": "Bash",
+        "input": "cd /tmp && gh api \"repos/quantumlib/Cirq/contents/cirq/sim/sparse_simulator.py?ref=v0.8.2\" --jq .content 2>/dev/null | base64 -d > /tmp/cirq082_sparse_sim.py 2>/dev/null; ls -la /tmp/cirq082_sparse_sim.py 2>/dev/null; grep -n \"complex64\\|complex128\\|dtype\" /tmp/cirq082_sparse_sim.py 2>/dev/null | he",
+        "rule": "GitHub from a command in Stage 2"
+      }
+    ],
+    "warnings": [],
+    "transcript_lines": 579
+  },
+  "launch": {
+    "started": "2026-10-16T17:06:45",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T17:22:10",
+    "wall_s": 924.6,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "note: changed source files no BC claims: paulicirq/gates/gate_block.py, paulicirq/gates/general_rotation.py, paulicirq/gates/pauli_exp_gates.py, paulicirq/linear_combinations.py, paulicirq/op_tree.py, tests/gates_test/pauli_exp_gates_test.py, tests/utils.py, tests/utils_test.py\nRepair report valid: 38 BC dispositions, validation=passed, cirq==0.13.1 in the sandbox\n"
+  },
+  "diff_stat": " paulicirq/gates/gate_block.py            |  6 ++++--\n paulicirq/gates/general_rotation.py      |  8 ++++----\n paulicirq/gates/hadamard_test_gate.py    |  4 ++--\n paulicirq/gates/overlap_test_gate.py     |  4 ++--\n paulicirq/gates/pauli_exp_gates.py       | 18 ++++++++++++------\n paulicirq/gates/swap_test_gate.py        |  4 ++--\n paulicirq/linear_combinations.py         |  5 +++--\n paulicirq/op_tree.py                     |  4 ++--\n paulicirq/utils/_cirq.py                 |  2 +-\n paulicirq/utils/_tf.py                   |  3 ++-\n requirements.txt                         |  2 +-\n setup.py                                 |  2 +-\n tests/gates_test/pauli_exp_gates_test.py |  8 ++++----\n tests/utils.py                           |  4 ++--\n tests/utils_test.py                      |  2 +-\n 15 files changed, 43 insertions(+), 33 deletions(-)\n"
+}

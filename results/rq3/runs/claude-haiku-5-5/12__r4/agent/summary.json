@@ -1,0 +1,126 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 70
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "2f11e697-e104-47bd-8f38-856fbd33d4d8",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 2 is not complete. Validation fails, and two breaking changes are left `manual`, so the ledger does not validate.\n\n**Blocker:** `qiskit.__qiskit_version__` was removed in qiskit 1.0.2, and it is not in the Stage 1 BC list, so no disposition could be recorded for it. `core.py` imports it, and `tests/test_trial.py` imports it and asserts against it. The tests cannot pass without editing them or shimming the qiskit namespace. I did neither. Stage 1 needs to re-mine this break. Details are in `stage2/unlisted_breaks.md`.\n\n**Setup**\n- Handoff validated. Preflight passed (`stage2/preflight.json`).\n- Locator: 7 hits, all in `docs/guides/03_tracking_qubo.ipynb`.\n- Install commands, the extra install, and the version probe ran in the sandbox. The probe reports `qiskit 1.0.2`, Python 3.11.17.\n- A hook blocked GitHub access during Stage 2, so I could not check the 0.43 side or the upstream notes. Everything below is based on local evidence.\n\n**Dispositions** (`stage2/repair_report.json`)\n- **BC 3 `repaired`:** `qiskit.algorithms` imports in the notebook changed to `qiskit_algorithms`. The call sites use the same names. I checked those names against the installed qiskit-algorithms 0.3.0. The notebook is not executed by any declared command.\n- **BC 19 `manual`:** `widget.py:337` calls `circuit.draw(\"mpl\", ax=axis)` without `style`. The locator missed it because the receiver is untraced; I found it by text search. The old-to-new style mapping is unverified, so I did not pick a style.\n- **BC 50 `environment_checked`:** Python 3.11.17 satisfies the >=3.8 requirement.\n- **BC 51 `manual`:** The fresh env has `qiskit` and no `qiskit-terra`. `docs/requirements-doc.txt` still declares `qiskit-terra>=0.21.1` and `qiskit-ibm-runtime==0.9.3`. That is the old docs stack, outside the validation, so I left it for an owner decision.\n- **The other 48 BCs `not_found`:** zero locator hits, plus a text grep that found no use of the removed names in client code.\n\n**`git diff`**\n```diff\n--- a/docs/guides/03_tracking_qubo.ipynb\n+++ b/docs/guides/03_tracking_qubo.ipynb\n@@ -17,8 +17,8 @@\n-    \"from qiskit.algorithms.minimum_eigensolvers import QAOA, SamplingVQE\\n\",\n-    \"from qiskit.algorithms.optimizers import COBYLA\\n\",\n+    \"from qiskit_algorithms.minimum_eigensolvers import QAOA, SamplingVQE\\n\",\n+    \"from qiskit_algorithms.optimizers import COBYLA\\n\",\n--- a/requirements-dev.txt\n+++ b/requirements-dev.txt\n@@ -11,3 +11,4 @@\n qiskit_optimization==0.5.0\n+qiskit-algorithms==0.3.0\n```\n- `client/requirements.txt` is unchanged. Its `qiskit>=0.43.0` already admits 1.0.2.\n- The companion `qiskit-algorithms==0.3.0` is declared in the root `requirements-dev.txt`, next to the notebook's other dev dependency, `qiskit_optimization`. I chose that file rather than the client's `requirements.txt`. It is also recorded in `extra_install_commands`.\n- The tracked string `\"qiskit.algorithms.optimizers.COBYLA\"` in `add_parameter` was left as is, since it is recorded metadata rather than code.\n\n**Validation** (run after the last edit, on the rebuilt environment)\n\n| Command | exec_seq | Result |\n|---|---|---|\n| `python -c \"import purplecaffeine.core\"` | 23 | failed: `ImportError: __qiskit_version__` |\n| `pytest … test_conf.py test_trial.py test_widget.py test_json.py` | 24 | failed: 4 collection errors, same ImportError |\n\n`repair_report.py validate` returns `repair report invalid: BCs left manual/blocked: [19, 51]`.\n\nNot done:\n- The notebook was not executed.\n- The other BCs in `bc_final_list.json` were not re-checked against upstream sources.",
+  "cost": {
+    "total_cost_usd": 0.05035955499999999,
+    "input_tokens": 74,
+    "output_tokens": 41130,
+    "cache_read_input_tokens": 1877773,
+    "cache_creation_input_tokens": 86389
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2047,
+      "outputTokens": 41157,
+      "cacheReadInputTokens": 1877773,
+      "cacheCreationInputTokens": 86389,
+      "webSearchRequests": 0,
+      "costUSD": 0.05035955499999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 24377,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 224.767,
+  "api_duration_s": 200.46,
+  "turns": 38,
+  "tool_calls": {
+    "Bash": 29,
+    "Read": 3,
+    "Grep": 3,
+    "Edit": 2
+  },
+  "script_calls": {
+    "sandbox": 14,
+    "preflight": 2,
+    "handoff": 1,
+    "py_locate": 1,
+    "ast_context": 1,
+    "repair_report": 5
+  },
+  "bash_commands": 29,
+  "audit": {
+    "violations": [],
+    "refused": [
+      {
+        "line": 78,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/12__r4; PY=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/.tools/bin/python; S=\"$PY skill/scripts/sandbox.py exec --state-dir stage2\"; $S -- 'grep -rln \"__qiskit_version__\" /venv/lib/python3.11/site-packages/qiskit | head; ech",
+        "rule": "GitHub from a command in Stage 2"
+      }
+    ],
+    "warnings": [],
+    "transcript_lines": 236
+  },
+  "launch": {
+    "started": "2026-10-16T16:52:41",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T16:56:27",
+    "wall_s": 225.9,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": false,
+    "output": "repair report invalid: BCs left manual/blocked: [19, 51]\n"
+  },
+  "diff_stat": " docs/guides/03_tracking_qubo.ipynb | 4 ++--\n requirements-dev.txt               | 1 +\n 2 files changed, 3 insertions(+), 2 deletions(-)\n"
+}

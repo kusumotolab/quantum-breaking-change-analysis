@@ -1,0 +1,46 @@
+........................................................................ [ 23%]
+........................................................................ [ 46%]
+........................................................................ [ 69%]
+...................................................F.................... [ 92%]
+......................                                                   [100%]
+=================================== FAILURES ===================================
+______________ test_backend_is_faster_than_standard_backend[7-5] _______________
+
+nqubits = 7, steps = 5
+
+    @pytest.mark.parametrize("nqubits, steps", [(n,s) for n in [7, 8, 10] for s in [5, 100]])
+    def test_backend_is_faster_than_standard_backend(nqubits: int, steps: int):
+        mp_list, _ = generate_random_matrix_products(nqubits, steps=steps)
+    
+        # Time Backend
+        start = time.time()
+        tb = EfficientBackend(nqubits)
+        psi = np.zeros(2**nqubits)
+        psi[0] = 1
+        tb.statevector(mp_list, psi)
+        time_tb = time.time() - start
+    
+        # Time StandardBackend
+        start = time.time()
+        tb = StandardBackend(nqubits)
+        psi = np.zeros(2**nqubits)
+        psi[0] = 1
+        tb.statevector(mp_list, psi)
+        time_triv_tb = time.time() - start
+    
+>       assert time_triv_tb > time_tb, \
+            f"Found that the trivial tb uses less time ({time_triv_tb} s) than the tb ({time_tb} s)."
+E       AssertionError: Found that the trivial tb uses less time (0.0009267330169677734 s) than the tb (0.0009303092956542969 s).
+E       assert 0.0009267330169677734 > 0.0009303092956542969
+
+tests/simulation/test_backend.py:228: AssertionError
+=============================== warnings summary ===============================
+src/quantum_gates/_simulation/backend.py:27
+src/quantum_gates/_simulation/backend.py:27
+  /w/src/quantum_gates/_simulation/backend.py:27: DeprecationWarning: invalid escape sequence \ 
+    """Evaluates the circuits represented as tensor contractions in an trivial manner.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/simulation/test_backend.py::test_backend_is_faster_than_standard_backend[7-5]
+1 failed, 309 passed, 45 deselected, 2 warnings in 14.35s

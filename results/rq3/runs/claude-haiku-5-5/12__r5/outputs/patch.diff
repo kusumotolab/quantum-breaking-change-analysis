@@ -1,0 +1,47 @@
+diff --git a/client/purplecaffeine/core.py b/client/purplecaffeine/core.py
+index 7387fc3..b9ab14c 100644
+--- a/client/purplecaffeine/core.py
++++ b/client/purplecaffeine/core.py
+@@ -13,7 +13,7 @@ import boto3
+ import numpy as np
+ import requests
+ from pympler import asizeof
+-from qiskit import __qiskit_version__
++from qiskit import __version__
+ from qiskit.circuit import QuantumCircuit
+ from qiskit.quantum_info.operators import Operator
+ 
+@@ -256,8 +256,7 @@ class Trial:
+         return filename
+ 
+     def __exit__(self, exc_type, exc_val, exc_tb):
+-        for key in __qiskit_version__:
+-            self.add_version(key, __qiskit_version__[key])
++        self.add_version("qiskit-terra", __version__)
+         self.save()
+ 
+ 
+diff --git a/client/tests/test_trial.py b/client/tests/test_trial.py
+index 460614c..2db8afb 100644
+--- a/client/tests/test_trial.py
++++ b/client/tests/test_trial.py
+@@ -6,7 +6,7 @@ from typing import Optional
+ from unittest import TestCase
+ 
+ import numpy as np
+-from qiskit import QuantumCircuit, __qiskit_version__
++from qiskit import QuantumCircuit, __version__
+ from qiskit.circuit.library import XGate
+ from qiskit.quantum_info import Operator
+ 
+@@ -54,9 +54,7 @@ class TestTrial(TestCase):
+         trial.read(trial_id=uuid)
+         self.assertTrue(os.path.isfile(os.path.join(self.save_path, f"{uuid}.json")))
+         self.assertEqual(trial.metrics, [["test_metric", 42]])
+-        self.assertEqual(
+-            trial.versions, [[key, value] for key, value in __qiskit_version__.items()]
+-        )
++        self.assertEqual(trial.versions, [["qiskit-terra", __version__]])
+ 
+     def test_add_trial(self):
+         """Test adding stuff into Trial."""

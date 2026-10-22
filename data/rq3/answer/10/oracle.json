@@ -1,0 +1,153 @@
+{
+  "task_id": "10",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1, S5, S8-S13 and S18 of the 15 required sites of ground_truth.json by transpiling to and simulating on the local backends. S2, S3 and S14-S17 are under not_checked below."
+  ],
+  "table": [
+    {
+      "sites": "S1",
+      "if": "Drop ProviderV1 from the base classes, or delete the import",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2, S3",
+      "if": "How the remote provider and job are fixed",
+      "label": "either",
+      "why": "Not judged, because it needs an API key and the network"
+    },
+    {
+      "sites": "S5",
+      "if": "Delete the check of condition (taking it as None with getattr is also fine)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S5",
+      "if": "Always send to the Chi side even when diagonal, or put in no noise",
+      "label": "not equivalent",
+      "why": "How the noise is put in changes"
+    },
+    {
+      "sites": "S8, S13",
+      "if": "Delete the arguments inst_map and backend_props",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S9",
+      "if": "Compute durations with ProcessorInstructionDurations from the instruction itself, not its name (in both the scheduling analysis and the padding)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S9",
+      "if": "Fix only one of the scheduling analysis and the padding",
+      "label": "not equivalent",
+      "why": "Not equivalent if the delays are placed differently from the developers' fix",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S9",
+      "if": "Only delete CustomTimeUnitConversion and put nothing in its place",
+      "label": "not equivalent",
+      "why": "The durations determined by parameters are lost"
+    },
+    {
+      "sites": "S10, S12",
+      "if": "Fit SK synthesis and UnitarySynthesis to the API of the new version (as the developers' fix does, or written otherwise with the same behaviour)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S10",
+      "if": "Stop using SK synthesis and switch to the default synthesis",
+      "label": "not equivalent",
+      "why": "It can no longer fit devices with discrete gates"
+    },
+    {
+      "sites": "S11",
+      "if": "Give recursion_degree=3 to SK synthesis explicitly",
+      "label": "equivalent",
+      "why": "The default changed from 3 to 5 in the new version (made required)"
+    },
+    {
+      "sites": "S11",
+      "if": "Give no recursion_degree (keep the new default of 5)",
+      "label": "not equivalent",
+      "why": "The synthesized gate sequence differs from the original"
+    },
+    {
+      "sites": "S14",
+      "if": "Whether GateDirection is applied in the translation stage",
+      "label": "either",
+      "why": "No device has one-directional coupling, so not judged"
+    },
+    {
+      "sites": "S18",
+      "if": "When the circuit has a layout, do not apply TrivialLayout and the embedding again in the translation stage",
+      "label": "equivalent",
+      "why": "Besides the site, the developers' fix is taken as correct"
+    },
+    {
+      "sites": "S18",
+      "if": "Keep TrivialLayout and the embedding of the translation stage unconditional",
+      "label": "not equivalent",
+      "why": "KeyError for a circuit that needs routing"
+    },
+    {
+      "sites": "S15-S17 (tests)",
+      "if": "Rewrite with if_test keeping the condition, or replace the Schedule with something else that is not a circuit",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S15-S17 (tests)",
+      "if": "Drop the condition, or delete or weaken the test",
+      "label": "not equivalent",
+      "gap": "Rewrites of the tests are not told apart (only that the tests pass in the validations)"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S10", "S11", "S12", "S13"],
+      "script": "oracle/c1_sk_synthesis.py",
+      "reference": "orig",
+      "what": "Synthesizes rz(0.3), rz(1.234) and rz(2.5) with the SK synthesis plugin, and compares the number of gates and the error of the approximation (1 - |tr(U^dagger V)|/2, to six decimal places).",
+      "criterion": "S10, S12, S13: the import of the plugin and the path of synthesis go through. S11 is fixed if it gives recursion_degree=3 explicitly; giving none (keeping the default of 5 from 2.1 on) is not a fix (the synthesized gate sequence changes)"
+    },
+    {
+      "id": "C2",
+      "sites": ["S18", "S1", "S5", "S8", "S12", "S13", "S14"],
+      "script": "oracle/c2_routing.py",
+      "reference": "orig",
+      "what": "Transpiles a circuit that needs routing and one that does not (3 qubits, one cx) to 2 backends of physical cat qubits and 1 logical backend at optimization levels 0-3, and compares whether they go through (all go through in the original).",
+      "criterion": "S18 is equivalent if, when the circuit already has a layout, the plugin of the translation stage does not apply TrivialLayout and the embedding again. Keeping the TrivialLayout at the start and the embedding at the end unconditional is wrong (KeyError in the new version). For the other sites: no exception on this path of transpile."
+    },
+    {
+      "id": "C3",
+      "sites": ["S5", "S8", "S9", "S12", "S13"],
+      "script": "oracle/c3_local_backends.py",
+      "reference": "dev",
+      "what": "On 6 local backends, transpiles and runs a circuit of initialize('+'), cx, measure_x and measure (seed_transpiler=3, seed_simulator=1), and compares the number of gates and the circuit after transpiling, the placement of the delays, and the noisy circuit.",
+      "criterion": "S9 is equivalent if both the scheduling analysis and the padding compute durations with ProcessorInstructionDurations from the instruction itself (otherwise the delays change). S5: the noise function does not read condition. S8, S13: the arguments are deleted (passing them raises TypeError)."
+    }
+  ],
+  "not_checked": [
+    {
+      "sites": ["S2", "S3"],
+      "why": "The remote provider and job. Not run, because they need an API key and the network. The import passes in the validations."
+    },
+    {
+      "sites": ["S14"],
+      "why": "GateDirection at the end of the translation stage. It only matters for a processor with one-directional cx (every preset backend is bidirectional or fully connected), and no check for it was written."
+    },
+    {
+      "sites": ["S15", "S16", "S17"],
+      "why": "Rewrites of the tests. These tests run and pass in the validations. Dropping the condition or weakening the tests is not checked."
+    },
+    {
+      "sites": ["S4", "S6", "S7"],
+      "why": "Sites that are not required (required: false)."
+    }
+  ],
+  "limits": []
+}

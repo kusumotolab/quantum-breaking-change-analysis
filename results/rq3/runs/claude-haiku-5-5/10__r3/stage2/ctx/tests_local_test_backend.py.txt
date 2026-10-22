@@ -1,0 +1,139 @@
+===============================================================================
+tests/local/test_backend.py:40-51 (function test_set_execution_backend_options)
+  BC 33: line 48 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 48 col 17 call high via import [pylocate]  call qiskit.transpile
+   40  def test_set_execution_backend_options() -> None:
+   41      circ = QuantumCircuit(1, 1)
+   42      circ.initialize('+')
+   43      circ.measure_x(0, 0)
+   44      backend = ProcessorSimulator(PhysicalCatProcessor())
+   45      backend.set_options(shots=7)
+   46      backend.set_options(memory=True)
+   47      assert backend.options['shots'] == 7
+   48      transpiled = transpile(circ, backend)
+   49      run = backend.run(transpiled, memory=True)
+   50      assert sum(run.result().get_counts().values()) == 7
+   51      assert len(run.result().get_memory()) == 7
+=========================================================================
+tests/local/test_backend.py:54-71 (function test_run_override_nbar_error)
+  BC 33: line 60 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 60 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 33: line 67 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 67 col 17 call high via import [pylocate]  call qiskit.transpile
+   54  def test_run_override_nbar_error() -> None:
+   55      """
+   56      Test that passing average_nb_photons option to backend.run() is not allowed
+   57      """
+   58      circ = QuantumCircuit(1, 1)
+   59      backend = ProcessorSimulator(PhysicalCatProcessor())
+   60      transpiled = transpile(circ, backend)
+   61      with pytest.raises(ValueError):
+   62          _ = backend.run(transpiled, shots=100, average_nb_photons=4)
+   63      with pytest.raises(ValueError):
+   64          _ = backend.run(transpiled, shots=100, kappa_1=4)
+   65  
+   66      backend = ProcessorSimulator(LogicalCatProcessor())
+   67      transpiled = transpile(circ, backend)
+   68      with pytest.raises(ValueError):
+   69          _ = backend.run(transpiled, shots=100, average_nb_photons=4)
+   70      with pytest.raises(ValueError):
+   71          _ = backend.run(transpiled, shots=100, kappa_1=4)
+=====================================================================
+tests/local/test_backend.py:74-103 (function test_translation_plugin)
+  BC 33: line 80 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 80 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 33: line 86 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 86 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 33: line 92 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 92 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 33: line 102 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 102 col 17 call high via import [pylocate]  call qiskit.transpile
+   74  def test_translation_plugin() -> None:
+   75      backend = ProcessorSimulator(SimpleProcessor(1))
+   76  
+   77      # if Initialize('+'), do nothing
+   78      circ = QuantumCircuit(1)
+   79      circ.initialize('+')
+   80      transpiled = transpile(circ, backend)
+   81      _assert_one_initialize(transpiled, '+')
+   82  
+   83      # if no reset / initialize, add Initialize('0')
+   84      circ = QuantumCircuit(1)
+   85      circ.x(0)
+   86      transpiled = transpile(circ, backend)
+   87      _assert_one_initialize(transpiled, '0')
+   88  
+   89      # if reset, convert to Initialize('0')
+   90      circ = QuantumCircuit(1)
+   91      circ.reset(0)
+   92      transpiled = transpile(circ, backend)
+   93      _assert_one_initialize(transpiled, '0')
+   94  
+   95      # if reset, convert to Initialize('0')
+   96      circ = QuantumCircuit(3)
+   97      circ.initialize(2, [0, 1])
+   98      circ.reset(2)
+   99  
+  100      # Seed fixed to avoid qubit shuffling from VF2Layout transpiler pass,
+  101      # needed for a deterministic test
+  102      transpiled = transpile(circ, backend, seed_transpiler=4)
+  103      _assert_many_initializes(transpiled, ['0', '1', '0'])
+=================================================================
+tests/local/test_backend.py:106-114 (function test_synthesize_rz)
+  BC 33: line 112 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 112 col 17 call high via import [pylocate]  call qiskit.transpile
+  106  def test_synthesize_rz() -> None:
+  107      backend = ProcessorSimulator(
+  108          SimpleAllToAllProcessor(), translation_stage_plugin='sk_synthesis'
+  109      )
+  110      circ = QuantumCircuit(1)
+  111      circ.rz(np.pi * 0.25, 0)
+  112      transpiled = transpile(circ, backend)
+  113      assert len(transpiled.get_instructions('rz')) == 0
+  114      assert len(transpiled.get_instructions('t')) == 1
+=================================================================
+tests/local/test_backend.py:117-125 (function test_synthesize_cz)
+  BC 33: line 123 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 123 col 17 call high via import [pylocate]  call qiskit.transpile
+  117  def test_synthesize_cz() -> None:
+  118      backend = ProcessorSimulator(
+  119          SimpleAllToAllProcessor(), translation_stage_plugin='sk_synthesis'
+  120      )
+  121      circ = QuantumCircuit(2)
+  122      circ.cz(0, 1)
+  123      transpiled = transpile(circ, backend)
+  124      assert len(transpiled.get_instructions('cz')) == 0
+  125      assert len(transpiled.get_instructions('h')) == 2
+=========================================
+tests/local/test_backend.py:188-192 (try)
+  BC 33: line 190 col 16 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 190 col 16 call high via import [pylocate]  call qiskit.transpile
+  188          try:
+  189              circ = create_circuit_with_gate(i)
+  190              _ = transpile(circ, backend=backend)
+  191          except Exception as e:
+  192              errors.append((name, e))
+====================================================================
+tests/local/test_backend.py:196-203 (function test_do_nothing_on_mx)
+  BC 33: line 202 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 202 col 17 call high via import [pylocate]  call qiskit.transpile
+  196  def test_do_nothing_on_mx() -> None:
+  197      backend = ProcessorSimulator(
+  198          SimpleAllToAllProcessor(), translation_stage_plugin='sk_synthesis'
+  199      )
+  200      circ = QuantumCircuit(1, 1)
+  201      circ.measure_x(0, 0)
+  202      transpiled = transpile(circ, backend)
+  203      assert len(transpiled.get_instructions('measure_x')) == 1
+====================================================================
+tests/local/test_backend.py:206-213 (function test_do_nothing_on_pp)
+  BC 33: line 212 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 212 col 17 call high via import [pylocate]  call qiskit.transpile
+  206  def test_do_nothing_on_pp() -> None:
+  207      backend = ProcessorSimulator(
+  208          SimpleAllToAllProcessor(), translation_stage_plugin='sk_synthesis'
+  209      )
+  210      circ = QuantumCircuit(1)
+  211      circ.initialize('+', 0)
+  212      transpiled = transpile(circ, backend)
+  213      assert len(transpiled.get_instructions('initialize')) == 1

@@ -1,0 +1,74 @@
+diff --git a/before/.circleci/config.yml b/after/.circleci/config.yml
+index d3a99da..edb2e51 100644
+--- a/before/.circleci/config.yml
++++ b/after/.circleci/config.yml
+@@ -192,7 +192,7 @@ workflows:
+           matrix:
+             parameters:
+               python-version: &python-versions ["3.6.12", "3.7.9", "3.8.6", "3.9.0"]
+-              dimod-version: ["~=0.8.0,>=0.8.11", "~=0.9.0"]
++              dimod-version: ["~=0.8.0,>=0.8.11", "~=0.9.0", "~=0.10.0,>0.10.4"]
+ 
+       - test-macos:
+           name: test-macos-py<< matrix.python-version >>
+diff --git a/before/hybrid/utils.py b/after/hybrid/utils.py
+index 56357e6..0570b78 100644
+--- a/before/hybrid/utils.py
++++ b/after/hybrid/utils.py
+@@ -153,7 +153,7 @@ def bqm_induced_by(bqm, variables, sample):
+         subbqm.add_variable(u, bias)
+ 
+     # no point in having offset since we're fixing only variables on boundary
+-    subbqm.remove_offset()
++    subbqm.offset = 0
+ 
+     return subbqm
+ 
+@@ -178,8 +178,9 @@ def bqm_edges_between_variables(bqm, variables):
+ 
+         >>> import dimod
+         >>> bqm = dimod.BQM({}, {(0, 1): 1, (1, 2): 1, (2, 3): 1}, 0, 'BINARY')
+-        >>> bqm_edges_between_variables(bqm, {0, 1, 3})
+-        [(0, 1), (0, 0), (1, 1), (3, 3)]
++        >>> edges = bqm_edges_between_variables(bqm, {0, 1, 3})
++        >>> edges       # doctest: +SKIP
++        [(0, 1), (0, 0), (1, 1), (3, 3)]    # note: order not defined
+ 
+     """
+     variables = set(variables)
+@@ -598,7 +599,7 @@ def hstack_samplesets(base, *others, **kwargs):
+     # copy over samplesets, one by one, from left to right
+     for ss in samplesets:
+         ss.change_vartype(vartype)
+-        mask = [variables.index[v] for v in ss.variables]
++        mask = [variables.index(v) for v in ss.variables]
+         samples[:, mask] = ss.record.sample[:num_samples]
+ 
+     if bqm is None:
+diff --git a/before/requirements.txt b/after/requirements.txt
+index 9481f56..3691706 100644
+--- a/before/requirements.txt
++++ b/after/requirements.txt
+@@ -1,4 +1,4 @@
+-dimod==0.9.16
++dimod==0.10.6
+ numpy>=1.19.4
+ minorminer==0.2.6
+ dwave-system==1.8.0
+diff --git a/before/setup.py b/after/setup.py
+index ed2f1ae..b6f7e69 100644
+--- a/before/setup.py
++++ b/after/setup.py
+@@ -12,9 +12,9 @@ with open(package_info_path, encoding='utf-8') as f:
+ 
+ # Package requirements, minimal pinning
+ install_requires = ['numpy>=1.15.0', 'networkx', 'click>5', 'plucky>=0.4.3',
+-                    'dimod>=0.8.11,<0.10', 'minorminer>=0.1.7', 'dwave-networkx>=0.6.6',
+-                    'dwave-system>=0.7.6', 'dwave-neal>=0.5.1', 'dwave-tabu>=0.2.0',
+-                    'dwave-greedy>=0.1.0']
++                    'dimod>=0.8.11,<0.11,!=0.10.0,!=0.10.1,!=0.10.2,!=0.10.3,!=0.10.4',
++                    'minorminer>=0.1.7', 'dwave-networkx>=0.6.6', 'dwave-system>=0.7.6',
++                    'dwave-neal>=0.5.1', 'dwave-tabu>=0.2.0', 'dwave-greedy>=0.1.0']
+ 
+ # Package extras requirements
+ extras_require = {

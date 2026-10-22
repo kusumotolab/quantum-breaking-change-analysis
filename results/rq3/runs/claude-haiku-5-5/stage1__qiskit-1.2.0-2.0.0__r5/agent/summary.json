@@ -1,0 +1,126 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 134
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "6c50016b-d991-4da7-ac24-dd641e7335f6",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done and `handoff.py validate` passed (exit 0). The handoff records both commits and `precision_reviewed: true`.\n\n**Outputs in `work/`**\n- `bc_final_list.json`: 65 breaking changes (Ids 0–64). 33 are reference-type, 27 call-type, 4 environment, 1 subclass. 27 are flagged `RequireInfoFlag: true`.\n- `locator.json`: 182 patterns from `transform_targets.py`.\n- `locator2.json`: the precision-reviewed version. I kept five `?` patterns, which target specific member names (`c_if`, `condition_bits`, `copy_empty_like`). I dropped the `?` on `Instruction#assemble`, which is a generic name.\n- `handoff.json`: created with `--old-commit` and `--new-commit`, then validated.\n- `scratch/`: the helper scripts I used (export diff, existence check, and small normalisers).\n\n**How it was checked**\n- Release notes: all 2.0 notes, the 1.3 and 1.2.x notes added after the 1.2.0 tag, and the 1.4.0 prepare note from the 1.4.0 tag. I skipped 1.2 notes that were only modified, since their changes predate 1.2.0.\n- Source: a module-level export diff across about 45 modules at both tags, plus signature and Rust checks for constructors and DAG nodes. Every removal and signature change I emitted was confirmed at both tags, and replacement names were checked to exist at 2.0.0.\n- Some entries rest on the notes alone, and are flagged where so. These include the 64-bit platform requirement, the translation-plugin fix-up change, and the `ValueError` for custom `basis_gates` in `transpile`.\n\n**Conflicts and gaps to look at**\n- sympy/symengine (BC 62): the 2.0 note says they are no longer hard requirements, but 2.0.0 `requirements.txt` still lists both. I recorded the conflict rather than picking one.\n- Padding passes (BC 53): the note says they raise when neither `target` nor `durations` is given. The source returns `None` from `get_duration` on that path, and I did not trace where it errors.\n- The 1.4 notes are not in the 2.0.0 tree (only the 1.4.0 tag has the prepare note), and the 1.4.x patch notes are in history but were not read. The clone has no migration guides.\n- No `api_diff_dir` was given, so `api_diff_evidence.py` was not used.\n\n**Dropped, not emitted**\n- Bit/Register subclassing: the 2.0 note says it is no longer possible, but `bit.rs` still declares `subclass` on 2.0.0.\n- Behaviour-only changes with no locatable API: `UnitaryGate` params, `DAGOpNode.op` mutation, the CommutationChecker tolerance, and the `BasicSimulator` control-flow limit.\n- Output-only changes with no client adaptation: Pauli-Y diagonalisation.\n- Not breaking: the default routing/translation aliases, `SolovayKitaev` no longer raising, and deprecated-but-present items such as `MCMT`.\n- Rust MSRV (build tooling).\n\n**Deviations from the skill**\n- I did not write a separate `bc_candidate_list.json`. I verified each item before authoring, and wrote the final list directly.\n- Stage 2 was not run, as requested.",
+  "cost": {
+    "total_cost_usd": 0.8774795700000001,
+    "input_tokens": 104,
+    "output_tokens": 171327,
+    "cache_read_input_tokens": 7301471,
+    "cache_creation_input_tokens": 295556
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1891,
+      "outputTokens": 171361,
+      "cacheReadInputTokens": 7301471,
+      "cacheCreationInputTokens": 295556,
+      "webSearchRequests": 0,
+      "costUSD": 0.8774795700000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 103828,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 743.818,
+  "api_duration_s": 738.715,
+  "turns": 64,
+  "tool_calls": {
+    "Read": 8,
+    "Bash": 43,
+    "Write": 3,
+    "Edit": 9
+  },
+  "script_calls": {
+    "transform_targets": 4,
+    "api_diff_evidence": 1,
+    "handoff": 2
+  },
+  "bash_commands": 43,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 347,
+        "tool": "Bash",
+        "input": "PY=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/.tools/bin/python; S=/home/usr/experiment-pybdupdater/work_dummy; for t in 2.0.0; do echo \"== 2.0 exports\"; $PY -I -c \"print(1)\" >/dev/null; done; E=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.2.0-2.0.0",
+        "places": [
+          "/home/usr/experiment-pybdupdater/work_dummy;"
+        ]
+      }
+    ],
+    "transcript_lines": 590
+  },
+  "launch": {
+    "started": "2026-10-16T22:33:54",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T22:46:19",
+    "wall_s": 745.0,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.2.0\",\n  \"new_version\": \"2.0.0\",\n  \"bc_count\": 65,\n  \"pattern_count\": 182,\n  \"handoff_sha256\": \"29947135c322ea923113533256475abff79e8fc121548e950e74751d7fe0b7d3\",\n  \"bc_list_sha256\": \"08bcbc1aa90f8ba702c4ee514daa1c548deb9815cf1befa9b99365bb3cff9d8f\",\n  \"pattern_file_sha256\": \"184051a76e91edef45b5d9be539726b0db068306c386f38adbe30247d6e1bfb2\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.2.0-2.0.0__r5/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.2.0-2.0.0__r5/work/locator2.json\"\n}\n"
+  }
+}

@@ -1,0 +1,310 @@
+................FFFFF...FF.............................................. [ 41%]
+..................................................FFF...FFFF.F.......... [ 83%]
+..FFF....FFF......FFF....FFF                                             [100%]
+=================================== FAILURES ===================================
+_____________ TestINEQR.test_number_pixels[img_dims0-pixel_vals0] ______________
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7adebb8bee90>
+img_dims = (4, 2), pixel_vals = [[[250, 251, 252, 253, 254], [251, 252]]]
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals",
+        [((4, 2), [[list(range(250, 255)), list(range(251, 253))]])],
+    )
+    def test_number_pixels(self, img_dims, pixel_vals):
+        """Tests if the number of pixels is the same as the image dimension."""
+        with raises(
+            ValueError,
+            match=r"No. of pixels \(\[\d+\]\) "
+            r"in each pixel_lists in pixel_vals must be equal to the "
+            r"product of image dimensions \d.",
+        ):
+>           _ = INEQR(img_dims, pixel_vals)
+
+tests/data_encoder/image_representations/test_ineqr.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+piqture/data_encoder/image_representations/ineqr.py:40: in __init__
+    NEQR.__init__(self, img_dims, pixel_vals, max_color_intensity)
+piqture/data_encoder/image_representations/neqr.py:32: in __init__
+    ImageEmbedding.__init__(self, img_dims, pixel_vals, colored=False)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <piqture.data_encoder.image_representations.ineqr.INEQR object at 0x7adebb707790>
+img_dims = (4, 2), pixel_vals = [[[250, 251, 252, 253, 254], [251, 252]]]
+colored = False
+
+    def __init__(
+        self, img_dims: tuple[int, ...], pixel_vals: list[list], colored: bool = False
+    ):
+        if not all((isinstance(dims, int) for dims in img_dims)) or not isinstance(
+            img_dims, tuple
+        ):
+            raise TypeError("Input img_dims must be of the type tuple[int, ...].")
+        self.validate_image_dimensions(img_dims)
+    
+        if not all(isinstance(pixels, list) for pixels in pixel_vals) or not isinstance(
+            pixel_vals, list
+        ):
+            raise TypeError("Input pixel_vals must be of the type list[list].")
+>       pixel_vals = np.array(pixel_vals)
+E       ValueError: setting an array element with a sequence. The requested array has an inhomogeneous shape after 2 dimensions. The detected shape was (1, 2) + inhomogeneous part.
+
+piqture/data_encoder/image_representations/image_embedding.py:40: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7adebb8bee90>
+img_dims = (4, 2), pixel_vals = [[[250, 251, 252, 253, 254], [251, 252]]]
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals",
+        [((4, 2), [[list(range(250, 255)), list(range(251, 253))]])],
+    )
+    def test_number_pixels(self, img_dims, pixel_vals):
+        """Tests if the number of pixels is the same as the image dimension."""
+>       with raises(
+            ValueError,
+            match=r"No. of pixels \(\[\d+\]\) "
+            r"in each pixel_lists in pixel_vals must be equal to the "
+            r"product of image dimensions \d.",
+        ):
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'No. of pixels \\(\\[\\d+\\]\\) in each pixel_lists in pixel_vals must be equal to the product of image dimensions \\d.'
+E        Input: 'setting an array element with a sequence. The requested array has an inhomogeneous shape after 2 dimensions. The detected shape was (1, 2) + inhomogeneous part.'
+
+tests/data_encoder/image_representations/test_ineqr.py:127: AssertionError
+______________ TestINEQR.test_pixel_value[img_dims0-pixel_vals0] _______________
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7adebb8bef10>
+img_dims = (4, 2), pixel_vals = [[[128, 64, 1, 2], [0, 0, 0, 1]]]
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals",
+        [((4, 2), [[[128, 64, 1, 2], [0, 0, 0, 1]]])],
+    )
+    def test_pixel_value(
+        self,
+        img_dims,
+        pixel_vals,
+    ):
+        """Tests the circuit received after pixel value embedding."""
+        ineqr_object = INEQR(img_dims, pixel_vals)
+        feature_dims = int(math.log(img_dims[1], 2)) + int(math.log(img_dims[0], 2))
+    
+        mock_circuit = QuantumCircuit(feature_dims + COLOR_QUBITS)
+        test_circuit = QuantumCircuit(feature_dims + COLOR_QUBITS)
+    
+        for _, y_val in enumerate(pixel_vals[0]):
+            for _, x_val in enumerate(y_val):
+                mock_circuit.clear()
+                test_circuit.clear()
+    
+                pixel_val_bin = f"{int(x_val):0>8b}"
+                for index, val in enumerate(pixel_val_bin):
+                    if val == "1":
+>                       test_circuit.mct(
+                            control_qubits=list(range(3)), target_qubit=3 + index
+                        )
+E                       AttributeError: 'QuantumCircuit' object has no attribute 'mct'
+
+tests/data_encoder/image_representations/test_ineqr.py:159: AttributeError
+___________ TestINEQR.test_ineqr[img_dims0-pixel_vals0-circuit_4_2] ____________
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7adebb8bfb10>
+request = <FixtureRequest for <Function test_ineqr[img_dims0-pixel_vals0-circuit_4_2]>>
+img_dims = (4, 2), pixel_vals = [[[128, 64, 1, 2], [0, 0, 0, 1]]]
+resulting_circuit = 'circuit_4_2'
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals, resulting_circuit",
+        [
+            ((4, 2), [[[128, 64, 1, 2], [0, 0, 0, 1]]], "circuit_4_2"),
+            ((2, 4), [[[128, 64], [1, 2], [0, 0], [0, 1]]], "circuit_4_2"),
+            ((2, 2), [[[40, 128], [65, 2]]], "circuit_2_2"),
+        ],
+    )
+    def test_ineqr(self, request, img_dims, pixel_vals, resulting_circuit):
+        """Tests the final INEQR circuit."""
+        ineqr_object = INEQR(img_dims, pixel_vals)
+        feature_dims = int(math.log(img_dims[1], 2)) + int(math.log(img_dims[0], 2))
+        mock_circuit = QuantumCircuit(feature_dims + COLOR_QUBITS)
+    
+>       resulting_circuit = request.getfixturevalue(resulting_circuit)
+
+tests/data_encoder/image_representations/test_ineqr.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:547: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:566: in _get_active_fixturedef
+    self._compute_fixture_value(fixturedef)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:652: in _compute_fixture_value
+    fixturedef.execute(request=subrequest)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:1095: in execute
+    result = ihook.pytest_fixture_setup(fixturedef=self, request=request)
+/venv/lib/python3.11/site-packages/pluggy/_hooks.py:513: in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+/venv/lib/python3.11/site-packages/pluggy/_manager.py:120: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+/venv/lib/python3.11/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:1149: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:923: in call_fixture_func
+    fixture_result = fixturefunc(**kwargs)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @pytest.fixture
+    def circuit_4_2():
+        """Circuit fixture for img_dims (4, 2)"""
+        circuit = QuantumCircuit(3 + COLOR_QUBITS)
+        circuit.h(range(3))
+        # Pixel
+[... 74143 chars, full output in /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/08__r5/stage2/exec_outputs/main-0006.txt ...]
+d complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = ttn_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_ttn.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_ttn.py:46: in _ttn_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+______________ TestTTN.test_ttn_backbone[4-True-complex_general] _______________
+
+self = <tests.tensor_networks.test_ttn.TestTTN object at 0x7adebb7abe90>
+num_qubits = 4, complex_structure = True, parameterization = 'complex_general'
+ttn_circuit = <function ttn_circuit_fixture.<locals>._ttn_circuit at 0x7adebaf53060>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=59), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7adebb187e50>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_ttn_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        ttn_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the ttn_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = ttn_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_ttn.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_ttn.py:60: in _ttn_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+=========================== short test summary info ============================
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_number_pixels[img_dims0-pixel_vals0]
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_pixel_value[img_dims0-pixel_vals0]
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_ineqr[img_dims0-pixel_vals0-circuit_4_2]
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_ineqr[img_dims1-pixel_vals1-circuit_4_2]
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_ineqr[img_dims2-pixel_vals2-circuit_2_2]
+FAILED tests/data_encoder/image_representations/test_neqr.py::TestNEQR::test_pixel_value[img_dims0-pixel_vals0-255]
+FAILED tests/data_encoder/image_representations/test_neqr.py::TestNEQR::test_neqr[img_dims0-pixel_vals0-255]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[2-None-False-real_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[3-None-False-real_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[4-None-False-real_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[2-None-True-complex_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[3-None-True-complex_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[4-None-True-complex_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[5-None-False-real_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[5-None-True-complex_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[2-False-real_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[3-False-real_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[4-False-real_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[2-True-complex_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[3-True-complex_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[4-True-complex_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[2-False-real_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[3-False-real_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[4-False-real_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[2-True-complex_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[3-True-complex_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[4-True-complex_general]
+27 failed, 145 passed in 0.47s
+
+[sandbox] seq=6 exit=1 (1.66s)

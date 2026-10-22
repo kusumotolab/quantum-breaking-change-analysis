@@ -1,0 +1,111 @@
+
+class BaseScheduler(AnalysisPass):
+    """Base scheduler pass."""
+
+    CONDITIONAL_SUPPORTED = (Gate, Delay)
+
+    def __init__(self, durations: InstructionDurations = None, target: Target = None):
+        """Scheduler initializer.
+
+        Args:
+            durations: Durations of instructions to be used in scheduling
+            target: The :class:`~.Target` representing the target backend, if both
+                  ``durations`` and this are specified then this argument will take
+                  precedence and ``durations`` will be ignored.
+
+        """
+        super().__init__()
+        self.durations = durations
+        if target is not None:
+            self.durations = target.durations()
+
+        # Ensure op node durations are attached and in consistent unit
+        self.requires.append(TimeUnitConversion(inst_durations=durations, target=target))
+
+        # Initialize timeslot
+        if "node_start_time" in self.property_set:
+            warnings.warn(
+                "This circuit has been already scheduled. "
+                "The output of previous scheduling pass will be overridden.",
+                UserWarning,
+            )
+        self.property_set["node_start_time"] = {}
+
+    def _get_node_duration(
+        self,
+        node: DAGOpNode,
+        dag: DAGCircuit,
+    ) -> int:
+        """A helper method to get duration from node"""
+        indices = [dag.find_bit(qarg).index for qarg in node.qargs]
+
+        if node.name == "delay":
+            # `TimeUnitConversion` already handled the unit conversions.
+            duration = node.op.duration
+        else:
+            unit = "s" if self.durations.dt is None else "dt"
+            try:
+                duration = self.durations.get(node.name, indices, unit=unit)
+            except TranspilerError:
+                duration = None
+
+        if isinstance(duration, ParameterExpression):
+            try:
+                duration = duration.numeric()
+            except TypeError as exc:
+                raise TranspilerError(
+                    f"Parameterized duration ({duration}) "
+                    f"of {node.op.name} on qubits {indices} is not bounded."
+                ) from exc
+
+        if duration is None:
+            raise TranspilerError(f"Duration of {node.op.name} on qubits {indices} is not found.")
+
+        return duration
+
+    def run(self, dag: DAGCircuit):
+        raise NotImplementedError
+148-
+149-        return self
+150-
+151:    def get(
+152-        self,
+153-        inst: str | qiskit.circuit.Instruction,
+154-        qubits: int | list[int],
+155-        unit: str = "dt",
+156-        parameters: list[float] | None = None,
+157-    ) -> float:
+158-        """Get the duration of the instruction with the name, qubits, and parameters.
+159-
+160-        Some instructions may have a parameter dependent duration.
+161-
+162-        Args:
+163-            inst: An instruction or its name to be queried.
+164-            qubits: Qubit indices that the instruction acts on.
+165-            unit: The unit of duration to be returned. It must be 's' or 'dt'.
+166-            parameters: The value of the parameters of the desired instruction.
+167-
+168-        Returns:
+169-            float|int: The duration of the instruction on the qubits.
+170-
+171-        Raises:
+172-            TranspilerError: No duration is defined for the instruction.
+173-        """
+174-        if isinstance(inst, Barrier):
+175-            return 0
+176-        elif isinstance(inst, Delay):
+177-            return self._convert_unit(inst.duration, inst.unit, unit)
+178-
+179-        if isinstance(inst, Instruction):
+180-            inst_name = inst.name
+181-        else:
+182-            inst_name = inst
+183-
+184-        if isinstance(qubits, int):
+185-            qubits = [qubits]
+186-
+187-        try:
+188-            return self._get(inst_name, qubits, unit, parameters)
+189-        except TranspilerError as ex:
+190-            raise TranspilerError(
+191-                f"Duration of {inst_name} on qubits {qubits} is not found."

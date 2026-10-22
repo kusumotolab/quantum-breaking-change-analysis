@@ -1,0 +1,118 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 176
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "70daf3c4-a719-4ed1-b5cb-ebef04f8d610",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": ".15\n+qiskit~=2.2\n+qiskit-aer~=0.17\n qiskit-qasm3-import~=0.6\n scipy~=1.14\n typing_extensions~=4.12\ndiff --git a/run/functions.py b/run/functions.py\n@@ -337,14 +337,15 @@ def save_circuit(circuit: QuantumCircuit, simulation_identifier: str, script_opt\n         qpy_circuit_filename = simulation_identifier + \".qpy\"\n         qpy_file_path = circuits_dir / qpy_circuit_filename\n         with open(qpy_file_path, \"wb\") as qpy_file:\n-            qpy.dump(circuit, qpy_file)\n+            qpy.dump(circuit, qpy_file, version=13, use_symengine=True)\n     if script_options[\"save_circuit_diagrams\"] is True and circuit_diagram_dir is not None:\n         diagram_filename = simulation_identifier + \".pdf\"\n         diagram_file_path = circuit_diagram_dir / diagram_filename\n         circuit.draw(\n             output=\"mpl\",\n             filename=diagram_file_path,\n-            fold=False\n+            fold=False,\n+            idle_wires=True\n         )\ndiff --git a/ymcirc/givens.py b/ymcirc/givens.py\n@@ -14,6 +14,7 @@ from qiskit import QuantumCircuit, QuantumRegister, AncillaRegister\n from qiskit.quantum_info import Operator, Statevector\n+from qiskit.synthesis.multi_controlled import synth_mcx_n_clean_m15\n@@ -219,7 +220,7 @@ def givens_fused_controls(\n             crxcircuit = _CRXCircuit_with_MCX([pruned_ctrl_state, pruned_ctrls], \n-        angle, target, num_qubits, num_ancillas)\n+        angle, target, num_qubits, num_ancillas, decompose_mcx=True)\n@@ -634,7 +635,8 @@ def _CRXCircuit_with_MCX(\n-        num_ancillas: int = 0) -> QuantumCircuit:\n+        num_ancillas: int = 0,\n+        decompose_mcx: bool = False) -> QuantumCircuit:\n@@ -664,19 +666,48 @@ def _CRXCircuit_with_MCX(\n-        mode = 'v-chain'\n     else:\n         plaquette_ancilla_qubits = None\n-        mode = 'noancilla'\n     circ_with_mcx.append(RZGate(-1.0*np.pi/2.0), [target])\n     circ_with_mcx.append(RYGate(-2.0*angle/2.0), [target])\n-    circ_with_mcx.mcx(ctrls, target, ancilla_qubits=plaquette_ancilla_qubits, ctrl_state = ctrl_state[::-1], mode=mode)\n+    _append_mcx(circ_with_mcx, ctrls, target, plaquette_ancilla_qubits, ctrl_state, decompose_mcx)\n     circ_with_mcx.append(RYGate(2.0*angle/2.0), [target])\n-    circ_with_mcx.mcx(ctrls, target, ancilla_qubits=plaquette_ancilla_qubits, ctrl_state = ctrl_state[::-1], mode=mode)\n+    _append_mcx(circ_with_mcx, ctrls, target, plaquette_ancilla_qubits, ctrl_state, decompose_mcx)\n     circ_with_mcx.append(RZGate(1.0*np.pi/2.0), [target])\n     return circ_with_mcx\n \n \n+def _append_mcx(\n+        circuit: QuantumCircuit,\n+        ctrls: List[int],\n+        target: int,\n+        ancillas: AncillaRegister | None,\n+        ctrl_state: str,\n+        decompose: bool) -> None:\n+    \"\"\"\n+    Append an MCX on target, controlled on ctrls, where ctrl_state[i] is the state of ctrls[i].\n+\n+    With decompose=False this is QuantumCircuit.mcx; with ancillas that appends an MCXVChain gate.\n+    With decompose=True and ancillas, the clean-ancilla v-chain is written out as basic gates,\n+    so no named mcx gate is left in the circuit. (mode='v-chain' is deprecated as of Qiskit 2.1.)\n+    \"\"\"\n+    num_ctrls = len(ctrls)\n+    if not decompose or ancillas is None or num_ctrls <= 2:\n+        mode = 'noancilla' if ancillas is None else 'v-chain'\n+        circuit.mcx(ctrls, target, ancilla_qubits=ancillas, ctrl_state=ctrl_state[::-1], mode=mode)\n+        return\n+    flipped_ctrls = [ctrls[i] for i, bit in enumerate(ctrl_state) if bit == \"0\"]\n+    for ctrl in flipped_ctrls:\n+        circuit.x(ctrl)\n+    circuit.compose(\n+        synth_mcx_n_clean_m15(num_ctrls),\n+        qubits=list(ctrls) + [target] + list(ancillas[:num_ctrls - 2]),\n+        inplace=True,\n+    )\n+    for ctrl in flipped_ctrls:\n+        circuit.x(ctrl)\n+\n+\n # FIX: type hint of lp_fam\n```\n(Full diff with context: `git -C workspace diff`. Nothing is committed.)\n\nArtifacts are in `stage2/`: `preflight.json`, `locate-run.json`, `locations.json`, `repair_report.json`, `exec_log.main.jsonl`, `notes.md`.",
+  "cost": {
+    "total_cost_usd": 0.5922256899999998,
+    "input_tokens": 142,
+    "output_tokens": 102938,
+    "cache_read_input_tokens": 7739769,
+    "cache_creation_input_tokens": 188312
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2181,
+      "outputTokens": 102965,
+      "cacheReadInputTokens": 7739769,
+      "cacheCreationInputTokens": 188312,
+      "webSearchRequests": 0,
+      "costUSD": 0.5922256899999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 65192,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 658.932,
+  "api_duration_s": 505.066,
+  "turns": 74,
+  "tool_calls": {
+    "Read": 7,
+    "Bash": 54,
+    "Edit": 12
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 19,
+    "preflight": 2,
+    "py_locate": 1,
+    "ast_context": 2,
+    "repair_report": 3
+  },
+  "bash_commands": 54,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 553
+  },
+  "launch": {
+    "started": "2026-10-16T21:56:28",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T22:07:28",
+    "wall_s": 660.1,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": false,
+    "output": "repair report invalid: BCs left manual/blocked: [24]\n"
+  },
+  "diff_stat": " archived-work/trailhead_IV_A1.py |  1 -\n requirements.txt                 |  4 ++--\n run/functions.py                 |  5 +++--\n ymcirc/givens.py                 | 43 ++++++++++++++++++++++++++++++++++------\n 4 files changed, 42 insertions(+), 11 deletions(-)\n"
+}

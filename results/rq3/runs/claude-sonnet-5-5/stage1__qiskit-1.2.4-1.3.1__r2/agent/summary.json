@@ -1,0 +1,137 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 30
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "f7800d63-4083-4c2a-9fb6-763ff9c7e7a1",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is finished and `handoff.py validate` passed on `handoff.json`. The handoff holds 21 BCs and 124 patterns, with `--precision-reviewed` set and both commit hashes passed.\n\n**Files in `work_dir`:** `bc_final_list.json`, `locator.json`, `locator1.json` (the precision-reviewed file), `handoff.json`, and `gen_bc.py`, the script I used to write the BC list.\n\n**What went into the BC list**\n- **Behaviour changes with a source check (7 BCs):**\n  - `qpy.dump` now defaults to QPY version 13, and the BC carries an `omits:version@2` filter. I checked `QPY_VERSION` going from 12 to 13.\n  - `QuantumVolume` produces different circuits for the same seed.\n  - `BackendSamplerV2` no longer clears circuit metadata. I confirmed the new `clear_metadata=False`.\n  - `DAGOpNode` objects returned from the DAG are no longer shared references.\n  - `transpile` assumes qubits start in |0>. The `qubits_initially_zero` parameter is new in 1.3.1, so the BC carries an `omits` filter.\n  - `PauliEvolutionGate`, `EvolvedOperatorAnsatz` and `PauliFeatureMap` now use the SX gate.\n  - Python 3.9 is the new minimum, recorded as an `environment` BC that has no pattern.\n- **Deprecations (14 BCs):** I confirmed each in the 1.3.1 source through its deprecation decorator. They cover the pulse package and related APIs, `StochasticSwap`, `Instruction.c_if` and `condition`, and `unit`/`duration`. They also cover custom `basis_gates` and `instruction_durations` in `transpile`, `BasicSimulator.configuration`, the `result.mitigation` module, `MCMT` and `MCXGrayCode`/`MCXRecursive`/`MCXVChain`. These only warn in 1.3.1. I kept them because they become removals in 2.0.\n- **Dropped or not checked:** I found no hard removals in 1.2.4 → 1.3.1 and no breaking-change commit markers. The `api_diff_dir` option was not provided, so there was no signature-level API diff. I did not check the many new features and fixes in the notes for changes that would break clients.\n\n**Where evidence is missing (`RequireInfoFlag: true`):**\n- The pulse, calibration, `inst_map` and mitigation BCs have no code migration upstream, only a pointer to Qiskit Dynamics or mthree.\n- The `DAGNode` BC names only `node.op` mutation as a pattern; other writes and `is` comparisons can't be listed exactly.\n- The custom `basis_gates` BC has no filter, because whether a call passes custom gate names can't be decided from its arguments.\n- The `MCX` classes' replacements depend on how many ancilla qubits the client used.\n- The `inst_map` BC has no argument filter, because I didn't check its position in every signature.\n\n**Precision pass:** I removed `?` from 12 generic member names, such as `op`, `unit`, `duration`, `condition`, `configuration` and `__init__`. I kept 22 `?` patterns for specific names, such as `c_if`, `drive_channel` and `has_calibration_for`.\n\n**Side effect:** while looking for the 1.3 release notes I ran `git checkout 1.3.1` in the library clone, so it now sits on the 1.3.1 tag instead of where it started.",
+  "cost": {
+    "total_cost_usd": 0.4441343,
+    "input_tokens": 32,
+    "output_tokens": 16343,
+    "cache_read_input_tokens": 617183,
+    "cache_creation_input_tokens": 62803
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1792,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00019620000000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 32,
+      "outputTokens": 16343,
+      "cacheReadInputTokens": 617183,
+      "cacheCreationInputTokens": 62803,
+      "webSearchRequests": 0,
+      "costUSD": 0.4439381,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 2340,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 112.969,
+  "api_duration_s": 112.842,
+  "turns": 17,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 15
+  },
+  "script_calls": {
+    "transform_targets": 2,
+    "handoff": 3
+  },
+  "bash_commands": 15,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 19,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-1.3.1__r2/library; for f in $(git diff --name-only --diff-filter=AM 1.2.4 1.3.1 -- releasenotes/notes/1.3 releasenotes/notes/decompose-controlflow-7a7e38d402aed260.yaml | grep -v deprecate-pulse-package); do out=$(gi",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 87
+  },
+  "launch": {
+    "started": "2026-10-15T22:05:18",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T22:07:12",
+    "wall_s": 114.2,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.2.4\",\n  \"new_version\": \"1.3.1\",\n  \"bc_count\": 21,\n  \"pattern_count\": 124,\n  \"handoff_sha256\": \"bfd08be806744c44fd8a0878c59c40fa061de74fbedf8a4731ee81acb0a6f838\",\n  \"bc_list_sha256\": \"3c50dcbc090aa90a39459fbce438743fc92ff9c14279e3fa483486724d6a48b2\",\n  \"pattern_file_sha256\": \"906cc34abb2233c36572ee8b18b2076b82aff8d3eb4139f14d53b170c29612fd\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-1.3.1__r2/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.4-1.3.1__r2/work/locator1.json\"\n}\n"
+  }
+}

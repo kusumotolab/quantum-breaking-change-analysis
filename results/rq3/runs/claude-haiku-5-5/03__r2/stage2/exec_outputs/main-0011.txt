@@ -1,0 +1,100 @@
+18:from node A to node B means that the (qu)bit passes from the output of A
+24:from qiskit._accelerate.circuit import DAGCircuit  # pylint: disable=unused-import
+---
+8:from qiskit.circuit import ControlFlowOp, SwitchCaseOp, _classical_resource_map
+9:from qiskit.circuit.classical import expr
+34:            Standalone :class:`~.expr.Var` nodes cannot currently be remapped as part of the
+39:                The rule about not remapping `Var`s is to avoid performance pitfalls and reduce
+41:                the correct `Var`s to be used, and doing so avoids us needing to recurse through
+46:            conditional logic already.  This is ignored for :class:`.ControlFlowOp`\\ s (i.e.
+87:        if isinstance(our_wire, expr.Var) or isinstance(
+88:            input_dag_wire, expr.Var
+91:                '`Var` nodes cannot be remapped during substitution'
+103:            if isinstance(var, expr.Var)
+111:            f' Variables in node: {node_vars}.'
+112:            f' Variables in DAG: {dag_vars}.'
+132:        # to abstract it out into the `VariableMapper` used elsewhere.
+170:                if not isinstance(new_op, ControlFlowOp):
+262:    variable_mapper = _classical_resource_map.VariableMapper(
+---
+        wire_map = wires
+    else:
+        wires = input_dag.wires if wires is None else wires
+        node_cargs = set(node.cargs)
+        node_wire_order = list(node.qargs) + list(node.cargs)
+        # If we're not propagating it, the number of wires in the input DAG should include the
+        # condition as well.
+        if not propagate_condition and _may_have_additional_wires(node):
+            node_wire_order += [
+                wire
+                for wire in _additional_wires(node.op)
+                if wire not in node_cargs
+            ]
+        if len(wires) != len(node_wire_order):
+            raise DAGCircuitError(
+                f'bit mapping invalid: expected {len(node_wire_order)}, got {len(wires)}'
+            )
+        wire_map = dict(zip(wires, node_wire_order))
+        if len(wire_map) != len(node_wire_order):
+            raise DAGCircuitError(
+                'bit mapping invalid: some bits have duplicate entries'
+            )
+    for input_dag_wire, our_wire in wire_map.items():
+        if our_wire not in self.input_map:
+            raise DAGCircuitError(
+                f'bit mapping invalid: {our_wire} is not in this DAG'
+            )
+        if isinstance(our_wire, expr.Var) or isinstance(
+            input_dag_wire, expr.Var
+        ):
+            raise DAGCircuitError(
+                '`Var` nodes cannot be remapped during substitution'
+            )
+        # Support mapping indiscriminately between Qubit and AncillaQubit, etc.
+        check_type = Qubit if isinstance(our_wire, Qubit) else Clbit
+        if not isinstance(input_dag_wire, check_type):
+            raise DAGCircuitError(
+                f'bit mapping invalid: {input_dag_wire} and {our_wire} are different bit types'
+            )
+    if _may_have_additional_wires(node):
+        node_vars = {
+            var
+            for var in _additional_wires(node.op)
+            if isinstance(var, expr.Var)
+        }
+    else:
+        node_vars = set()
+    dag_vars = set(input_dag.iter_vars())
+    if dag_vars - node_vars:
+        raise DAGCircuitError(
+            'Cannot replace a node with a DAG with more variables.'
+            f' Variables in node: {node_vars}.'
+            f' Variables in DAG: {dag_vars}.'
+        )
+    for var in dag_vars:
+        wire_map[var] = var
+
+    reverse_wire_map = {b: a for a, b in wire_map.items()}
+    # It doesn't make sense to try and propagate a condition from a control-flow op; a
+    # replacement for the control-flow op should implement the operation completely.
+    if (
+        propagate_condition
+        and not node.is_control_flow()
+        and node.condition is not None
+    ):
+        in_dag = input_dag.copy_empty_like()
+        # The remapping of `condition` below is still using the old code that assumes a 2-tuple.
+        # This is because this remapping code only makes sense in the case of non-control-flow
+        # operations being replaced.  These can only have the 2-tuple conditions, and the
+        # ability to set a condition at an individual node level will be deprecated and removed
+        # in favour of the new-style conditional blocks.  The extra logic in here to add
+        # additional wires into the map as necessary would hugely complicate matters if we tried
+        # to abstract it out into the `VariableMapper` used elsewhere.
+        target, value = node.condition
+        if isinstance(target, Clbit):
+            new_target = reverse_wire_map.get(target, Clbit())
+            if new_target not in wire_map:
+                in_dag.add_clbits([new_target])
+                wire_map[new_target], reverse_wire_map[target] = (
+                    target,
+                    new_target,

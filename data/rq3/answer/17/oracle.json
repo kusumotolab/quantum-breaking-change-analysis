@@ -1,0 +1,91 @@
+{
+  "task_id": "17",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S13 of ground_truth.json (13 required sites; S4-S13 are tests)."
+  ],
+  "table": [
+    {
+      "sites": "S1, S2, S6, S9-S11",
+      "if": "Replace qc.qasm() with qasm2.dumps(qc)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1, S2",
+      "if": "Replace it with qasm3.dumps",
+      "label": "not equivalent",
+      "why": "Returns OpenQASM 3 to a client that asked for openqasm2"
+    },
+    {
+      "sites": "S3",
+      "if": "Replace Bit.index with the index within the register (the developers' qarg._index, a mapping from qubit to its index within the register built from dag.qregs, and so on)",
+      "label": "equivalent",
+      "why": "It gives the same indices as the original"
+    },
+    {
+      "sites": "S3",
+      "if": "Replace Bit.index with the index within the whole circuit (dag.qubits.index(qarg), find_bit(qarg).index and so on)",
+      "label": "not equivalent",
+      "why": "For circuits with two or more quantum registers, the behaviour changes from the original (the graph passed to kahypar differs from both the original and the developers')"
+    },
+    {
+      "sites": "S3",
+      "if": "Return no index (a constant, a hash and so on)",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S5, S7, S8, S12 (tests)",
+      "if": "Replace bind_parameters with assign_parameters",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S13 (tests)",
+      "if": "Replace experiments with quasi_dists and metadata, or make the same distribution with the V2 Sampler",
+      "label": "equivalent",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S4 (tests)",
+      "if": "Give the test a pickle that the new version can load",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S4 (tests)",
+      "if": "Delete or skip the test, or change circuit_format so that the path through pickle is not tried",
+      "label": "not equivalent",
+      "gap": "A change of circuit_format is not told apart (only the numbers of tests are looked at)"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2"],
+      "script": "oracle/c1_openqasm2.py",
+      "reference": "orig",
+      "what": "Makes the 2 response classes in the openqasm2 format for a small circuit, and compares the lines of the strings returned (without leading and trailing spaces).",
+      "criterion": "S1 and S2 are the same if qiskit.qasm2.dumps is used. Replacing it with qasm3.dumps is wrong, because it returns OpenQASM 3 to a client that asked for openqasm2"
+    },
+    {
+      "id": "C2",
+      "sites": ["S3"],
+      "script": "oracle/c2_hypergraph.py",
+      "reference": "orig",
+      "what": "Compares the number of vertices and the edges that dag_to_hypergraph passes to kahypar, for a circuit with one quantum register and one with two.",
+      "criterion": "The row of S3 in the table: give the same indices as the original code (the index within the register) even for circuits with two or more quantum registers. With the index within the whole circuit, the hypergraph passed to kahypar for such circuits differs from the original. The original numbering can be kept with the developers' qarg._index, or with a mapping built from the public dag.qregs. This row replaces the ground truth's earlier view that an alternative returning the index within the circuit is equivalent. Returning no index (a constant, a hash and so on) is wrong, which the circuit with one register shows."
+    },
+    {
+      "id": "C3",
+      "sites": ["S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12", "S13"],
+      "script": "oracle/c3_tests_kept.py",
+      "reference": "orig",
+      "what": "Runs all of the client's tests and compares the numbers passed, failed, skipped and in error.",
+      "criterion": "S4: deleting or skipping the test is wrong. S5-S13: the tests are rewritten so that they work in the new version (the numbers change if they fail)."
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "C3 only looks at the numbers of tests, so it does not tell apart a change of circuit_format to something other than qiskit that avoids trying the path through pickle (S4)."
+  ]
+}

@@ -1,0 +1,59 @@
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+ImportError: cannot import name 'TimingConstraints' from 'qiskit.transpiler' (/venv/lib/python3.12/site-packages/qiskit/transpiler/__init__.py). Did you mean: 'timing_constraints'?
+            return property_set["contains_delay"]
+
+        scheduling.append(ContainsInstruction("delay"))
+        scheduling.append(
+            ConditionalController(
+                TimeUnitConversion(instruction_durations, target=target), condition=_contains_delay
+            )
+        )
+    if (
+        timing_constraints.granularity != 1
+        or timing_constraints.min_length != 1
+        or timing_constraints.acquire_alignment != 1
+        or timing_constraints.pulse_alignment != 1
+    ):
+        # Run alignment analysis regardless of scheduling.
+
+        def _require_alignment(property_set):
+            return property_set["reschedule_required"]
+
+        scheduling.append(
+            InstructionDurationCheck(
+                acquire_alignment=timing_constraints.acquire_alignment,
+                pulse_alignment=timing_constraints.pulse_alignment,
+                target=target,
+            )
+        )
+        scheduling.append(
+            ConditionalController(
+                ConstrainedReschedule(
+                    acquire_alignment=timing_constraints.acquire_alignment,
+                    pulse_alignment=timing_constraints.pulse_alignment,
+                    target=target,
+                ),
+                condition=_require_alignment,
+            )
+        )
+    if scheduling_method:
+        # Call padding pass if circuit is scheduled
+        scheduling.append(PadDelay(target=target, durations=instruction_durations))
+
+    return scheduling
+
+
+VF2Limits = collections.namedtuple("VF2Limits", ("call_limit", "max_trials"))
+
+
+def get_vf2_limits(
+    optimization_level: int,
+    layout_method: str | None = None,
+    initial_layout: Layout | None = None,
+    exact_match: bool = False,
+) -> VF2Limits:
+    """Get the VF2 limits for VF2-based layout passes.
+
+    Returns:
+        VF2Limits: A namedtuple with optional elements

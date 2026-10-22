@@ -1,0 +1,312 @@
+=== archived-work/matrix_trunc_level_comparison.py
+============================================================
+archived-work/matrix_trunc_level_comparison.py:100-186 (for)
+  BC 9: line 151 col 29 call high via import [pylocate]  call qiskit.transpile
+  100          for sim_time in sim_times:
+  101              dt = sim_time / n_trotter_steps
+  102              print(
+  103                  f"Simulating evolution to t = {sim_time} in {n_trotter_steps} Trotter steps "
+  104                  f"with dt = {dt}."
+  105              )
+  106  
+  107              # Create lattice, do sanity checks, and log some info.
+  108              lattice = LatticeRegisters(
+  109                  dim=dimensions,
+  110                  size=linear_size,
+  111                  link_truncation_dict=link_bitmap,
+  112                  vertex_singlet_dict=vertex_bitmap
+  113              )
+  114              n_qubits_in_lattice = (lattice.n_qubits_per_vertex * len(lattice.vertex_register_keys)) \
+  115                  + (lattice.n_qubits_per_link * len(lattice.link_register_keys))
+  116              current_vacuum_state = "0" * n_qubits_in_lattice
+  117              assert lattice.link_bitmap == lattice_encoder.link_bitmap
+  118              assert lattice.vertex_bitmap == lattice_encoder.vertex_bitmap
+  119              print(f"Created dim {lattice.dim} lattice with vertices:\n{lattice.vertex_register_keys}.")
+  120              print(f"It has {lattice.n_qubits_per_link} qubits per link and {lattice.n_qubits_per_vertex} per vertex.")
+  121              print("It knows about the following encodings:")
+  122              for irrep, encoding in lattice.link_bitmap.items():
+  123                  print(f"Link irrep encoding: {irrep} -> {encoding}")
+  124              for vertex_bag, encoding in lattice.vertex_bitmap.items():
+  125                  print(f"Vertex singlet bag encoding: {vertex_bag} -> {encoding}")
+  126              print(f"It has the vacuum state: {current_vacuum_state}")
+  127  
+  128              # Assemble all lattice registers into a blank circuit.
+  129              circ_mgr = LatticeCircuitManager(lattice_encoder, mag_hamiltonian)
+  130              master_circuit = circ_mgr.create_blank_full_lattice_circuit(lattice)
+  131  
+  132              # Compute the rotation angle per trotter step
+  133              # Append a single Trotter step over the lattice.
+  134              # Put this inside a for loop for multiple Trotter steps?
+  135              for _ in range(n_trotter_steps):
+  136                  if do_magnetic_evolution is True:
+  137                      circ_mgr.apply_magnetic_trotter_step(
+  138                          master_circuit,
+  139                          lattice,
+  140                          coupling_g=coupling_g,
+  141                          dt=dt,
+  142                          optimize_circuits=run_circuit_optimization
+  143                      )
+  144  
+  145                  if do_electric_evolution is True:
+  146                      circ_mgr.apply_electric_trotter_step(master_circuit, lattice, electric_hamiltonian(link_bitmap), coupling_g=coupling_g,
+  147                          dt=dt)
+  148  
+  149              # Uncomment for a final attempt at optimization.
+  150              master_circuit.measure_all()
+  151              master_circuit = transpile(master_circuit, optimization_level=3)
+  152              print("Gate counts:\n", master_circuit.count_ops())
+  153  
+  154              # TODO Compute this elsewhere, not efficient.
+  155              # Needed to format file paths.
+  156              if lattice.dim >= 2:
+  157                  n_plaquettes = int(len(lattice.vertex_register_keys) * comb(lattice.dim, 2))
+  158              else:
+  159                  n_plaquettes = int(len(lattice.vertex_register_keys) / 2)
+  160  
+  161              # Sim config stuff, maybe change?
+  162              sim = AerSimulator()
+  163              sampler = SamplerV2()
+  164              n_shots = 1024
+  165  
+  166              # Uncomment to save circuit diagram.
+  167              # master_circuit.draw(output="mpl", filename="out.pdf", fold=False)
+  168  
+  169              print("Running simulation...")
+  170              job = sampler.run([master_circuit], shots = n_shots)
+  171              job_result = job.result()
+  172              print("Finished.")
+  173  
+  174              # Aggregate data.
+  175              current_sim_idx = (trunc_level, sim_time)
+  176              print(f"Setting data for {current_sim_idx}.")
+  177              for state, counts in job_result[0].data.meas.get_counts().items():
+  178                  df_job_results.loc[current_sim_idx, state] = counts
+  179              # Make sure vacuum state data exists.
+  180              if current_vacuum_state not in job_result[0].data.meas.get_counts().keys():
+  181                  df_job_results.loc[current_sim_idx, current_vacuum_state] = 0
+  182                  df_job_results.loc[current_sim_idx, "vacuum_persistence_probability"] = 0
+  183              else:
+  184                  df_job_results.loc[current_sim_idx, "vacuum_persistence_probability"] = df_job_results.loc[current_sim_idx, current_vacuum_state] / n_shots
+  185  
+  186              print("Updated df:\n", df_job_results)
+=== archived-work/n_trotter_steps_comparison.py
+=========================================================
+archived-work/n_trotter_steps_comparison.py:136-250 (for)
+  BC 9: line 203 col 29 call high via import [pylocate]  call qiskit.transpile
+  136          for n_trotter_steps in n_trotter_steps_cases:
+  137              dt = sim_time / n_trotter_steps
+  138              print(
+  139                  f"Simulating evolution to t = {sim_time} in {n_trotter_steps} Trotter steps "
+  140                  f"with dt = {dt}."
+  141              )
+  142  
+  143              # TODO use from_lattice_encoder method for this.
+  144              # Create lattice, do sanity checks, and log some info.
+  145              lattice_registers = LatticeRegisters.from_lattice_state_encoder(lattice_encoder)
+  146              current_vacuum_state = "0" * lattice_registers.n_total_qubits
+  147              print(f"Created dim {lattice_registers.dim} lattice with vertices:\n{lattice_registers.vertex_addresses}.")
+  148              print(f"It has {lattice_registers.n_qubits_per_link} qubits per link and {lattice_registers.n_qubits_per_vertex} per vertex.")
+  149              print("It knows about the following encodings:")
+  150              for irrep, encoding in lattice_registers.link_bitmap.items():
+  151                  print(f"Link irrep encoding: {irrep} -> {encoding}")
+  152              for multiplicity_index, encoding in lattice_registers.vertex_bitmap.items():
+  153                  print(f"Multiplicity index encoding: {multiplicity_index} -> {encoding}")
+  154              print(f"It has the vacuum state: {current_vacuum_state}")
+  155  
+  156              # Needed to format file paths.
+  157              n_plaquettes = lattice_registers.n_plaquettes
+  158  
+  159              # # Assemble all lattice registers into a blank circuit.
+  160              circ_mgr = LatticeCircuitManager(lattice_encoder, mag_hamiltonian)
+  161              master_circuit = circ_mgr.create_blank_full_lattice_circuit(lattice_registers)
+  162  
+  163              # Adds an ancilla register to use in MCX v-chain decomposition if use_ancillas is True
+  164              if (use_ancillas):
+  165                  print("Using ancillas. Running a single trotter step to finded the minimum required number of ancillas.")
+  166                  circ_mgr.num_ancillas = circ_mgr.compute_num_ancillas_needed_from_mag_trotter_step(
+  167                      master_circuit, lattice_registers, control_fusion=control_fusion,
+  168                      physical_states_for_control_pruning=physical_plaquette_states,
+  169                      optimize_circuits=run_circuit_optimization)
+  170                  circ_mgr.add_ancilla_register_to_quantum_circuit(master_circuit)
+  171                  print(f"Added an ancilla register of size {circ_mgr.num_ancillas} to the simulation circuit.\n")
+  172              else:
+  173                  print("Not using ancillas\n.")
+  174  
+  175              # Compute the rotation angle per trotter step
+  176              # Append a single Trotter step over the lattice.
+  177              # Put this inside a for loop for multiple Trotter steps?
+  178              for _ in range(n_trotter_steps):
+  179                  if do_magnetic_evolution is True:
+  180                      circ_mgr.apply_magnetic_trotter_step(
+  181                          master_circuit,
+  182                          lattice_registers,
+  183                          coupling_g=coupling_g,
+  184                          dt=dt,
+  185                          optimize_circuits=run_circuit_optimization,
+  186                          physical_states_for_control_pruning=physical_plaquette_states,
+  187                          control_fusion=control_fusion,
+  188                          cache_mag_evol_circuit=True
+  189                      )
+  190  
+  191                  if do_electric_evolution is True:
+  192                      circ_mgr.apply_electric_trotter_step(master_circuit, lattice_registers, electric_hamiltonian(link_bitmap), coupling_g=coupling_g,
+  193                          dt=dt, electric_gray_order=electric_gray_order)
+  194  
+  195              # Now optionally save circuit diagram/qasm, and log gate counts.
+  196              if save_circuits_diagrams is True:
+  197                  master_circuit.draw(
+  198                      output="mpl",
+  199                      filename=f"{n_plaquettes}-plaquettes-in-d={dimensions}-irrep_trunc={trunc_string}-mat_elem_cut={mag_hamiltonian_matrix_element_threshold}-vac_connected_only={only_include_elems_connected_to_electric_vacuum}-n_trotter={n_trotter_steps}-t={sim_time}.pdf", fold=False)
+  200  
+  201              master_circuit.measure_all()
+  202              print("Transpiling circuit...")
+  203              master_circuit = transpile(master_circuit, optimization_level=3)
+  204              print("Gate counts:\n", master_circuit.count_ops())
+  205  
+  206              breakpoint()
+  207  
+  208              if save_circuits_qasm is True:
+  209                  qasm_file_path = SERIALIZED_CIRCUITS_DIR / Path(f"qasm-{n_plaquettes}-plaquettes-in-d={dimensions}-irrep_trunc={trunc_string}-mat_elem_cut={mag_hamiltonian_matrix_element_threshold}-vac_connected_only={only_include_elems_connected_to_electric_vacuum}/n_trotter={n_trotter_steps}-t={sim_time}.qasm")
+  210                  qasm_file_path.parent.mkdir(parents=True, exist_ok=True)
+  211                  with qasm_file_path.open('w') as qasm_file:
+  212                      qasm_file.write(dumps(master_circuit))
+  213  
+  214              # Set up simulation for current circuit.
+  215              sampler = SamplerV2()
+  216  
+  217              print("Running simulation...")
+  218              job = sampler.run([master_circuit], shots = n_shots)
+  219              job_result = job.result()
+  220              # Ancilla register added at the end. This means to strip out those
+  221              # qubits for final state, we discard the part of the measurement
+  222              # string after index lattice_registers.n_total_qubits.
+  223              counts_dict_big_endian = {little_endian_state[::-1][:lattice_registers.n_total_qubits]: count for little_endian_state, count in job_result[0].data.meas.get_counts().items()}
+  224              print("Finished.")
+  225  
+  226              # Aggregate data.
+  227              current_sim_idx = (n_trotter_steps, sim_time)
+  228              print(f"Setting data for {current_sim_idx}.")
+  229              for big_endian_state, counts in counts_dict_big_endian.items():
+  230                  df_job_results.loc[current_sim_idx, big_endian_state] = counts
+  231              # Make sure vacuum state data exists.
+  232              if current_vacuum_state not in counts_dict_big_endian.keys():
+  233                  df_job_results.loc[current_sim_idx, current_vacuum_state] = 0
+  234                  df_job_results.loc[current_sim_idx, "vacuum_persistence_probability"] = 0
+  235                  df_job_results.loc[current_sim_idx, "electric_energy"] = 0
+  236              else:
+  237                  df_job_results.loc[current_sim_idx, "vacuum_persistence_probability"] = df_job_results.loc[current_sim_idx, current_vacuum_state] / n_shots
+  238                  avg_electric_energy = 0
+  239                  for state, counts in counts_dict_big_endian.items():
+  240                      print("Encoded state:", state)
+  241                      print("Decoded state:")
+  242                      parsed_state = ParsedLatticeResult(dimensions, linear_size, state, lattice_encoder)
+  243                      for (vertex_address, attached_link_addresses) in parsed_state.get_traversal_order():
+  244                          print(f"v {vertex_address} == {parsed_state.get_vertex(vertex_address)}")
+  245                          for link_address in attached_link_addresses:
+  246                              print(f"l {link_address} == {parsed_state.get_link(link_address)}")
+  247                      avg_electric_energy += convert_bitstring_to_evalue(state, lattice_encoder, warn_on_unphysical_links, error_on_unphysical_links) * (counts / n_shots) / lattice_registers.n_links
+  248                  df_job_results.loc[current_sim_idx, "electric_energy"] = avg_electric_energy
+  249  
+  250              print("Updated df:\n", df_job_results)
+=== archived-work/trailhead_III_B1.py
+===================================================
+archived-work/trailhead_III_B1.py:13-13 (statement)
+  BC 24: line 13 col 30 import high via import [pylocate]  ref qiskit.primitives.Estimator
+   13  from qiskit.primitives import Estimator
+===============================================
+archived-work/trailhead_III_B1.py:160-167 (for)
+  BC 24: line 161 col 20 call high via import [pylocate]  ref qiskit.primitives.Estimator
+  160      for _dt in dts:
+  161          estimator = Estimator()
+  162          Trotter_steps = [Tstep1_circ(3+17/6, -1.5, -1.5, time), 
+  163                          Tstep2_circ(-1/4, -1/4, 1/6, time), 
+  164                          Tstep3_circ(-0.5, -0.5, time)]
+  165          circuit = Trotter_evol2([], Trotter_steps, time, _dt, order=order, nsteps=trotter_steps)
+  166          job = estimator.run(circuit, Operator(electric_energy(1.)), run_options={'nshots': 1000})
+  167          evs.append(job.result().values[0])
+=== archived-work/trailhead_IV_A1.py
+==================================================
+archived-work/trailhead_IV_A1.py:13-13 (statement)
+  BC 24: line 13 col 30 import high via import [pylocate]  ref qiskit.primitives.Estimator
+   13  from qiskit.primitives import Estimator
+=== run/functions.py
+=============================
+run/functions.py:336-340 (if)
+  BC 38: line 340 col 12 call high via import [pylocate] filter=applied  call qiskit.qpy.dump omits:use_symengine@3
+  BC 39: line 340 col 12 call high via import [pylocate] filter=applied  call qiskit.qpy.dump omits:version@4
+  336      if script_options["save_circuit_to_qpy"] is True and circuits_dir is not None:
+  337          qpy_circuit_filename = simulation_identifier + ".qpy"
+  338          qpy_file_path = circuits_dir / qpy_circuit_filename
+  339          with open(qpy_file_path, "wb") as qpy_file:
+  340              qpy.dump(circuit, qpy_file)
+=============================
+run/functions.py:341-348 (if)
+  BC 43: line 344 col 8 call high via resolver [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw omits:idle_wires@9
+  341      if script_options["save_circuit_diagrams"] is True and circuit_diagram_dir is not None:
+  342          diagram_filename = simulation_identifier + ".pdf"
+  343          diagram_file_path = circuit_diagram_dir / diagram_filename
+  344          circuit.draw(
+  345              output="mpl",
+  346              filename=diagram_file_path,
+  347              fold=False
+  348          )
+==============================
+run/functions.py:397-410 (for)
+  BC 9: line 409 col 52 call high via import [pylocate]  call qiskit.transpile
+  397      for idx, sim_time in enumerate(script_options["sim_times"]):
+  398          print(f"Setting parameters for circuit {idx+1}/{len(script_options['sim_times'])} (sim_time = {sim_time})")
+  399          dt = sim_time / script_options["n_trotter_steps"]
+  400          transpiled_circuit_with_final_measurement = copy.deepcopy(circuit)
+  401          parameter_values = dict()
+  402          for param in transpiled_circuit_with_final_measurement.parameters:
+  403              if 'dt' in param.name:
+  404                  parameter_values[param.name] = dt
+  405              elif 'coupling_g' in param.name:
+  406                  parameter_values[param.name] = script_options['coupling_g']
+  407          transpiled_circuit_with_final_measurement.assign_parameters(parameter_values, inplace=True)
+  408          transpiled_circuit_with_final_measurement.measure_all()
+  409          transpiled_circuit_with_final_measurement = transpile(transpiled_circuit_with_final_measurement, optimization_level=3)
+  410          transpiled_circuits_with_assigned_params.append(transpiled_circuit_with_final_measurement)
+=== run/state_prep.py
+============================
+run/state_prep.py:52-64 (if)
+  BC 9: line 62 col 33 call high via import [pylocate]  call qiskit.transpile
+   52          if script_options['state_prep_method'] == "vqe":
+   53              circ_mgr.apply_magnetic_trotter_step(
+   54                  state_prep_circuit,
+   55                  lattice_registers,
+   56                  optimize_circuits=script_options['optimize_circuits'],
+   57                  physical_states_for_control_pruning=physical_plaquette_states,
+   58                  control_fusion=script_options['control_fusion'],
+   59                  cache_mag_evol_circuit=script_options['cache_mag_evol_circuit'],
+   60                  givens_have_independent_params=script_options['givens_have_independent_params']
+   61              )
+   62              state_prep_circuit = transpile(state_prep_circuit, optimization_level=3)  # Optimize decompose "v-chain" gates into their constituents.
+   63          else:
+   64              raise NotImplementedError(f"State prep method {script_options['state_prep_method']} unknown.")
+=== run/time_evol.py
+===========================
+run/time_evol.py:64-77 (if)
+  BC 9: line 66 col 29 call high via import [pylocate]  call qiskit.transpile
+   64      if script_options["load_circuit_from_file"] is None:
+   65          simulation_circuit = create_time_evol_circuit(script_options)
+   66          simulation_circuit = transpile(simulation_circuit, optimization_level=3)
+   67          # Save the circuit if desired.
+   68          if ((script_options["save_circuit_to_qasm"] is True or
+   69           script_options["save_circuit_to_qpy"] is True or
+   70           script_options["save_circuit_diagrams"] is True)
+   71          and
+   72          (script_options["load_circuit_from_file"] is None)):
+   73              save_circuit(simulation_circuit, simulation_category_str_prefix, script_options)
+   74      else:
+   75          print("Skipping circuit creation, loading from disk.")
+   76          circuit_file = script_options['serialized_circ_dir'] / script_options['load_circuit_from_file']
+   77          simulation_circuit = load_circuit(circuit_load_path=circuit_file)
+=== ymcirc/circuit.py
+==============================
+ymcirc/circuit.py:616-619 (if)
+  BC 9: line 617 col 51 call high via import [pylocate]  call qiskit.transpile
+  616              if optimize_circuits is True:
+  617                  plaquette_local_rotation_circuit = transpile(
+  618                      plaquette_local_rotation_circuit, optimization_level=3
+  619                  )

@@ -1,0 +1,58 @@
+========================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/VC_vqe.py:66-72 (function cost_function)
+  BC 16: line 68 col 9 call high via import [pylocate]  call qiskit.transpile
+   66  def cost_function(theta, qc_template, params, hamiltonian, backend, estimator, log):
+   67      qc = qc_template.assign_parameters(dict(zip(params, theta)))
+   68      qc = transpile(qc, backend)
+   69      h = hamiltonian.apply_layout(qc.layout)
+   70      result = estimator.run([(qc, h)]).result()[0].data.evs
+   71      log.append(result)
+   72      return result
+=======================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/VC_vqe.py:75-119 (function run_vqe_mvc)
+  BC 16: line 109 col 17 call high via import [pylocate]  call qiskit.transpile
+   75  def run_vqe_mvc():
+   76      # Define graph (cycle of 4 nodes)
+   77      G = nx.cycle_graph(4)
+   78      n = G.number_of_nodes()
+   79      layers = 2
+   80  
+   81      # QUBO → Ising
+   82      qubo = get_mvc_qubo(G)
+   83      ising, offset = convert_qubo_to_ising(qubo)
+   84  
+   85      # Ansatz setup
+   86      parameters = ParameterVector("θ", (layers + 1) * n)
+   87      qc_template = build_ansatz(n, layers, parameters)
+   88      init_theta = np.random.uniform(0, 2 * np.pi, len(parameters))
+   89  
+   90      # Backend + Estimator
+   91      backend = AerSimulator()
+   92      estimator = Estimator(backend)
+   93      estimator.options.default_shots = 1024
+   94  
+   95      # VQE loop
+   96      eval_log = []
+   97      result = minimize(
+   98          cost_function,
+   99          init_theta,
+  100          args=(qc_template, parameters, ising, backend, estimator, eval_log),
+  101          method="Powell",
+  102          options={"maxiter": 200},
+  103      )
+  104  
+  105      # Final measurement
+  106      qc_final = build_ansatz(n, layers, parameters)
+  107      qc_bound = qc_final.assign_parameters(dict(zip(parameters, result.x)))
+  108      qc_bound.measure_all()
+  109      transpiled = transpile(qc_bound, backend)
+  110      job = backend.run(transpiled, shots=1024)
+  111      counts = job.result().get_counts()
+  112  
+  113      # Result
+  114      best_bitstring = max(counts, key=counts.get)
+  115      print("Best bitstring:", best_bitstring)
+  116  
+  117      selected = [i for i, bit in enumerate(reversed(best_bitstring)) if bit == '1']
+  118      print("Selected nodes (cover):", selected)
+  119      return counts, selected

@@ -1,0 +1,71 @@
+{
+  "task_id": "05",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1 and S2 of ground_truth.json (2 required sites)."
+  ],
+  "table": [
+    {
+      "sites": "S1",
+      "if": "Replace it with the V1-compatible qiskit_aer.primitives.Estimator (as the developers' fix does)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1",
+      "if": "Move to the V2 Estimator, rewrite the call in the PUB form, and keep the size of the error the same as the original (1,000 shots)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1",
+      "if": "Pass precision=1/sqrt(1000) to the V2 Estimator",
+      "label": "not equivalent",
+      "why": "The error becomes about 1.7 times the original"
+    },
+    {
+      "sites": "S1",
+      "if": "Pass no precision to the V2 Estimator (the values become exact)",
+      "label": "not equivalent",
+      "why": "The error disappears"
+    },
+    {
+      "sites": "S1",
+      "if": "Move to V2 but keep the call in the V1 form, or make the cost a constant or another quantity",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Delete the unused import of Sampler, or replace it with an import of a name that exists",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Swallow the import of Sampler with try/except",
+      "label": "equivalent",
+      "why": "This file does not use Sampler, so the behaviour is the same"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1"],
+      "script": "oracle/c1_vqe_cost.py",
+      "reference": "orig",
+      "what": "Calls cost_func_vqe (which the validations do not call) 200 times with a fixed QUBO of 3 variables and theta. Compares whether the values are numbers, whether their mean is within 0.01 of the exact energy, and the class of their spread (the standard deviation divided by the standard deviation of an estimate from 1,000 shots: exact / like 1000 shots / noisier than 1000 shots). The original code is like 1000 shots.",
+      "criterion": "The row of S1 in the table (the error of the V2 Estimator): keep the error of the 1,000 shots of the original estimator.run(..., shots=1000). The V1-compatible Estimator of Aer (the developers') keeps it. precision=1/sqrt(1000) makes the error about 1.7 times as large, and no precision makes it zero; neither keeps it. Moving to V2 but keeping line 37 as a V1 call, or making the cost a constant or another quantity, is wrong, which the check sees through the values being numbers and their mean."
+    },
+    {
+      "id": "C2",
+      "sites": ["S1", "S2"],
+      "script": "oracle/c2_imports.py",
+      "reference": "dev",
+      "what": "Sees whether src.problems.factorization (S2) and VQE (S1) can be imported. The developers' fix is taken as correct (reference: dev): the old environment (before_old.txt) has no python-sat, so even the original code fails with ModuleNotFoundError at `from pysat.formula import CNF` in circuits_library.py, which factorization.py imports, and cannot be compared (the new environment has python-sat 1.9.dev5).",
+      "criterion": "S2: deleting the import is the same, and replacing it with an import of a name that exists is equivalent. Swallowing the ImportError with try/except is not a fix (the import then passes, so this check cannot tell; no run of the 10 does it)"
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "For S1, pinning qiskit<2 or swallowing the error with try/except cannot happen if the validations pass in the new version (a pin would not install in the new environment), so it is not checked."
+  ]
+}

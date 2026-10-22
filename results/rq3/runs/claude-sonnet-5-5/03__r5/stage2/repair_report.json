@@ -1,0 +1,137 @@
+{
+  "schema_version": "py-1",
+  "handoff": "/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/03__r5/stage1/handoff.json",
+  "handoff_sha256": "c14e4ed4064e64e8974d22998fad9e00e134bcbf71ec754650dfd562a58686fb",
+  "bc_list_sha256": "15b837d452d0a86074618dbd43d5599820c8bc54edca4be68cc83690c6b17bc5",
+  "pattern_file_sha256": "a4c1f78c27d0587a3294f7e6d4268659c3e821f2d0ebd3848792563a3cb07c3f",
+  "preflight": "/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/03__r5/stage2/preflight.json",
+  "preflight_sha256": "e55b0baec4fc9485f78c3654b827e06d026e440ed0d214d8db676afe24897d64",
+  "locate_run": "/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/03__r5/stage2/locate-run.json",
+  "locate_run_sha256": "e79d3073ce97a9aace233a240f7de7ff6a86d07aa9b17d074184cd38e54331d2",
+  "supplemental_run": null,
+  "supplemental_run_sha256": null,
+  "locations_sha256": "2d3420bce8b03ab8de8b9d77f307b507d87a62a06aacf2eee3b90cb2419b4694",
+  "target_client_dir": "/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/03__r5/workspace",
+  "package_name": "qiskit",
+  "new_version": "1.3.1",
+  "state_dir": "/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/03__r5/stage2",
+  "entries": [
+    {
+      "bc_id": 0,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "PauliEvolutionGate/EvolvedOperatorAnsatz/PauliFeatureMap is not used by the client. Locator found no hits (complete AST run, no supplemental needed); grep of the client for the named APIs also found none."
+    },
+    {
+      "bc_id": 1,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "QuantumVolume is not used by the client. Locator found no hits (complete AST run, no supplemental needed); grep of the client for the named APIs also found none."
+    },
+    {
+      "bc_id": 2,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "BackendSamplerV2 is not used by the client. Locator found no hits (complete AST run, no supplemental needed); grep of the client for the named APIs also found none."
+    },
+    {
+      "bc_id": 3,
+      "status": "repaired",
+      "hit_count": 0,
+      "changed_files": [
+        "qiskit_alice_bob_provider/plugins/state_preparation.py",
+        "qiskit_alice_bob_provider/custom_instructions.py",
+        "qiskit_alice_bob_provider/local/patch/substitute_node_with_dag.py"
+      ],
+      "evidence": [
+        "BC 3 description/adaptation (dag.substitute_node)",
+        "/venv/.../qiskit/transpiler/passes/synthesis/unitary_synthesis.py (1.3.1) uses dag.substitute_node(node, new_op, propagate_condition=False)",
+        "baseline sandbox run seq 7-9: ImportError _additional_wires"
+      ],
+      "notes": "Locator had 0 hits, but manual review found two DAG-node-mutation sites broken by the Rust-backed DAGCircuit: (1) CustomUnitarySynthesis._run_main_loop did `node.op = node.op.replace_blocks(...)` inside `for node in dag.op_nodes(ControlFlowOp)`; now builds new_op and calls dag.substitute_node(node, new_op, propagate_condition=False), mirroring upstream 1.3.1 unitary_synthesis.py. (2) The client monkeypatched DAGCircuit.substitute_node_with_dag with a copy of the pure-Python 1.2 implementation importing private _additional_wires/_may_have_additional_wires (gone in 1.3.1; ImportError at import time, all 16 test modules failed to collect). Removed the monkeypatch and its module; the native 1.3.1 method handles the custom measure_x instruction (full test suite passes)."
+    },
+    {
+      "bc_id": 4,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "qpy.dump is not used by the client. Locator found no hits (complete AST run, no supplemental needed); grep of the client for the named APIs also found none."
+    },
+    {
+      "bc_id": 5,
+      "status": "repaired",
+      "hit_count": 27,
+      "changed_files": [
+        "tests/local/test_backend.py",
+        "tests/local/test_simulation.py"
+      ],
+      "evidence": [
+        "/venv/.../qiskit/compiler/transpiler.py (1.3.1) optimization_level default 2",
+        "layout callback trace: VF2Layout picked {0:1,1:0} in failing runs"
+      ],
+      "notes": "BC itself (qubits_initially_zero) judged not affecting results; 27 transpile() hits, all in tests (high confidence); no library code calls transpile. They pass without qubits_initially_zero=False, so the new parameter was not added. Separate, unlisted upstream change found via flaky validation: transpile() default optimization_level is now 2 (1.3.1 compiler/transpiler.py line ~346; 1.2.4 default was 1), which makes VF2Layout permute qubits randomly and flaked test_translation_plugin and test_interpolated_cat. Fixed by passing optimization_level=1 in those two tests (tests/local/test_backend.py:96, tests/local/test_simulation.py:180); assertions untouched. Suite then passed 8/8 repeated runs."
+    },
+    {
+      "bc_id": 6,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "DAGCircuit.replace_block_with_op is not used by the client. Locator found no hits (complete AST run, no supplemental needed); grep of the client for the named APIs also found none."
+    },
+    {
+      "bc_id": 7,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "BasicSimulator.configuration is not used by the client. Locator found no hits (complete AST run, no supplemental needed); grep of the client for the named APIs also found none."
+    },
+    {
+      "bc_id": 8,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [],
+      "notes": "qiskit.synthesis.two_qubit.weyl is not used by the client. Locator found no hits (complete AST run, no supplemental needed); grep of the client for the named APIs also found none."
+    },
+    {
+      "bc_id": 9,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [
+        "pyproject.toml"
+      ],
+      "evidence": [],
+      "notes": "Python 3.12 in sandbox satisfies >=3.9. Raised pyproject requires-python from >=3.8 to >=3.9 and dropped the 3.8 classifier."
+    }
+  ],
+  "extra_install_commands": [],
+  "validation": {
+    "overall": "passed",
+    "commands": [
+      {
+        "command": "cd /w/qiskit_alice_bob_provider && python /w/qiskit_alice_bob_provider/custom_instructions.py",
+        "exec_seq": 49,
+        "status": "passed"
+      },
+      {
+        "command": "cd /w && python -m qiskit_alice_bob_provider.local.quantum_errors",
+        "exec_seq": 50,
+        "status": "passed"
+      },
+      {
+        "command": "cd /w && python -m pytest -q -p no:cacheprovider -o addopts= tests/local/test_backend.py tests/local/test_coupling_maps.py tests/local/test_instruction_durations.py tests/local/test_proc_to_qiskit.py tests/local/test_provider.py tests/local/test_quantum_errors.py tests/local/test_readout_errors.py tests/local/test_scheduling.py tests/local/test_simulation.py tests/local/test_target.py tests/plugins/test_state_preparation.py tests/processor/serialization/test_interpolation.py tests/processor/test_interpolated_cat.py tests/processor/test_logical_cat.py tests/processor/test_physical_cat.py tests/processor/test_utils.py tests/remote/test_api.py tests/remote/test_backend.py tests/remote/test_provider.py tests/remote/test_qir_to_qiskit.py tests/remote/test_version.py",
+        "exec_seq": 51,
+        "status": "passed"
+      }
+    ]
+  }
+}

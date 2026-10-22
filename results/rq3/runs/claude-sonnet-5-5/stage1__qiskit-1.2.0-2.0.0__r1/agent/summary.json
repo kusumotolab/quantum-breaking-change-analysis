@@ -1,0 +1,128 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 91
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "e874fc5a-23d1-4503-a214-248fe193f272",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is finished, and `handoff.py validate` passed on `handoff.json`. The result reports 53 BCs and 355 patterns, with the old and new commits recorded.\n\n**Files in `work_dir`:**\n- `bc_final_list.json` has 53 BCs, all confirmed against the 1.2.0 and 2.0.0 trees in the library clone.\n- `locator.json` has 355 patterns, produced by `transform_targets.py`.\n- `locator1.json` is the precision-reviewed copy. It removes `?` from 27 patterns on generic member names: `condition`, `duration`, `unit`, `draw`, `calibration`, `calibrations`, `assemble` and `sort_key`. Those names would otherwise match unrelated objects such as `IfElseOp.condition`, `Delay.duration` and `QuantumCircuit.duration`. It keeps `?` on library-specific names such as `c_if` and `measure_active`.\n- `handoff.json` was created with `--precision-reviewed`.\n- `build_bc.py` and `sig.py` are my scratch scripts, left in `work_dir`.\n\n**What the BCs cover:**\n- **Removed modules and classes:** pulse, qobj, assembler, scheduler, `BackendV1` and `providers.models`, the V1 fake backends, V1 primitives, `Provider`/`ProviderV1`, result mitigation, `classicalfunction`, `StochasticSwap`, `CXCancellation`, the legacy scheduling passes and the pulse transpiler passes.\n- **Removed Instruction attributes:** `c_if`, `condition`, `duration` and `unit`.\n- **Changed signatures:** `transpile`, `generate_preset_pass_manager`, `PassManagerConfig`, `Target.from_configuration`, and the layout and synthesis passes, among others.\n- **Changed defaults and behaviour:** `transpile`'s optimization level, `idle_wires` in the circuit drawers, QPY versions and `Result` becoming keyword-only.\n- **Environment:** 64-bit platform, Python 3.9 and optional sympy/symengine. These two are recorded but not locatable.\n\n**Undocumented in the release notes, found from the source diff:** I recorded these as BCs 9, 15, 16, 17 and 18.\n- The modules `qiskit.circuit.{bit,register,quantumregister,classicalregister}` are gone with no shim, so `from qiskit.circuit.quantumregister import ...` fails. This is probably the most common client break.\n- `qiskit.primitives.base.*` modules were renamed to `*_v1`.\n- The `z_feature_map` and `zz_feature_map` modules went private.\n- `qiskit.utils.multiprocessing` is gone.\n- The `mcrx`/`mcry`/`mcrz` functions are gone.\n- `qiskit.synthesis.two_qubit.weyl` is gone.\n- `DAGCircuit.add_calibration` is gone, although the notes only list it for `QuantumCircuit`.\n\n**Evidence gaps I recorded rather than guessed:**\n- **Flagged `RequireInfoFlag` BCs:**\n  - V1 primitives: the notes name the V2 replacements but give no call-site conversion.\n  - `mcrx`/`mcry`/`mcrz`: no note or PR explains the removal.\n  - `is_main_process`: no replacement found.\n  - `weyl.py`: no migration found.\n- **Bit/Register subclassing:** the note says `Bit` and `Register` can no longer be subclassed or instantiated. The Rust `pyclass` flags don't show that clearly, so I only made the module removal a pattern.\n- **Behaviour changes with no pattern**, because they can't be located reliably and only the note describes them:\n  - `DAGOpNode` no longer being shared by reference.\n  - The `BlueprintCircuit.copy_empty_like` return type.\n  - The `CommutationChecker` and `RemoveIdentityEquivalent` thresholds.\n  - `BackendSamplerV2` metadata no longer being cleared.\n  - `UnitaryGate` internals.\n  - `qubits_initially_zero` being assumed by `transpile`.\n  - The `routing_method=\"default\"` alias.\n  - The reserved `property_set` kwarg on `BasePassManager.run`.\n- **Arguments:** I used `argFilters` only for the `optimization_level` default (`omits`, position 16 in the old signature), the `idle_wires` default (two BCs, one each for `circuit_drawer` and `QuantumCircuit.draw`) and the `dag=` keyword on `DAGOpNode`. Other removed arguments can also be passed positionally, so those patterns match every call.\n- **Not used:** no API diff was supplied, so `api_diff_evidence.py` wasn't used.",
+  "cost": {
+    "total_cost_usd": 1.8677968000000005,
+    "input_tokens": 94,
+    "output_tokens": 59777,
+    "cache_read_input_tokens": 4282176,
+    "cache_creation_input_tokens": 165283
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1791,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00019610000000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 94,
+      "outputTokens": 59777,
+      "cacheReadInputTokens": 4282176,
+      "cacheCreationInputTokens": 165283,
+      "webSearchRequests": 0,
+      "costUSD": 1.8676007000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 19999,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 440.071,
+  "api_duration_s": 429.179,
+  "turns": 51,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 49
+  },
+  "script_calls": {
+    "transform_targets": 3,
+    "handoff": 2
+  },
+  "bash_commands": 49,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 297
+  },
+  "launch": {
+    "started": "2026-10-15T19:53:14",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T20:00:35",
+    "wall_s": 441.0,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.2.0\",\n  \"new_version\": \"2.0.0\",\n  \"bc_count\": 53,\n  \"pattern_count\": 355,\n  \"handoff_sha256\": \"b58264dbb1c588b154fb8855a871b231624b1cc467924231be8cf4ce789cf0ba\",\n  \"bc_list_sha256\": \"9860b0ee6a8d7fb5d839860356799b7f7162b198ec2ee61493ea56c6de7cc392\",\n  \"pattern_file_sha256\": \"3f7da831f5a0c9fc8f79ec56eeadb83987e200fbe795e47b60ba8a3ef5a5df12\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.0-2.0.0__r1/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.0-2.0.0__r1/work/locator1.json\"\n}\n"
+  }
+}

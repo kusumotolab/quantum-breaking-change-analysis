@@ -1,0 +1,794 @@
+## add-bit-register-rust-979dd113aefb3563.yaml
+[circuits] - |
+[circuits] :class:`.Bit` and :class:`.Register` as well as their subclassess are no
+[circuits] longer guaranteed to be comparable using ``is`` checks, due to conversions to
+[circuits] and from Python which may re-allocate each instance exposed to Python.
+[circuits] - |
+[circuits] :class:`.Bit` and :class:`.Register` (and their subclasses) can no longer be
+[circuits] subclassed.  This was never intended to be supported behavior, and doing so
+[circuits] would cause unspecified behavior in Qiskit.  It is no longer possible to do
+[circuits] this as an implementation detail of the classes.
+[circuits] - |
+[circuits] It is no longer possible to create instances of the base :class:`.Bit` and
+[circuits] :class:`.Register` classes is no longer possible. Directly instantiating
+[circuits] these classes was clearly documented as something that was **not** supported
+[circuits] and being able to do it was was just an implementation artifact of how the
+[circuits] class heirarchy in previous releases. Starting in this release it is no longer
+[circuits] possible to do this.
+
+## boolean_expression_update-39c19edbbe71ba0d.yaml
+[circuits] - |
+[circuits] The :class:`.PhaseOracle` no longer relies on the `tweedledum` library
+[circuits] but might not be synthesized as effectively as before.
+[circuits] :class:`.BitFlipOracleGate` was added as an alternative to
+[circuits] directly synthesizing :class:`.BooleanExpression`, as this
+[circuits] class is removed in Qiskit 2.0. A :class:`.PhaseOracleGate`
+[circuits] was added and will replace :class:`.PhaseOracle` in Qiskit 3.0.
+[circuits] The interface of :class:`.PhaseOracle` was simplified; it no longer
+[circuits] accepts a `synthesizer` parameter, and the `expression` parameter
+[circuits] can only be a string; `ClassicalElement` has been deprecated in Qiskit 1.4.
+[circuits] :class:`.PhaseOracle` is used exactly as before:
+[circuits] .. code-block:: python
+[circuits] from qiskit.circuit.library.phase_oracle import PhaseOracle
+[circuits] bool_expr = "(x0 & x1 | ~x2) & x4"
+[circuits] oracle = PhaseOracle(bool_expr)
+[circuits] print(oracle)
+[circuits] .. code-block:: text
+[circuits] q_0: ─o──■──■─
+[circuits] │  │  │
+[circuits] q_1: ─┼──o──■─
+[circuits] │  │  │
+[circuits] q_2: ─o──o──┼─
+[circuits] │  │  │
+[circuits] q_3: ─■──■──■─
+
+## closes_12345-2356fd2d919e3f4a.yaml
+[circuits] - |
+[circuits] The method :meth:`.QuantumCircuit.measure_active` has changed the name of the classical register it creates,
+[circuits] as the previous name conflicted with an OpenQASM reserved word. Instead of ``measure``, it is now called ``meas``,
+[circuits] aligning with the register name used by :meth:`~.QuantumCircuit.measure_all`.
+
+## closes_12361-d3ea2c442a4a74a7.yaml
+[visualization] - |
+[visualization] The ``idle_wires`` parameter in all circuit drawers has been extended with a new option, ``"auto"``, which is now
+[visualization] the default behavior. If you still want to display wires without instructions, explicitly set ``idle_wires=True``.
+[visualization] When set to ``"auto"``, the behavior is as follows:
+[visualization] - If the circuit has a defined ``.layout`` attribute, ``idle_wires`` is automatically set to ``False`` (hiding idle wires).
+[visualization] - Otherwise, ``idle_wires`` remains ``True`` (showing all wires, as previous default).
+[visualization] Here an example. A circuit without a layout, using ``idle_wires="auto"``:
+[visualization] .. code-block:: text
+[visualization] qr_0: ────────
+[visualization] ┌───┐┌─┐
+[visualization] qr_1: ┤ H ├┤M├
+[visualization] └───┘└╥┘
+[visualization] cr_0: ══════╬═
+[visualization] ║
+[visualization] cr_1: ══════╩═
+[visualization] Once a layout is applied, ``idle_wires="auto"`` sets ``idle_wires`` to ``False``, hiding idle wires:
+[visualization] .. code-block:: text
+[visualization] ┌───┐┌─┐
+[visualization] qr_1 -> 1 ┤ H ├┤M├
+[visualization] └───┘└╥┘
+[visualization] cr_1: ══════╩═
+[visualization] If you want to display all wires in a laid-out circuit, set ``idle_wires=True`` explicitly:
+[visualization] .. code-block:: text
+[visualization] qr_0 -> 0 ────────
+[visualization] ┌───┐┌─┐
+[visualization] qr_1 -> 1 ┤ H ├┤M├
+[visualization] └───┘└╥┘
+[visualization] ancilla_0 -> 2 ──────╫─
+[visualization] ║
+[visualization] cr_0: ══════╬═
+[visualization] ║
+[visualization] cr_1: ══════╩═
+[visualization] As quantum computers scale to more qubits, even small circuits can produce large circuit representations after
+[visualization] transpilation. The ``"auto"`` setting helps improve readability by hiding unnecessary wires when possible.
+
+## control-flow-op-nodes-ceece8c398bd30ee.yaml
+[circuits] - |
+[circuits] :meth:`.DAGCircuit.control_flow_op_nodes` now always returns a list, even if empty.  Previously,
+[circuits] it returned ``None`` if empty, and never returned the empty list, which required special handling.
+[circuits] If you need to explicitly test for emptiness in both Qiskit 1.x and 2.x, you can do::
+[circuits] control_flow_nodes = dag.control_flow_op_nodes()
+[circuits] if not control_flow_nodes:
+[circuits] # There are no control-flow nodes.
+[circuits] pass
+
+## default-routing-e63e1bf5a1a78891.yaml
+[transpiler] - |
+[transpiler] The :ref:`routing plugin stage <transpiler-preset-stage-routing>` name ``default`` is
+[transpiler] now reserved for the Qiskit built-in plugin of the same name.
+[transpiler] - |
+[transpiler] The default :ref:`routing plugin stage <transpiler-preset-stage-routing>` is now
+[transpiler] ``"default"``.  In Qiskit 2.0, this is simply an alias for the previous default ``"sabre"``.
+[transpiler] The underlying default algorithm may change over the course of the Qiskit 2.x series for some or
+[transpiler] all targets, but you can always set ``routing_method="sabre"`` explicitly to maintain
+[transpiler] the current behavior.
+
+## default-translation-stage-9d0335e354751af0.yaml
+[transpiler] - |
+[transpiler] The :ref:`translation plugin stage <transpiler-preset-stage-translation>` name ``default`` is
+[transpiler] now reserved for the Qiskit built-in plugin of the same name.
+[transpiler] - |
+[transpiler] The default :ref:`translation plugin stage <transpiler-preset-stage-translation>` is now
+[transpiler] ``"default"``.  In Qiskit 2.0, this is simply an alias for the previous default ``"translator"``.
+[transpiler] The underlying default algorithm may change over the course of the Qiskit 2.x series for some or
+[transpiler] all targets, but you can always set ``translation_method="translator"`` explicitly to maintain
+[transpiler] the current behavior.
+
+## deprecate_arguments_and_deprecate_function-5e19f6f049fa489c.yaml
+[misc] - |
+[misc] The ``deprecate_function`` and ``deprecate_arguments`` decorators had been deprecated since 0.24, released
+[misc] on May 2023, and have been removed in 2.0.
+[misc] Current :func:`deprecate_func`` replaces ``@deprecate_function`` and current
+[misc] :func:`deprecate_arg` replaces ``@deprecate_arguments``.
+
+## drop-legacy-scheduling-passes-ee1d593c41fe95c6.yaml
+[transpiler] - |
+[transpiler] The deprecated transpiler passes ``ASAPSchedule``, ``ALAPSchedule``,
+[transpiler] ``DynamicalDecoupling``, and ``AlignMeasures`` have been removed. These
+[transpiler] passes were marked as deprecated. They have been replaced by the
+[transpiler] :class:`.ALAPScheduleAnalysis`, :class:`.ASAPScheduleAnalysis`,
+[transpiler] :class:`.PadDynamicalDecoupling`, and :class:`.ConstrainedReschedule`
+[transpiler] passes respectively which can be used instead.
+
+## extend-deprecation-duration-0221fcc9887ced0d.yaml
+[circuits] - |
+[circuits] The deprecated :attr:`.QuantumCircuit.duration` attribute was not removed
+[circuits] in this release as originally planned, it will be removed as part of the
+[circuits] Qiskit 3.0.0 release instead. This functionality has been superseded
+[circuits] by the :meth:`.QuantumCircuit.estimate_duration` method which should be used
+[circuits] instead.
+[transpiler] - |
+[transpiler] The deprecated :attr:`.DAGCircuit.duration` attribute was not removed
+[transpiler] in this release as originally planned, it will be removed as part of the
+[transpiler] Qiskit 3.0.0 release instead. This functionality has been superseded
+[transpiler] by the :meth:`.QuantumCircuit.estimate_duration` method which should be used
+[transpiler] instead.
+
+## fix-mcmt-to-gate-ec84e1c625312444.yaml
+[synthesis] - |
+[synthesis] The plugins for :class:`.LinearFunction` no longer raise an error if another object
+[synthesis] than :class:`.LinearFunction` is passed into the ``run`` method. Instead, ``None`` is
+[synthesis] returned, which is consistent with the other plugins. If you relied on this error being raised,
+[synthesis] you can manually perform an instance-check.
+
+## fix-mcrz-19d14a8d973a82cb.yaml
+[circuits] - |
+[circuits] The generic control method for gates now avoids attempting to translate gates
+[circuits] into a supported basis, if the gate is already supported. This can slightly change the
+[circuits] synthesis of the controlled gate, although it should not increase the two-qubit gate count.
+
+## fixes_11379-4c4d6d71213a1c8c.yaml
+[circuits] - |
+[circuits] Converting a quantum circuit to a gate with :func:`.converters.circuit_to_instruction` fails properly when given
+[circuits] circuit contains control flow instructions.
+
+## fixes_13858-2dacfc0431c1a6ea.yaml
+[synthesis] - |
+[synthesis] The ``atomic_evolution`` argument to :class:`.ProductFormula` (and its
+[synthesis] subclasses :class:`.QDrift`, :class:`.LieTrotter` and :class:`SuzukiTrotter` )
+[synthesis] has a new function signature. Rather than taking some Pauli
+[synthesis] operator and time coefficient and returning the evolution circuit, the new
+[synthesis] function takes in an existing circuit and should append the evolution of the
+[synthesis] provided Pauli and given time to this circuit. This new implementation
+[synthesis] benefits from significantly better performance.
+
+## followup_13150-5bd0c77248601e1a.yaml
+[circuits] - |
+[circuits] The Multiple-Control-Multiple-Target in :class:`~qiskit.circuit.library.generalized_gates.MCMT` is now deprecated
+[circuits] and replaced by :class:`.MCMTGate`, which is a proper :class:`.Gate` subclass. Using
+[circuits] a gate instead of a circuit allows the compiler to reason about the object at a higher
+[circuits] level of abstraction and allows for multiple synthesis plugins.
+
+## improve-hls-pass-620389dde24e9707.yaml
+[transpiler] - |
+[transpiler] In the case that neither a target nor a set of basis gates are specified,
+[transpiler] the :class:`.HighLevelSynthesis` transpiler pass synthesizes circuits with
+[transpiler] annotated operations with fewer layers of wrappings than before (this happens,
+[transpiler] for instance, for the circuit produced by :func:`.multiplier_cumulative_h18`).
+
+## pass-call-as-passmanager-7f874917b9b303f0.yaml
+[transpiler] - |
+[transpiler] The keyword argument ``property_set`` is now reserved in :meth:`.BasePassManager.run`, and
+[transpiler] cannot be used as a ``kwarg`` that will be forwarded to the subclass's conversion from the
+[transpiler] front-end representation to the internal representation.
+
+## private-add_control-2367872c0f7136c4.yaml
+[circuits] - |
+[circuits] The internal function ``qiskit.circuit.add_control.add_control`` was removed, as it is not part of the
+[circuits] public API. It had fragile preconditions to uphold and was a common source of bugs. Uses of ``add_control(SomeGate(...), ...)``
+[circuits] should change to ``SomeGate(...).control(...)`` using :meth:`.Gate.control` instead, which is far safer.
+
+## qpy-missing-symengine-ee8265348c992ef3.yaml
+[qpy] - |
+[qpy] The :func:`.qpy.load` function can now raise a
+[qpy] :class:`.MissingOptionalLibrary` exception if a QPY v10, v11, or v12
+[qpy] payload is passed in that is using symengine symbolic expressions
+[qpy] and symengine is not installed. Or if sympy is not installed for any
+[qpy] other QPY payload < v13. In the Qiskit 1.x releases symengine and sympy
+[qpy] were always guaranteed to be installed, but starting in 2.x this is no
+[qpy] longer a hard requirement and may only be needed if you're deserializing a QPY
+[qpy] file that was generated using symengine. Parsing these QPY payloads
+[qpy] requires symengine (0.11.0 or 0.13.0) as it's usage is baked into the
+[qpy] format specification for QPY v10, v11, and v12 so if the payload requires
+[qpy] it there is no option but to install a compatible version of symengine.
+[qpy] Similarly, sympy was was used for :class:`.ParameterExpression` encoding
+[qpy] for all QPY versions from 1 through 12.
+[qpy] - |
+[qpy] The minimum QPY compatibility version, :attr:`.QPY_COMPATIBILITY_VERSION`,
+[qpy] has been raised to 13 from 10 in the 1.x release. This version controls
+[qpy] the minimum version of QPY that can be emitted by the :func:`.qpy.dump`
+[qpy] function. This means :func:`.qpy.dump` can only emit QPY v13 and v14
+[qpy] in this release. QPY v13 is still compatible with Qiskit 1.3.x and 1.4.x
+[qpy] which means payloads can be generated in Qiskit 2.x that can be loaded
+[qpy] with the Qiskit 1.x release series still.
+[qpy] This change was necessary as QPY versions 10 through 12 requires either
+[qpy] the sympy and symengine libraries to generate a serialization for
+[qpy] :class:`.ParameterExpression` objects, but in Qiskit 2.x neither library
+[qpy] is required for the :class:`.ParameterExpression` object.
+[circuits] - |
+[circuits] The :meth:`.ParameterExpression.sympify` method can now raise a
+[circuits] :class:`.MissingOptionalLibrary` exception if ``sympy`` is not installed.
+[circuits] In the Qiskit 1.x releases sympy was always guaranteed to be installed,
+[circuits] but starting in 2.x this is no longer a hard requirement and may only be
+[circuits] needed if you are using this method. As this functionality explicitly
+[circuits] requires ``sympy`` you will need to ensure you have ``sympy`` installed
+[circuits] to use the method.
+[visualization] - |
+[visualization] The :func:`.array_to_latex` and :meth:`.Operator.draw` methods can now
+[visualization] raise a :class:`.MissingOptionalLibrary` exception if the ``sympy``
+[visualization] library is not installed. In the Qiskit 1.x releases symengine and sympy
+[visualization] were always guaranteed to be installed, but starting in 2.x this is no
+[visualization] longer a hard requirement. The latex visualization for a matrix relies
+[visualization] on the sympy library, so if you're using this functionality you should
+[visualization] ensure that you have sympy installed.
+
+## removal_13022-13f237b337e3d5fb.yaml
+[circuits] - |
+[circuits] The deprecated argument ``.dag`` for :class:`.DAGNode` and its subclasses :class:`.DAGOpNode`,
+[circuits] :class:`.DAGOutNode`, and :class:`.DAGInNode`.  ``dag`` was optional parameter when constructing
+[circuits] these objects that was unused and ignored since the 1.3.0 release. The parameter was deprecated
+[circuits] in 1.4 and has now been is removed.
+
+## remove-assemble-2d5d9cea4ca504f5.yaml
+[misc] - |
+[misc] The ``assemble`` function and related capabilities (contained in the ``assembler`` module)
+[misc] have been removed from the codebase following their deprecation in Qiskit 1.2.
+[misc] ``assemble`` was used to generate ``Qobj`` in the context of the
+[misc] deprecated  ``BackendV1`` workflow. The conversion is no longer necessary as the
+[misc] transpilation and primitives pipeline handles quantum circuits directly, rendering the
+[misc] ``Qobj`` obsolete.
+[misc] The removal includes the following public API components:
+[misc] * ``qiskit.compiler.assemble`` function
+[misc] * ``qiskit.assembler.assemble_circuits`` function
+[misc] * ``qiskit.assembler.assemble_schedules`` function
+[misc] * ``qiskit.assembler.disassemble`` function
+[misc] * ``qiskit.assembler.RunConfig`` class
+[misc] * ``qiskit.circuit.Instruction.assemble`` method
+
+## remove-backend-configuration-basic-simulator-cac1c2783a5a4e25.yaml
+[providers] - |
+[providers] The ``configuration`` method of :class:`.BasicSimulator` has been removed following its deprecation
+[providers] in Qiskit 1.3. This method returned a ``BackendConfiguration`` instance, and this class was
+[providers] part of the deprecated ``BackendV1`` workflow. The individual configuration elements
+[providers] can be retrieved directly from the backend or from the contained :class:`.Target` instance ``(backend.target)``.
+[providers] - |
+[providers] The ``run_experiment`` method of :class:`.BasicSimulator` has also been removed. This method took an instance
+[providers] of the ``QasmQobjExperiment`` class as an input argument, and the class has been deprecated since Qiskit 1.2.
+
+## remove-backend-props-transpiler-64aa771784084313.yaml
+[transpiler] - |
+[transpiler] The following deprecated uses of the ``BackendProperties`` object in the transpilation
+[transpiler] pipeline have been removed in Qiskit 2.0:
+[transpiler] * ``backend_properties`` input argument in :func:`.transpile`
+[transpiler] * ``backend_properties`` input argument in :class:`.PassManagerConfig`
+[transpiler] * ``backend_properties`` input argument in :func:`.generate_preset_pass_manager`
+[transpiler] * ``backend_properties`` input argument in :func:`.generate_routing_passmanager`
+[transpiler] * ``backend_properties`` input argument in :func:`.generate_translation_passmanager`
+[transpiler] * ``backend_properties`` input argument  :meth:`.Target.from_configuration`
+[transpiler] The following passes have also been updated to only accept a ``target`` instead of:
+[transpiler] * ``backend_prop`` input argument in :class:`.DenseLayout`
+[transpiler] * ``properties`` input argument in :class:`.VF2Layout`
+[transpiler] * ``properties`` and ``coupling_map`` input arguments in :class:`.VF2PostLayout`
+[transpiler] * ``backend_props`` input argument in :class:`.UnitarySynthesis`
+[transpiler] The ``BackendProperties`` class has been deprecated since Qiskit 1.2, as it was part
+[transpiler] of the BackendV1 workflow. Specific instruction properties such as gate errors or
+[transpiler] durations can be added to a :class:`.Target` upon construction through the
+[transpiler] :meth:`.Target.add_instruction` method, and communicated to the relevant transpiler
+[transpiler] passes through the `target` input argument.
+
+## remove-backend-v1-et-al-cccd8f6b71a97ffc.yaml
+[providers] - |
+[providers] The ``BackendV1`` model has been removed following its deprecation in
+[providers] Qiskit 1.2.0. This includes the ``BackendV1`` class as well as related
+[providers] modules and utils, as they have been superseded by the :class:`.BackendV2`
+[providers] model. The list of removed items includes:
+[providers] * ``BackendV1`` class: the core of the removed model
+[providers] * All elements in `qiskit/providers/models`, as they were used to represent
+[providers] components of the ``BackendV1`` model:
+[providers] * ``BackendConfiguration``
+[providers] * ``BackendProperties``
+[providers] * ``BackendStatus``
+[providers] * ``QasmBackendConfiguration``
+[providers] * ``PulseBackendConfiguration``
+[providers] * ``UchannelLO``
+[providers] * ``GateConfig``
+[providers] * ``PulseDefaults``
+[providers] * ``PulseQobjDef``
+[providers] * ``Command``
+[providers] * ``GateProperties``
+[providers] * ``Nduv``
+[providers] * ``JobStatus``: This class has been superseded by the more widely used :class:`.JobStatus`
+[providers] * ``PulseDefaults``
+[providers] * ``BackendV2Converter`` class: used to convert from ``BackendV1`` to :class:`.BackendV2`
+[providers] * ``convert_to_target`` function: used to build a :class:`.Target` instance from
+[providers] legacy ``BackendV1`` components (such as ``BackendConfiguration`` or ``BackendProperties``)
+[providers] * ``BackendPropertyError`` and ``BackendConfigurationError``: exceptions linked to removed classes
+[primitives] - |
+[primitives] As a consequence of the removal of the ``BackendV1`` model, the :class:`.BackendSamplerV2` and
+[primitives] :class:`.BackendEstimatorV2` classes no longer accept inputs of type ``BackendV1`` in their
+[primitives] ``backend`` input argument.
+[transpiler] - |
+[transpiler] As a consequence of the removal of the ``BackendV1`` model, the accepted input types of the following
+[transpiler] transpiler objects have been updated:
+[transpiler] * The :func:`.generate_preset_pass_manager` and :func:`.transpile` functions no longer accept inputs of
+[transpiler] type ``BackendV1`` in their ``backend`` input argument.
+[transpiler] * The :meth:`.Target.from_configuration` method no longer accepts a ``backend_properties`` argument
+[transpiler] * The :meth:`.Target.target_to_backend_properties` method has been removed
+[visualization] - |
+[visualization] As a consequence of the removal of the ``BackendV1`` model, the :func:`.plot_gate_map`,  :func:`.plot_error_map`
+[visualization] and :func:`.plot_circuit_layout` functions no longer accept inputs of type ``BackendV1`` in their
+[visualization] ``backend`` input argument.
+[misc] - |
+[misc] The ``Qobj`` structure and related classes, deprecated in Qiskit 1.2.0,
+[misc] have been removed. They were introduced as part of the ``BackendV1``
+[misc] workflow and are no longer necessary for interacting with :class:`.BackendV2` backends.
+[misc] This removal includes:
+[misc] *    ``QobjExperimentHeader``
+[misc] *    ``QobjHeader``
+[misc] *    ``QasmQobj``
+[misc] *    ``QasmQobjInstruction``
+[misc] *    ``QasmQobjExperimentConfig``
+[misc] *    ``QasmQobjExperiment``
+[misc] *    ``QasmQobjConfig``
+[misc] *    ``QasmExperimentCalibrations``
+[misc] *    ``GateCalibration``
+[misc] *    ``PulseQobj``
+[misc] *    ``PulseQobjInstruction``
+[misc] *    ``PulseQobjExperimentConfig``
+[misc] *    ``PulseQobjExperiment``
+[misc] *    ``PulseQobjConfig``
+[misc] *    ``QobjMeasurementOption``
+[misc] *    ``PulseLibraryItem``
+[misc] - |
+[misc] The :class:`.MeasLevel` and :class`.MeasReturnType` classes, previously defined in
+[misc] ``qobj/utils.py``, have been migrated to ``result/models.py`` following the removal
+[misc] of the ``qobj`` module. These classes were not part of the public API.
+[misc] The import path has been updated
+[misc] from: ``from qiskit.qobj.utils import MeasLevel, MeasReturnType`` to:
+[misc] ``from qiskit.result import MeasLevel, MeasReturnType``.
+[misc] - |
+[misc] The use of positional arguments in the constructor of :class:`.Result` has been disabled.
+[misc] Please set all arguments using kwarg syntax, i.e: ``Result(backend_name="name", ....)``.
+[misc] In addition to this, the ``qobj_id`` argument will no longer be used in the construction
+[misc] of the :class:`.Result` internals. It is still possible to set ``qobj_id`` as a
+[misc] generic kwarg, which will land in the metadata field with the other generic kwargs.
+
+## remove-circuit-cruft-30740668cf2f04e0.yaml
+[circuits] - |
+[circuits] The :class:`.QuantumCircuit` methods:
+[circuits] * ``cast``
+[circuits] * ``cbit_argument_conversion``
+[circuits] * ``cls_instances``
+[circuits] * ``cls_prefix``
+[circuits] * ``qbit_argument_conversion``
+[circuits] have been removed, following their deprecation in Qiskit 1.2.  These methods were internal
+[circuits] helper functions, and never intended to be public API.  No replacement is provided.
+
+## remove-deadweight-5d68e3fa42fc19bd.yaml
+[circuits] - |
+[circuits] The deprecated attributes for :class:`~qiskit.circuit.Instruction` and :class:`.Gate`: ``duration`` and ``unit`` have been removed. This includes
+[circuits] setting the ``unit`` or ``duration`` arguments for any :class:`qiskit.circuit.Instruction`
+[circuits] or subclass. These attributes were deprecated in Qiskit 1.3.0 and
+[circuits] were used to attach a custom execution
+[circuits] duration and unit for that duration to an individual instruction. However,
+[circuits] the source of truth of the duration of a gate is the :class:`.BackendV2`
+[circuits] :class:`.Target` which contains the duration for each instruction supported
+[circuits] on the backend. The duration of an instruction is not something that's
+[circuits] typically user adjustable and is an immutable property of the backend. If
+[circuits] you were previously using this capability to experiment with different
+[circuits] durations for gates you can mutate the
+[circuits] :attr:`.InstructionProperties.duration` field in a given :class:`.Target` to
+[circuits] set a custom duration for an instruction on a backend (the unit is always in
+[circuits] seconds in the :class:`.Target`).
+[circuits] - |
+[circuits] The deprecated attribute for :class:`qiskit.circuit.Instruction` and :class:`.Gate`: ``condition`` has been
+[circuits] removed. These attributes were deprecated in the 1.3.0 release.
+[circuits] This functionality has been superseded by the :class:`.IfElseOp` class
+[circuits] which can be used to describe a classical condition in a circuit.
+[circuits] - |
+[circuits] The deprecated methods for :class:`~qiskit.circuit.Instruction` and :class:`.Gate`: ``c_if`` and ``condition_bits``
+[circuits] have been removed. These methods were deprecated in the 1.3.0 release.
+[circuits] This functionality has been superseded by the :class:`.IfElseOp` class
+[circuits] which can be used to describe a classical condition in a circuit.
+[circuits] For example, a circuit previously using ``Instruction.c_if()`` like::
+[circuits] from qiskit.circuit import QuantumCircuit
+[circuits] qc = QuantumCircuit(2, 2)
+[circuits] qc.h(0)
+[circuits] qc.x(0).c_if(0, 1)
+[circuits] qc.z(1.c_if(1, 0)
+[circuits] qc.measure(0, 0)
+[circuits] qc.measure(1, 1)
+[circuits] can be rewritten as::
+[circuits] qc = QuantumCircuit(2, 2)
+[circuits] qc.h(0)
+[circuits] with expected.if_test((expected.clbits[0], True)):
+[circuits] qc.x(0)
+[circuits] with expected.if_test((expected.clbits[1], False)):
+[circuits] qc.z(1)
+[circuits] qc.measure(0, 0)
+[circuits] qc.measure(1, 1)
+[circuits] - |
+[circuits] The deprecated method ``InstructionSet.c_if`` has been removed. This method
+[circuits] was deprecated in the 1.3.0 release. This functionality has been superseded
+[circuits] by the :class:`.IfElseOp` class which can be used to describe a classical
+[circuits] condition in a circuit.
+[transpiler] - |
+[transpiler] The :class:`.ResetAfterMeasureSimplification` transpiler pass now will use an :class:`.IfElseOp`
+[transpiler] to condition the execution of the :class:`.XGate` instead of setting a ``condition`` attribute
+[transpiler] on the gate. This is because the ``condition`` attribute has been removed from the Qiskit data model.
+[transpiler] - |
+[transpiler] The deprecated ``ConvertConditionsToIfOps`` transpiler pass has been removed. The underlying
+[transpiler] ``condition`` attribute of :class:`~qiskit.circuit.Instruction` class has been removed so this transpiler pass
+[transpiler] no longer had anything to convert from. Instead you should directly use :class:`.IfElseOp` to
+[transpiler] classically condition the execution of an operation.
+[transpiler] - |
+[transpiler] The :class:`.PadDelay` and :class:`.PadDynamicalDecoupling` transpiler passes now require a new
+[transpiler] argument when constructed. Either ``target`` or ``durations`` need to be specified with a
+[transpiler] :class:`.Target` or :class:`.InstructionDurations` respectively. Without these the passes will
+[transpiler] not be able to determine the duration of instructions in the circuit and will error. Previously
+[transpiler] these passes would determine these values from the now removed ``duration`` attribute of
+[transpiler] :class:`~qiskit.circuit.Instruction` objects.
+[transpiler] - |
+[transpiler] The previously deprecated argument ``propagate_condition`` on the :class:`.DAGCircuit` methods
+[transpiler] :meth:`~.DAGCircuit.substitute_node_with_dag` and :meth:`~.DAGCircuit.substitute_node` has been
+[transpiler] removed. These arguments were deprecated in Qiskit 1.4.0 and were removed because the larger
+[transpiler] removal of ``Instruction.condition`` it no longer served a purpose.
+[transpiler] - |
+[transpiler] The previously deprecated ``AlignMeasures`` transpiler pass has been removed. This pass was deprecated in Qiskit 1.1.0. Instead the
+[transpiler] :class:`.ConstrainedReschedule` pass should be used. :class:`.ConstrainedReschedule` performs the
+[transpiler] same function and also supports aligning to additional timing constraints.
+[transpiler] - |
+[transpiler] When calling :func:`.generate_preset_pass_manager` or :func:`.transpile` and specifying the ``instruction_durations`` argument
+[transpiler] with a list instead of an :class:`.InstructionDurations` object and the list specifies durations in units of ``dt`` a ``dt`` parameter
+[transpiler] is required if scheduling the circuit.
+[providers] - |
+[providers] The :class:`.BasicSimulator` backend no longer can simulate classical
+[providers] control flow. It only supported using ``.c_if()``/``.condition`` for
+[providers] modeling control flow, as this has now been removed from Qiskit's
+[providers] data model it no longer can support control flow.
+[visualization] - |
+[visualization] The timeline drawer now requires the target argument is specified when called. As instructions no
+[visualization] longer contain duration attributes this extra argument is required to
+[visualization] specify the durations for all the supported instructions. Without the
+[visualization] argument the timeline drawer does not have access to this information.
+[transpiler] - |
+[transpiler] The ``propagate_condition`` argument of :meth:`.DAGCircuit.substitute_node`
+[transpiler] and :meth:`.DAGCircuit.substitute_node_with_dag` has been deprecated. With the removal
+[transpiler] of ``Instruction.condition`` from the Qiskit data model this option no longer serves a
+[transpiler] purpose. If it is set it no longer has any effect. It is not removed from the signature
+[transpiler] to maintain compatibility during the migration from Qiskit 1.x -> 2.0. This option will
+[transpiler] be removed in Qiskit 3.0.
+
+## remove-deprecated-sort-key-8921c52db826c8ba.yaml
+[transpiler] - |
+[transpiler] Removed the deprecated ``DAGNode.sort_key`` attribute. This attribute was deprecated
+[transpiler] in the Qiskit 1.4.0 release. As the lexicographical topological sorting is done internally
+[transpiler] and rust and the sort key attribute was unused this was removed to remove the overhead
+[transpiler] from DAG node creation. If you were relying on the sort key you can reproduce it from
+[transpiler] a given node using something like::
+[transpiler] def get_sort_key(node: DAGNode):
+[transpiler] if isinstance(node, (DAGInNode, DAGOutNode)):
+[transpiler] return str(node.wire)
+[transpiler] return ",".join(
+[transpiler] f"{dag.find_bit(q).index:04d}" for q in itertools.chain(node.qargs, node.cargs)
+[transpiler] )
+
+## remove-deprecated-transpile-args-d6e212a659eec7cb.yaml
+[transpiler] - |
+[transpiler] The following :func:`.transpile` and :func:`.generate_preset_pass_manager` input arguments,
+[transpiler] deprecated since Qiskit 1.3 , have been removed from the API:
+[transpiler] * `instruction_durations`
+[transpiler] * `timing_constraints`
+[transpiler] In addition to this, the specification of custom basis gates through the ``basis`` gate argument of
+[transpiler] :func:`.transpile` and :func:`.generate_preset_pass_manager`, also deprecated in Qiskit 1.3, is
+[transpiler] no longer allowed, and a ``ValueError`` will be raised in these cases.
+[transpiler] The information formerly provided through these can still be specified via the ``backend`` or
+[transpiler] ``target`` arguments. You can build a `Target` instance with defined instruction durations doing::
+[transpiler] Target.from_configuration(..., instruction_durations=...)
+[transpiler] For specific timing constraints::
+[transpiler] Target.from_configuration(..., timing_constraints=...)
+[transpiler] And for custom basis gates, you can manually add them to the target or use ``.from_configuration``
+[transpiler] with a custom name mapping, for example::
+[transpiler] from qiskit.circuit.library import XGate
+[transpiler] from qiskit.transpiler.target import Target
+[transpiler] basis_gates = ["my_x", "cx"]
+[transpiler] custom_name_mapping = {"my_x": XGate()}
+[transpiler] target = Target.from_configuration(
+[transpiler] basis_gates=basis_gates, num_qubits=2, custom_name_mapping=custom_name_mapping
+[transpiler] )
+[transpiler] - |
+[transpiler] The :func:`.transpile` and :func:`.generate_preset_pass_manager` interfaces now
+[transpiler] raise a ``UserWarning`` when providing a ``coupling_map`` and/or ``basis_gates``
+[transpiler] along with a ``backend``. In these cases there are multiple sources of truth,
+[transpiler] the user intentions are not always clear, and there can be conflicts that
+[transpiler] :func:`.generate_preset_pass_manager` may not know how to resolve. In these cases,
+[transpiler] we highly encourage the creation of a custom target that combines the chosen
+[transpiler] constraints.
+[transpiler] One of these situations is the specification of a gate with 3 or more qubits in
+[transpiler] `backend` or `basis_gates` together with a custom coupling map. The coupling map
+[transpiler] does not provide the necessary connectivity details to be able to determine the
+[transpiler] action of the gate. In these cases, :func:`.transpile` and
+[transpiler] :func:`.generate_preset_pass_manager` now raise a ``ValueError``.
+
+## remove-fake-v1-backends-b66bc47886702904.yaml
+[providers] - |
+[providers] All fake backend classes based on the deprecated ``BackendV1`` have been removed from the :mod:`.providers.fake_provider` module.
+[providers] These classes have been deprecated since Qiskit 1.2 and were part of the deprecated ``BackendV1`` workflow. Their use in tests
+[providers] has been replaced with the :class:`.GenericBackendV2` class, which allows to create custom instances of :class:`.BackendV2` that
+[providers] implement a simulated :meth:`.BackendV2.run`. The removal affects:
+[providers] * Base classes:
+[providers] * ``FakeBackend``
+[providers] * ``FakePulseBackend``
+[providers] * ``FakeQasmBackend``
+[providers] * Fake backends for special testing purposes:
+[providers] * ``Fake1Q``
+[providers] * ``FakeOpenPulse2Q``
+[providers] * ``FakeOpenPulse3Q``
+[providers] * Legacy fake backends:
+[providers] * ``Fake5QV1``
+[providers] * ``Fake20QV1``
+[providers] * ``Fake7QPulseV1``
+[providers] * ``Fake27QPulseV1``
+[providers] * ``Fake127QPulseV1``
+
+## remove-pulse-calibrations-4486dc101b76ec51.yaml
+[circuits] - |
+[circuits] As part of Pulse removal in Qiskit 2.0, the ``calibrations`` property has been removed
+[circuits] from the :class:`.QuantumCircuit`, :class:`.DAGCircuit` and :class:`.DAGDependency` classes.
+[circuits] In addition, the method ``has_calibration_for`` has been removed from the :class:`.QuantumCircuit` and
+[circuits] :class:`.DAGCircuit` classes and ``add_calibration`` has been removed from :class:`.QuantumCircuit`.
+[transpiler] - |
+[transpiler] As part of Pulse removal in Qiskit 2.0, all pulse and calibration related functionality
+[transpiler] in the transpiler has been removed. This includes the following:
+[transpiler] The following passes and function have been removed:
+[transpiler] * ``qiskit.transpiler.passes.PulseGates`` pass
+[transpiler] * ``qiskit.transpiler.passes.ValidatePulseGates``  pass
+[transpiler] * ``qiskit.transpiler.passes.RXCalibrationBuilder`` pass
+[transpiler] * ``qiskit.transpiler.passes.RZXCalibrationBuilder`` pass
+[transpiler] * ``qiskit.transpiler.passes.RZXCalibrationBuilderNoEcho`` pass
+[transpiler] * ``qiskit.transpiler.passes.EchoRZXWeylDecomposition`` pass
+[transpiler] * ``qiskit.transpiler.passes.NoramlizeRXAngle`` pass
+[transpiler] * ``qiskit.transpiler.passes.rzx_templates()`` function
+[transpiler] The ``inst_map`` argument has been removed from the following elements:
+[transpiler] * The :func:`.generate_preset_pass_manager` and :func:`.transpile` functions
+[transpiler] * The :meth:`.Target.from_configuration` method
+[transpiler] * The constructor of the :class:`.PassManagerConfig` class
+[transpiler] Calibration support has been removed:
+[transpiler] * ``calibration`` has been removed from the :class:`.InstructionProperties` 's constructor and is no longer a property of that class.
+[transpiler] * The ``has_calibration``, ``get_calibration``, ``instruction_schedule_map`` and ``update_from_instruction_schedule_map`` methods have been removed from the :class:`.Target` class.
+[misc] - |
+[misc] As part of Pulse removal in Qiskit 2.0, the ``sequence`` and ``schedule_circuit`` functions from :mod:`.qiskit.scheduler`
+[misc] together with the ``ScheduleConfig`` class have been removed.
+
+## remove-pulse-eb43f66499092489.yaml
+[providers] - |
+[providers] As part of Pulse removal in Qiskit 2.0, the following methods have been removed:
+[providers] * ``qiskit.providers.BackendV2.instruction_schedule_map``
+[providers] * ``qiskit.providers.BackendV2.drive_channel``
+[providers] * ``qiskit.providers.BackendV2.measure_channel``
+[providers] * ``qiskit.providers.BackendV2.acquire_channel``
+[providers] * ``qiskit.providers.BackendV2.control_channel``
+[visualization] - |
+[visualization] As part of the Pulse removal in Qiskit 2.0, support for pulse drawing via
+[visualization] ``qiskit.visualization.pulse_drawer`` has been removed.
+
+## remove-pulse-generic-backendv2-738ad9f7ab64b8fd.yaml
+[providers] - |
+[providers] As part of Pulse removal in Qiskit 2.0, pulse support has been removed from
+[providers] :class:`.GenericBackendV2`. This includes the ability to initialize the backend
+[providers] with custom calibrations (``calibrate_instructions`` argument) and pulse channels information.
+
+## remove-pulse-qpy-07a96673c8f10e38.yaml
+[qpy] - |
+[qpy] With the removal of Pulse in Qiskit 2.0, support for serializing ``ScheduleBlock`` programs
+[qpy] via the :func:`qiskit.qpy.dump` function has been removed. Users can still load payloads
+[qpy] containing pulse gates using the :func:`qiskit.qpy.load` function, however those will be
+[qpy] treated as opaque custom instructions. Loading ``ScheduleBlock`` payloads is not supported
+[qpy] anymore and will result with a :class:`.QpyError` exception.
+
+## remove-result-mitigators-e9b97fb2f9349b1c.yaml
+[misc] - |
+[misc] The ``qiskit.result.mitigation`` module has been removed following its deprecation in Qiskit 1.3.
+[misc] The removal includes the ``LocalReadoutMitigator`` and ``CorrelatedReadoutMitigator`` classes
+[misc] as well as the associated utils.
+[misc] There is no alternative path in Qiskit, as their functionality had been superseded by the mthree package,
+[misc] found in https://github.com/Qiskit/qiskit-addon-mthree.
+
+## remove-stochastic-swap-88e2d6be4c0d5713.yaml
+[transpiler] - |
+[transpiler] The deprecated ``StochasticSwap`` transpiler pass, and its associated
+[transpiler] built-in routing stage plugin `"stochastic"`, have been removed. These
+[transpiler] were marked as deprecated in the Qiskit 1.3.0 release. The pass has
+[transpiler] been superseded by the :class:`.SabreSwap` which should be used instead
+[transpiler] as it offers better performance and output quality. For example if the
+[transpiler] pass was previously invoked via the transpile function such as with::
+[transpiler] from qiskit import transpile
+[transpiler] from qiskit.circuit import QuantumCircuit
+[transpiler] from qiskit.transpiler import CouplingMap
+[transpiler] from qiskit.providers.fake_provider import GenericBackendV2
+[transpiler] qc = QuantumCircuit(4)
+[transpiler] qc.h(0)
+[transpiler] qc.cx(0, range(1, 4))
+[transpiler] qc.measure_all()
+[transpiler] cmap = CouplingMap.from_heavy_hex(3)
+[transpiler] backend = GenericBackendV2(num_qubits=cmap.size(), coupling_map=cmap)
+[transpiler] tqc = transpile(
+[transpiler] qc,
+[transpiler] routing_method="stochastic",
+[transpiler] layout_method="dense",
+[transpiler] seed_transpiler=12342,
+[transpiler] target=backend.target
+[transpiler] )
+[transpiler] this should be replaced with::
+[transpiler] tqc = transpile(
+[transpiler] qc,
+[transpiler] routing_method="sabre",
+[transpiler] layout_method="dense",
+[transpiler] seed_transpiler=12342,
+[transpiler] target=backend.target
+[transpiler] )
+
+## remove-v1-primitive-impl-65ef9518013a1778.yaml
+[primitives] - |
+[primitives] Primitive V1 implementations and V1-exclusive non-versioned type aliases, deprecated in
+[primitives] Qiskit 1.2, have been removed. These interfaces have been superseded by their V2 counterparts.
+[primitives] The removal includes the following classes implementing V1 interfaces:
+[primitives] * :class:`.Estimator`, in favor of the V2 equivalent, :class:`.StatevectorEstimator`
+[primitives] * :class:`.Sampler`, in favor of the V2 equivalent, :class:`.StatevectorSampler`
+[primitives] * :class:`.BackendEstimator`, in favor of the V2 equivalent, :class:`.BackendEstimatorV2`
+[primitives] * :class:`.BackendSampler`, in favor of the V2 equivalent, :class:`.BackendSamplerV2`
+[primitives] As well as the following non-versioned type aliases:
+[primitives] * :class:`.BaseEstimator`, alias for :class:`.BaseEstimatorV1`
+[primitives] * :class:`.BaseSampler`, alias for :class:`.BaseSamplerV1`
+[primitives] This removal does NOT affect the explicitly-versioned :class:`BaseEstimatorV1`
+[primitives] and :class:`BaseSamplerV1` abstract
+[primitives] interface definitions or related result and job classes, which have been kept to maintain
+[primitives] backward compatibitily.
+[primitives] In addition, the following utility functions have been removed. These functions were only
+[primitives] used in Primitive V1 implementations:
+[primitives] * :func:`.init_circuit`, to initialize a circuit from a :class:`.Statevector`,
+[primitives] use :meth:`.QuantumCircuit.initialize` instead,
+[primitives] * :func:`.init_observable`, use the constructor of :class:`.SparsePauliOp` instead,
+[primitives] * :func:`.final_measurement_mapping`, use :meth:`.QuantumCircuit.layout` and
+[primitives] :meth:`.SparsePauliOp.apply_layout` to adjust an operator for a layout.
+[primitives] Otherwise, use ``mthree.utils.final_measurement_mapping``.
+[primitives] See `Mthree Utility functions <https://qiskit-extensions.github.io/mthree/apidocs/utils.html>`__
+[primitives] for details.
+
+## remove_classical_function-7d9057bc5c77d268.yaml
+[circuits] - |
+[circuits] The :mod:`.classical_function` was removed. This module was dependent on the
+[circuits] `tweedledum` library which is no longer compatible with newer versions of Python.
+[circuits] As an alternative, the :class:`.PhaseOracleGate` and :class:`.BitFlipOracleGate` classes
+[circuits] can be used to generate circuits from boolean expressions.
+
+## remove_cxcancellation_11937-1d225c4331b7b4e2.yaml
+[transpiler] - |
+[transpiler] The pass ``qiskit.transpiler.passes.CXCancellation`` was removed. It was deprecated in favor of
+[transpiler] class:`.InverseCancellation`, which is more generic.
+[transpiler] ``CXCancellation`` is fully semantically equivalent to ``InverseCancellation([CXGate()])``.
+
+## remove_provider_abc-87b611c223311a40.yaml
+[providers] - |
+[providers] Removed the abstract base classes ``Provider`` and ``ProviderV1`` which have been deprecated since Qiskit 1.1.0.
+[providers] The abstraction provided by these interface definitions were not providing a huge value, solely just the attributes
+[providers] ``name``, ``backends``, and a ``get_backend()`` method. A _provider_, as a concept, will continue existing as a collection
+[providers] of backends. If you're implementing a provider currently you can adjust your
+[providers] code by simply removing ``ProviderV1`` as the parent class of your
+[providers] implementation. As part of this you probably would want to add an
+[providers] implementation of ``get_backend`` for backwards compatibility. For example::
+[providers] def get_backend(self, name=None, **kwargs):
+[providers] backend = self.backends(name, **kwargs)
+[providers] if len(backends) > 1:
+[providers] raise QiskitBackendNotFoundError("More than one backend matches the criteria")
+[providers] if not backends:
+[providers] raise QiskitBackendNotFoundError("No backend matches the criteria")
+[providers] return backends[0]
+
+## sk-ignore-unsupported-ops-8d7d5f6fca255ffb.yaml
+[transpiler] - |
+[transpiler] The :class:`.SolovayKitaev` transpiler pass no longer raises an exception on circuits
+[transpiler] that contain single-qubit operations without a ``to_matrix`` method (such as measures,
+[transpiler] barriers, control-flow operations) or parameterized single-qubit operations,
+[transpiler] but will leave them unchanged.
+
+## translation-direction-40059e267f77e178.yaml
+[transpiler] - |
+[transpiler] Plugins for the :ref:`translation stage of the preset compiler <transpiler-preset-stage-translation>`
+[transpiler] are now required to respect gate directionality in the :class:`.Target` in their output.
+[transpiler] Previously, :func:`.transpile` and :func:`.generate_preset_pass_manager` would generate a
+[transpiler] :class:`.PassManager` that contained fix-up passes if needed.  You must now include these in
+[transpiler] your own custom stage, if your stage does not guarantee that it respects directionality.
+[transpiler] You can use the :class:`.GateDirection` pass to perform the same fix-ups that Qiskit used to do.
+[transpiler] For example::
+[transpiler] from qiskit.transpiler import PassManager
+[transpiler] from qiskit.transpiler.passes import GateDirection
+[transpiler] from qiskit.transpiler.preset_passmanagers.plugin import PassManagerStagePlugin
+[transpiler] class YourTranslationPlugin(PassManagerStagePlugin):
+[transpiler] def pass_manager(self, pass_manager_config, optimization_level):
+[transpiler] pm = PassManager([
+[transpiler] # ... whatever your current setup is ...
+[transpiler] ])
+[transpiler] # Add the two-qubit directionality-fixing pass.
+[transpiler] pm.append(GateDirection(
+[transpiler] pass_manager_config.coupling_map,
+[transpiler] pass_manager_config.target,
+[transpiler] ))
+[transpiler] return pm
+[transpiler] - |
+[transpiler] The :ref:`preset pass managers <transpiler-preset>` no longer populate the implicit ``pre_optimization``
+[transpiler] stage of their output :class:`.StagedPassManager`.  You can now safely assign your own
+[transpiler] :class:`.PassManager` to this field.  You could previously only append to the existing
+[transpiler] :class:`.PassManager`.
+[transpiler] - |
+[transpiler] The function :func:`.generate_pre_op_passmanager` is deprecated.  It is no longer used in the
+[transpiler] Qiskit preset pass managers, and its purpose is defunct; it originally generated a fix-up stage
+[transpiler] for translation plugins that did not respect ISA directionality.  Translation stages are now
+[transpiler] required to respect directionality, so the functionality is not needed, and most likely,
+[transpiler] no replacement is required.
+
+## unitary-gate-rs-e51f0928d053accd.yaml
+[circuits] - |
+[circuits] The internal representation of :class:`.UnitaryGate` has changed when they're
+[circuits] added to a :class:`.QuantumCircuit`. The object stored in the circuit will
+[circuits] not necessarily share a common reference to the object added to the circuit
+[circuits] anymore. This was never guaranteed to be the case and mutating the
+[circuits] :class:`.UnitaryGate` object directly or by reference was unsound and always
+[circuits] likely to corrupt the circuit, especially if you changed the matrix.
+[circuits] If you need to mutate an element in the circuit (which is **not** recommended
+[circuits] as it’s inefficient and error prone) you should ensure that you do something
+[circuits] like::
+[circuits] from qiskit.circuit import QuantumCircuit
+[circuits] from qiskit.quantum_info import random_unitary
+[circuits] from qiskit.circuit.library import UnitaryGate
+[circuits] import numpy as np
+[circuits] qc = QuantumCircuit(2)
+[circuits] qc.unitary(np.eye(2, dtype=complex))
+[circuits] new_op = UnitaryGate(random_unitary(2))
+[circuits] qc.data[0] = qc.data[0].replace(operation=new_op)
+[circuits] This also applies to :class:`.DAGCircuit` too, but you can use
+[circuits] :meth:`.DAGCircuit.substitute_node` instead.
+[circuits] - |
+[circuits] The :attr:`.CircuitInstruction.params` attribute for a :class:`.CircuitInstruction`
+[circuits] that contains an :class:`.UnitaryGate` for its :attr:`~.CircuitInstruction.operation`
+[circuits] will no longer contain the underlying unitary matrix for the gate.
+[circuits] This is because the internal representation of the gate no longer
+[circuits] treats the matrix object as a parameter. If you need to access the
+[circuits] matrix of the gate you can do this either via the
+[circuits] :attr:`.CircuitInstruction.matrix` or the :attr:`.UnitaryGate.params`
+[circuits] field of the :attr:`.CircuitInstruction.operation`.
+
+## vf2-order-3ef2b4ca5ebd0588.yaml
+[transpiler] - |
+[transpiler] The default value for the :func:`.generate_routing_passmanager` argument
+[transpiler] ``seed_transpiler`` has changed from ``None`` to ``-1``. This was done
+[transpiler] because this flag was only used to configure the :class:`.VF2PostLayout`
+[transpiler] transpiler pass in the output, and for that pass in particular the
+[transpiler] randomization typically only hurts performance and is not desirable.
+[transpiler] If you were relying on the previous default value you can restore this
+[transpiler] behavior by explicitly setting the argument ``seed_transpiler=None``. If
+[transpiler] you were explicitly setting a seed value for this parameter there is no
+[transpiler] change in behavior.
+

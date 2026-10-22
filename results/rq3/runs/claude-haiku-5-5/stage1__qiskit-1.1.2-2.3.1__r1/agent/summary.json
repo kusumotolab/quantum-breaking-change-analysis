@@ -1,0 +1,141 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 108
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "9dbcb111-f3e2-40a4-816e-b902ab5f2b82",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is complete, and `handoff.py validate` passed (exit 0).\n\n**Artifacts in `work/`**\n- `bc_final_list.json`: 50 breaking changes. 26 are `reference`, 20 are `call`, 1 is `subclass`, and 3 are `environment` (non-locatable).\n- `locator.json`: 151 patterns from `transform_targets.py`.\n- `locator2.json`: the precision-reviewed copy. I removed `?` from one pattern set (`BlueprintCircuit.copy_empty_like`, a generic name). I kept 21 `?` patterns on specific names such as `drive_channel`, `add_calibration`, `c_if` and `measure_active`.\n- `handoff.json`: created with `--old-commit a7e6f665…` and `--new-commit 913f8911…`, and validated.\n- `bc_candidate_list.json`: I overwrote this with a copy of the final list, so no separate pre-refinement candidate was kept.\n\n**How I worked**\n- Sources were the 2.0–2.3 reno notes that add upgrade/deprecation sections, plus the 1.1.2 and 2.3.1 source at both tags. Every removal or signature change was checked against both trees. No API diff was given, so `api_diff_evidence.py` was not used.\n- I did not fetch GitHub PRs or issues, and I did not mine the test diff. Where a note gives no migration, the BC is `RequireInfoFlag: true` and says so. That is 30 BCs.\n\n**Where the notes and source disagreed, or evidence was missing**\n- Solovay–Kitaev: the note names `depth`/`reps`, but the source default that changed is `recursion_degree` (3→5). I recorded the source.\n- `substitute_node(propagate_condition=…)`: the note says removed, but 2.3.1 still accepts it as a deprecated no-op. Not included.\n- `target_to_backend_properties` is a module function at 1.1.2, not a `Target` method. Recorded as the function.\n- Dropped, with no source support found: `DAGNode.sort_key` removal (no 1.1.2 definition found), `PadDelay`/`PadDynamicalDecoupling` runtime error without `target`/`durations`, and `timeline_drawer` requiring `target`.\n- `HalfAdderGate` and `ModularAdderGate` have no 1.1.2 class, so they are new and not breaking.\n- `control_flow_op_nodes`: 2.3.1 is confirmed to return a list (Rust). The 1.1.2 `None` return comes from the note only, and this BC is flagged.\n\n**Not included as locatable BCs**\nBehaviour-only changes with no call pattern: standard gate definitions, `Gate.control(annotated=True)` return type, `UnitaryGate` matrix in `params`, and SK serialization format. `XGate.control` is in this group too.\n\n**Decisions for you**\n- Pulse, Qobj, assembler, and `classicalfunction` removals have no Qiskit 2.x replacement. Those BCs record that instead of inventing one, so the client decision (rewrite, drop, or stay on 1.x) is open.\n- `PassManagerStagePlugin` as a `subclass` target matches every stage plugin, so it needs a per-match check.",
+  "cost": {
+    "total_cost_usd": 0.7202382,
+    "input_tokens": 76,
+    "output_tokens": 157643,
+    "cache_read_input_tokens": 5241266,
+    "cache_creation_input_tokens": 276596
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1858,
+      "outputTokens": 157677,
+      "cacheReadInputTokens": 5241266,
+      "cacheCreationInputTokens": 276596,
+      "webSearchRequests": 0,
+      "costUSD": 0.7202382,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 100758,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 668.484,
+  "api_duration_s": 661.781,
+  "turns": 48,
+  "tool_calls": {
+    "Read": 8,
+    "Bash": 30,
+    "Write": 1,
+    "Edit": 8
+  },
+  "script_calls": {
+    "transform_targets": 4,
+    "handoff": 2
+  },
+  "bash_commands": 30,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 135,
+        "tool": "Bash",
+        "input": "\nsig(){ echo \"##### $1 $2 @ $3\"; git show $1:$2 | awk -v pat=\"$3\" '$0 ~ pat {p=1; n=0} p {print NR\": \"$0; n++} n>=28 {p=0}' | head -40; }\nsig 1.1.2 qiskit/transpiler/preset_passmanagers/common.py \"def generate_routing_passmanager\"\nsig 2.3.1 qiskit/transpiler/preset_passmanagers/common.py \"def genera",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 162,
+        "tool": "Bash",
+        "input": "\nsig(){ echo \"##### $1 $2 @ $3\"; git show $1:$2 | awk -v pat=\"$3\" '$0 ~ pat {p=1; n=0} p {print NR\": \"$0; n++} n>=($4+0?$4:14) {p=0}' | head -$((${4:-14}+2)); }\nsig 1.1.2 qiskit/transpiler/passes/scheduling/padding/pad_dynamical_decoupling.py \"def __init__\" 14\nsig 2.3.1 qiskit/transpiler/passes/sche",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 308,
+        "tool": "Bash",
+        "input": "\nsg(){ echo \"## $1 $2 :: $3\"; git show $1:$2 | awk -v pat=\"$3\" '$0 ~ pat {p=1; n=0} p {print NR\": \"$0; n++} n>=($4?$4:12) {p=0}' | head -$(( ${4:-12} + 1 )); }\nsg 2.3.1 qiskit/transpiler/preset_passmanagers/generate_preset_pass_manager.py \"^def generate_preset_pass_manager\" 16\nsg 2.3.1 qiskit/transp",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 525
+  },
+  "launch": {
+    "started": "2026-10-15T19:44:25",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T19:55:34",
+    "wall_s": 669.6,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.1.2\",\n  \"new_version\": \"2.3.1\",\n  \"bc_count\": 50,\n  \"pattern_count\": 151,\n  \"handoff_sha256\": \"b628564b9258daf14cc9653df263e345838595a4795db374108d1e8d5a597222\",\n  \"bc_list_sha256\": \"3b1467b16163a194132e9b77a5340155572223c353914947750ba73484fa9cae\",\n  \"pattern_file_sha256\": \"59d34f490fc95c1f256e0cd92c7086c2c2654db6ae46cdba6e993dafb3cbc257\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.1.2-2.3.1__r1/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-1.1.2-2.3.1__r1/work/locator2.json\"\n}\n"
+  }
+}

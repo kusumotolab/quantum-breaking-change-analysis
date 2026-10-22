@@ -1,0 +1,134 @@
+    from qiskit.transpiler.passes.synthesis.high_level_synthesis import HLSConfig
+    from qiskit.transpiler import Target, CouplingMap, Layout
+    from qiskit.transpiler.timing_constraints import TimingConstraints
+    from .instruction_durations import InstructionDurations
+
+
+class PassManagerConfig:
+    """Pass Manager Configuration."""
+
+    def __init__(
+        self,
+        initial_layout: Layout | None = None,
+        basis_gates: list[str] | None = None,
+        coupling_map: CouplingMap | None = None,
+        layout_method: str | None = None,
+        routing_method: str | None = None,
+        translation_method: str | None = None,
+        scheduling_method: str | None = None,
+        instruction_durations: InstructionDurations | None = None,
+        approximation_degree: float | None = None,
+        seed_transpiler: int | None = None,
+        timing_constraints: TimingConstraints | None = None,
+        unitary_synthesis_method: str = "default",
+        unitary_synthesis_plugin_config: dict | None = None,
+        target: Target | None = None,
+        hls_config: HLSConfig | None = None,
+        init_method: str | None = None,
+        optimization_method: str | None = None,
+        qubits_initially_zero: bool = True,
+    ):
+        """Initialize a PassManagerConfig object
+
+        Args:
+            initial_layout: Initial position of virtual qubits on
+                physical qubits.
+            basis_gates: List of basis gate names to unroll to.
+            coupling_map: Directed graph representing a coupling
+                map.
+            layout_method: the pass to use for choosing initial qubit
+                placement. This will be the plugin name if an external layout stage
+                plugin is being used.
+            routing_method: the pass to use for routing qubits on the
+                architecture. This will be a plugin name if an external routing stage
+                plugin is being used.
+            translation_method: the pass to use for translating gates to
+                basis_gates. This will be a plugin name if an external translation stage
+                plugin is being used.
+            scheduling_method: the pass to use for scheduling instructions. This will
+                be a plugin name if an external scheduling stage plugin is being used.
+            instruction_durations: Dictionary of duration
+                (in dt) for each instruction.
+            approximation_degree: Heuristic dial used for circuit approximation, where
+                ``1.0`` means no approximation (up to numerical tolerance) and ``0.0``
+                means the maximum approximation. If ``target`` is available, a value of ``None``
+                indicates that approximation is allowed up to the reported error rate for an operation
+                in the target.
+            seed_transpiler: Sets random seed for the stochastic parts of
+                the transpiler.
+            timing_constraints: Hardware time alignment restrictions.
+            unitary_synthesis_method: The string method to use for the
+                :class:`~qiskit.transpiler.passes.UnitarySynthesis` pass. Will
+                search installed plugins for a valid method. You can see a list of
+                installed plugins with :func:`.unitary_synthesis_plugin_names`.
+            unitary_synthesis_plugin_config: The configuration dictionary that will
+                be passed to the specified unitary synthesis plugin. Refer to
+                the plugin documentation for how to use this.
+            target: The backend target
+            hls_config: An optional configuration class to use for
+                :class:`~qiskit.transpiler.passes.HighLevelSynthesis` pass.
+                Specifies how to synthesize various high-level objects.
+            init_method: The plugin name for the init stage plugin to use
+            optimization_method: The plugin name for the optimization stage plugin
+                to use.
+            qubits_initially_zero: Indicates whether the input circuit is
+                zero-initialized.
+        """
+        self.initial_layout = initial_layout
+        self.basis_gates = basis_gates
+        self.coupling_map = coupling_map
+        self.init_method = init_method
+        self.layout_method = layout_method
+        self.routing_method = routing_method
+        self.translation_method = translation_method
+        self.optimization_method = optimization_method
+        self.scheduling_method = scheduling_method
+        self.instruction_durations = instruction_durations
+        self.approximation_degree = approximation_degree
+        self.seed_transpiler = seed_transpiler
+        self.timing_constraints = timing_constraints
+        self.unitary_synthesis_method = unitary_synthesis_method
+        self.unitary_synthesis_plugin_config = unitary_synthesis_plugin_config
+        self.target = target
+        self.hls_config = hls_config
+        self.qubits_initially_zero = qubits_initially_zero
+
+    @classmethod
+    def from_backend(cls, backend, _skip_target=False, **pass_manager_options):
+        """Construct a configuration based on a backend and user input.
+
+        This method automatically generates a PassManagerConfig object based on the backend's
+        features. User options can be used to overwrite the configuration.
+498:    def durations(self):
+499-        """Get an InstructionDurations object from the target
+500-
+501-        Returns:
+502-            InstructionDurations: The instruction duration represented in the
+503-                target
+504-        """
+505-        if self._instruction_durations is not None:
+506-            return self._instruction_durations
+507-        out_durations = []
+508-        for instruction, props_map in self._gate_map.items():
+509-            for qarg, properties in props_map.items():
+510-                if properties is not None and properties.duration is not None:
+            # the instruction is attached to some qubits only
+            else {qbts: None for qbts in qubits[name]}
+        )
+        target.add_instruction(
+            instruction=qiskit_instr,
+            properties=properties,
+            name=qiskit_instr.name,
+        )
+    # Add essential control flow operations to the target
+    # framework because it doesn't include control
+    # flow operations by default.
+    target.add_instruction(IfElseOp, name='if_else')
+    target.add_instruction(WhileLoopOp, name='while_loop')
+    target.add_instruction(ForLoopOp, name='for_loop')
+    target.add_instruction(SwitchCaseOp, name='switch_case')
+
+    target._instruction_durations = ProcessorInstructionDurations(
+        processor=processor
+    )
+    return target

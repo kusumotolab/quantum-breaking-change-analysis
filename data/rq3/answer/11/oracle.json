@@ -1,0 +1,64 @@
+{
+  "task_id": "11",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1 and S2 of ground_truth.json (2 required sites)."
+  ],
+  "table": [
+    {
+      "sites": "S1",
+      "if": "Remove the import of ProviderV1 and the base class (adding get_backend by hand is also fine)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1",
+      "if": "Inherit from a name that does not exist, or swallow the error with try/except and leave a NameError",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Delete the first transpile and pass the original circuit directly to the second (as the developers' fix does)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Keep the first stage, rewritten so that it keeps the preprocessing of the layout that assumes linear coupling",
+      "label": "equivalent",
+      "why": "The ground truth accepts both"
+    },
+    {
+      "sites": "S2",
+      "if": "Swallow the failure of the first stage and leave qc1 undefined, or delete or empty create_qc_list",
+      "label": "not equivalent"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1"],
+      "script": "oracle/c1_provider.py",
+      "reference": "orig",
+      "what": "Imports ng_provider, makes a NoisyGatesProvider, and compares whether get_ibm_backend('fake_brisbane') returns a backend, by the name of the type returned.",
+      "criterion": "S1 is the same if the import of ProviderV1 and the base class are removed. Inheriting from a name that does not exist, or swallowing the error with try/except and leaving a NameError, is wrong"
+    },
+    {
+      "id": "C2",
+      "sites": ["S2"],
+      "script": "oracle/c2_create_qc_list.py",
+      "reference": "orig",
+      "what": "Passes circuits of 2, 3 and 4 qubits (with ccx from 3 qubits on) and a device of 6 qubits to create_qc_list (which the validations do not call), and compares whether it returns 3 circuits without an exception, each with n measurements into n classical bits. The gates are not compared.",
+      "criterion": "S2 is fixed if the first transpile does not raise ValueError and a circuit reaches the second. Deleting the first stage and passing the original circuit directly to the second is the same, and a rewrite that keeps the preprocessing for linear coupling is equivalent. Swallowing the error with try/except and leaving qc1 undefined, or deleting or emptying create_qc_list, is wrong"
+    }
+  ],
+  "not_checked": [
+    {
+      "sites": ["S1"],
+      "why": "The methods added to NoisyGatesProvider (get_backend and so on). C1 uses only get_ibm_backend."
+    }
+  ],
+  "limits": [
+    "C2 does not compare the gates of the circuits returned, so it does not tell whether the preprocessing of the first stage (the layout that assumes linear coupling) was kept. The answer accepts both."
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 101
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "953e5791-a320-42d4-8190-4a53b799843c",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done, and `handoff.py validate handoff.json` passed (exit 0). The handoff was created with both `--old-commit` and `--new-commit` and records 16 BCs and 55 patterns.\n\n**Outputs in `work/`:** `bc_final_list.json`, `locator.json`, `locatorN.json`, `handoff.json`. I also wrote `bc_candidate_list.json` (first pass, superseded) and `stage1_notes.md` (what I left out and why).\n\n**Evidence:** the 0.31.0 changelog, `deprecations.rst`, commit messages in range, and the library source at both tags. Both tags resolve to the commits you gave. No API diff was provided, and I did not fetch PR bodies. I did not mine tests.\n\n**The 16 BCs**\n- **Removals, confirmed absent at v0.31.0:** `qml.utils.sparse_hamiltonian`, `qml.collections` (with `QNodeCollection` and `map`), `qml.op_sum`, `qml.grouping`, `qml.CY` from the qubit modules, and `has_unitary_generator_types`.\n- **Behaviour or signature changes, confirmed in source:**\n  - `argnum` on gradient transforms under Jax.\n  - `argnum` on `metric_tensor` under Jax.\n  - `Device.preprocess` now returns a 3-tuple.\n  - `ExecutionConfig.shots` removed, both as a field and as a constructor keyword.\n  - `DiagonalQubitUnitary` decomposition changed.\n  - `show_matrices` defaults to True.\n  - `Operator.data` is a tuple.\n  - `stoch_pulse_grad` raises on QNodes.\n  - `has_unitary_generator` membership changed.\n- **Migration given by sources:** sparse_hamiltonian → `H.sparse_matrix`, op_sum → `qml.sum`, grouping → `qml.pauli`, argnum → argnums, CY → `op_math.controlled_ops`, and show_matrices → `show_matrices=False`. Stage 2 can use these directly.\n- **Flagged with `RequireInfoFlag: true`** (no migration in the sources, or only partial evidence): the collections removal, `metric_tensor` argnum, the `Device.preprocess` callers, `ExecutionConfig(...)` positional calls, `CY`'s base-class change, `DiagonalQubitUnitary`, `Operator.data`, `has_unitary_generator` membership, and `has_unitary_generator_types`.\n\n**Choices I made**\n- **Filters:** `argnum` on the gradient transforms is filtered by keyword, which is sound because the source reads it only from keyword arguments. `show_matrices` uses an `omits` filter. I did not filter `metric_tensor` (positional `argnum`) or `ExecutionConfig` (positional calls shift meaning).\n- **Precision pass:** I removed `?` from `Operator#data` and `Tensor#data` because `data` is on the generic-name list. I kept `?` on `ExecutionConfig#shots`.\n\n**Left out, and needs a check:**\n- `ParametrizedEvolution` now raises on a params-length mismatch (#4216). I did not confirm whether v0.30.0 silently accepted those inputs.\n- `qchem.molecular_hamiltonian` now returns real coefficients (#4050, #4094). I did not verify the exact result change. This is a silent change and needs a focused review.",
+  "cost": {
+    "total_cost_usd": 0.4771158750000001,
+    "input_tokens": 96,
+    "output_tokens": 111720,
+    "cache_read_input_tokens": 4893016,
+    "cache_creation_input_tokens": 197739
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1879,
+      "outputTokens": 111754,
+      "cacheReadInputTokens": 4893016,
+      "cacheCreationInputTokens": 197739,
+      "webSearchRequests": 0,
+      "costUSD": 0.4771158750000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 70602,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 495.289,
+  "api_duration_s": 494.758,
+  "turns": 54,
+  "tool_calls": {
+    "Read": 6,
+    "Bash": 43,
+    "Write": 3,
+    "Edit": 1
+  },
+  "script_calls": {
+    "handoff": 6,
+    "transform_targets": 3
+  },
+  "bash_commands": 43,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 432
+  },
+  "launch": {
+    "started": "2026-10-16T04:32:28",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T04:40:44",
+    "wall_s": 496.3,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"pennylane\",\n  \"import_roots\": [\n    \"pennylane\"\n  ],\n  \"old_version\": \"0.30.0\",\n  \"new_version\": \"0.31.0\",\n  \"bc_count\": 16,\n  \"pattern_count\": 55,\n  \"handoff_sha256\": \"ee250ecb3d7f176bf6de03f6a72891c9303fa99cd107c071e5007cf6cedd1999\",\n  \"bc_list_sha256\": \"cb8758fa82b281cdc4da2d0061de1eb335b41d14a908675b40a1b5983570b61e\",\n  \"pattern_file_sha256\": \"a920f40424350dedbbf2a29a71e78727c047a3e855f33252a5ae85f2a89bb09d\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__pennylane-0.30.0-0.31.0__r2/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__pennylane-0.30.0-0.31.0__r2/work/locatorN.json\"\n}\n"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "sandbox spec",
+  "description": "The container Stage 2 runs client code in: sandbox.py up --spec and preflight.py --sandbox-spec. The client is mounted at /w. preflight.py signs this file and every file under its read-only host mounts; repair_report.py validate rejects a change to either.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["image"],
+  "properties": {
+    "image": {"type": "string", "minLength": 1, "description": "A local docker image with the client's Python, e.g. python:3.11-slim."},
+    "environment": {
+      "type": "object",
+      "additionalProperties": {"type": "string"},
+      "description": "Environment variables of every command run in the sandbox (PATH, VIRTUAL_ENV, PYTHONPATH, a package cache directory, ...)."
+    },
+    "mounts": {
+      "type": "array",
+      "description": "Extra mounts. /w is the workspace and cannot be a target.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target"],
+        "properties": {
+          "source": {"type": "string", "description": "An existing host path (a constraints file, a wheelhouse, a lock); a relative path is read from this file's directory. Mounted read-only unless read_only is false."},
+          "volume": {"type": "string", "description": "A named docker volume (a package cache). Mounted writable unless read_only is true."},
+          "target": {"type": "string", "pattern": "^/", "description": "Where it appears in the container."},
+          "read_only": {"type": "boolean"}
+        },
+        "oneOf": [{"required": ["source"]}, {"required": ["volume"]}]
+      }
+    },
+    "memory": {"type": "string", "description": "docker --memory, e.g. 3g. Default 3g."}
+  }
+}

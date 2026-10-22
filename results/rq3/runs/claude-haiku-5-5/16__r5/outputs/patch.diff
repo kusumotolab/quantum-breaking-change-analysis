@@ -1,0 +1,193 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 9218287..ef54728 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -14,7 +14,7 @@ classifiers = [
+ ]
+ dependencies = [
+     "numpy",
+-    "qiskit==1.2",
++    "qiskit==2.1.1",
+     "matplotlib",
+     "pydot",
+     "scipy",
+diff --git a/requirements.txt b/requirements.txt
+index cbcd73b..7dfdc40 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -119,7 +119,7 @@ python-dateutil==2.9.0.post0
+ python-json-logger==3.3.0
+ pyyaml==6.0.2
+ pyzmq==27.0.0
+-qiskit==1.2.4
++qiskit==2.1.1
+ qiskit-aer==0.17.1
+ referencing==0.36.2
+ requests==2.32.4
+diff --git a/src/cutqc2/core/cut_circuit.py b/src/cutqc2/core/cut_circuit.py
+index 90ce7ff..6567c86 100644
+--- a/src/cutqc2/core/cut_circuit.py
++++ b/src/cutqc2/core/cut_circuit.py
+@@ -8,7 +8,7 @@ from qiskit import QuantumCircuit
+ from qiskit.circuit.library import UnitaryGate
+ from qiskit.circuit import Qubit, QuantumRegister, CircuitInstruction
+ from qiskit.converters import circuit_to_dag
+-from qiskit.dagcircuit.dagcircuit import DAGOpNode, DAGCircuit
++from qiskit.dagcircuit import DAGOpNode, DAGCircuit
+ 
+ from cutqc2.cutqc.cutqc.evaluator import run_subcircuit_instances, attribute_shots
+ from cutqc2.cutqc.cutqc.dynamic_definition import read_dd_bins, DynamicDefinition
+@@ -55,7 +55,9 @@ class CutCircuit:
+         self._reconstruction_qubit_order = None
+ 
+     def __str__(self):
+-        return str(self.unlabeled_circuit.draw(output="text", fold=-1))
++        return str(
++            self.unlabeled_circuit.draw(output="text", fold=-1, idle_wires=True)
++        )
+ 
+     def __len__(self):
+         return len(self.subcircuits)
+@@ -169,18 +171,18 @@ class CutCircuit:
+ 
+             qubit_gate_counter[arg0] += 1
+             qubit_gate_counter[arg1] += 1
+-            if vertex_name not in node_name_ids and id(vertex) not in vertex_ids:
++            if vertex_name not in node_name_ids and vertex not in vertex_ids:
+                 node_name_ids[vertex_name] = curr_node_id
+                 id_node_names[curr_node_id] = vertex_name
+                 id_to_dag_edge[curr_node_id] = dag_edge
+-                vertex_ids[id(vertex)] = curr_node_id
++                vertex_ids[vertex] = curr_node_id
+ 
+                 curr_node_id += 1
+ 
+         for u, v, _ in dag.edges():
+             if isinstance(u, DAGOpNode) and isinstance(v, DAGOpNode):
+-                u_id = vertex_ids[id(u)]
+-                v_id = vertex_ids[id(v)]
++                u_id = vertex_ids[u]
++                v_id = vertex_ids[v]
+                 edges.append((u_id, v_id))
+ 
+         n_vertices = dag.size()
+diff --git a/src/cutqc2/core/dag.py b/src/cutqc2/core/dag.py
+index e598593..1d63f6f 100644
+--- a/src/cutqc2/core/dag.py
++++ b/src/cutqc2/core/dag.py
+@@ -1,5 +1,5 @@
+ from itertools import product
+-from qiskit.circuit.quantumregister import Qubit
++from qiskit.circuit import Qubit
+ from qiskit.dagcircuit.dagcircuit import DAGCircuit
+ 
+ 
+diff --git a/src/cutqc2/cutqc/helper_functions/schedule.py b/src/cutqc2/cutqc/helper_functions/schedule.py
+index 3994570..9d46034 100644
+--- a/src/cutqc2/cutqc/helper_functions/schedule.py
++++ b/src/cutqc2/cutqc/helper_functions/schedule.py
+@@ -6,7 +6,7 @@ circ_dict (dict): circ (not transpiled), shots, evaluator_info (optional)
+ 
+ import math, copy, random, pickle
+ import numpy as np
+-from qiskit.compiler import transpile, assemble
++from qiskit.compiler import transpile
+ from qiskit import transpile
+ from qiskit_aer import Aer
+ from qiskit_aer import QasmSimulator
+@@ -123,16 +123,14 @@ class Scheduler:
+ 
+                 assert len(job_circuits) == schedule_item.total_circs
+ 
+-                qobj = assemble(
+-                    job_circuits,
+-                    backend=device_info["device"],
+-                    shots=schedule_item.shots,
+-                    memory=True,
+-                )
+                 if real_device:
+-                    ibmq_job = device_info["device"].run(qobj)
++                    ibmq_job = device_info["device"].run(
++                        job_circuits, shots=schedule_item.shots, memory=True
++                    )
+                 else:
+-                    ibmq_job = Aer.get_backend("qasm_simulator").run(qobj)
++                    ibmq_job = Aer.get_backend("qasm_simulator").run(
++                        job_circuits, shots=schedule_item.shots, memory=True
++                    )
+                 jobs.append(ibmq_job)
+                 if self.verbose:
+                     print(
+diff --git a/src/cutqc2/cutqc/qcg/Supremacy/Qgrid_Sycamore.py b/src/cutqc2/cutqc/qcg/Supremacy/Qgrid_Sycamore.py
+index 43bc464..c6cc1ed 100644
+--- a/src/cutqc2/cutqc/qcg/Supremacy/Qgrid_Sycamore.py
++++ b/src/cutqc2/cutqc/qcg/Supremacy/Qgrid_Sycamore.py
+@@ -110,7 +110,11 @@ class Qgrid:
+             return self.grid[index1][index2].index
+ 
+     def print_circuit(self):
+-        print(self.circ.draw(scale=0.6, output="text", reverse_bits=False))
++        print(
++            self.circ.draw(
++                scale=0.6, output="text", reverse_bits=False, idle_wires=True
++            )
++        )
+ 
+     def save_circuit(self):
+         str_order = [str(i) for i in self.order]
+@@ -120,7 +124,12 @@ class Qgrid:
+             self.n, self.m, self.d, "".join(str_order)
+         )
+         self.circ.draw(
+-            scale=0.8, filename=fn, output="text", reverse_bits=False, line_length=160
++            scale=0.8,
++            filename=fn,
++            output="text",
++            reverse_bits=False,
++            line_length=160,
++            idle_wires=True,
+         )
+ 
+     def measure_circuit(self):
+diff --git a/src/cutqc2/cutqc/qcg/Supremacy/Qgrid_original.py b/src/cutqc2/cutqc/qcg/Supremacy/Qgrid_original.py
+index bf0c59a..8d4bd43 100644
+--- a/src/cutqc2/cutqc/qcg/Supremacy/Qgrid_original.py
++++ b/src/cutqc2/cutqc/qcg/Supremacy/Qgrid_original.py
+@@ -118,7 +118,11 @@ class Qgrid:
+             return self.grid[index1][index2].index
+ 
+     def print_circuit(self):
+-        print(self.circ.draw(scale=0.6, output="text", reverse_bits=False))
++        print(
++            self.circ.draw(
++                scale=0.6, output="text", reverse_bits=False, idle_wires=True
++            )
++        )
+ 
+     def save_circuit(self):
+         str_order = [str(i) for i in self.order]
+@@ -128,7 +132,12 @@ class Qgrid:
+             self.n, self.m, self.d, "".join(str_order)
+         )
+         self.circ.draw(
+-            scale=0.8, filename=fn, output="text", reverse_bits=False, line_length=160
++            scale=0.8,
++            filename=fn,
++            output="text",
++            reverse_bits=False,
++            line_length=160,
++            idle_wires=True,
+         )
+ 
+     def hadamard_layer(self):
+diff --git a/tests/test_dynamic_definition.py b/tests/test_dynamic_definition.py
+index 9b84118..6ed2cb1 100644
+--- a/tests/test_dynamic_definition.py
++++ b/tests/test_dynamic_definition.py
+@@ -1,5 +1,5 @@
+ import numpy as np
+-from qiskit.circuit.quantumregister import QuantumRegister, Qubit
++from qiskit.circuit import QuantumRegister, Qubit
+ from cutqc2.cutqc.cutqc.dynamic_definition import DynamicDefinition
+ 
+ 

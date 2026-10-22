@@ -1,0 +1,277 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "BC_description": "Introduced in 1.3.0: the pure-Python module qiskit/synthesis/two_qubit/weyl.py (function weyl_coordinates) was removed as a duplicate of the Rust implementation (commit 54fe09b21, #13193). At 1.2.4 the module exists; at 1.3.1 the file is gone and weyl_coordinates is only defined in crates/accelerate (qiskit._accelerate), not exported from any Python module.",
+      "Reference": [
+        "git commit 54fe09b21 (#13193)",
+        "git diff 1.2.4 1.3.1 -- qiskit/synthesis/two_qubit/weyl.py"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "qiskit.synthesis.two_qubit.weyl",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.synthesis.two_qubit.weyl.weyl_coordinates",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from qiskit.synthesis.two_qubit.weyl import weyl_coordinates. After: no public replacement is documented upstream; TwoQubitWeylDecomposition (qiskit.synthesis.TwoQubitWeylDecomposition) exposes the a, b, c Weyl parameters, but that mapping is not stated by the upstream commit.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No official migration for weyl_coordinates; the commit only says the Python function was a duplicate of the Rust one. The fix depends on how the client used the coordinates."
+    },
+    {
+      "Id": 1,
+      "BC_description": "Introduced in 1.3.0 (upgrade_transpiler, dag-oxide): DAGCircuit moved to Rust, so DAGOpNode objects returned by DAGCircuit methods are no longer shared references to the DAG's data. Mutating them (e.g. `node.op = new_op` while iterating dag.op_nodes()) no longer changes the DAG, and node identity (`is`) is no longer preserved. Confirmed: qiskit/dagcircuit/dagcircuit.py at 1.3.1 only re-exports qiskit._accelerate.circuit.DAGCircuit, and dagnode.py aliases DAGOpNode to the Rust class.",
+      "Reference": [
+        "releasenotes/notes/1.3/dag-oxide-60b3d7219cb21703.yaml (upgrade_transpiler)",
+        "qiskit/dagcircuit/dagcircuit.py @1.3.1",
+        "qiskit/dagcircuit/dagnode.py @1.3.1"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "write",
+        "targets": [
+          {
+            "fqn": "qiskit.dagcircuit.DAGOpNode",
+            "member": "op",
+            "uncertain": true
+          },
+          {
+            "fqn": "qiskit.dagcircuit.dagnode.DAGOpNode",
+            "member": "op",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: for node in dag.op_nodes(): node.op = new_op. After: for node in dag.op_nodes(): dag.substitute_node(node, new_op)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 2,
+      "BC_description": "Introduced in 1.3.0 (upgrade_qpy): qiskit.qpy.dump now emits QPY format version 13 by default (QPY_VERSION 12 -> 13 in qiskit/qpy/common.py; dump's `version` parameter defaults to common.QPY_VERSION). Payloads written with the default are not loadable by Qiskit < 1.3.0. Only calls that rely on the default `version` (parameter index 4 as written by the caller: programs, file_obj, metadata_serializer, use_symengine, version) are affected.",
+      "Reference": [
+        "releasenotes/notes/1.3/add-qpy-v13-3b22ae33045af6c1.yaml (upgrade_qpy)",
+        "qiskit/qpy/common.py and qiskit/qpy/interface.py @1.2.4/@1.3.1"
+      ],
+      "bc_type": "default_value_change",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.qpy.dump",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.qpy.interface.dump",
+            "member": null
+          }
+        ],
+        "argFilters": {
+          "omits": [
+            {
+              "name": "version",
+              "position": 4
+            }
+          ]
+        }
+      },
+      "Adaptation_method": "Before: qpy.dump(circuits, fptr). After, when the file must be read by Qiskit < 1.3: qpy.dump(circuits, fptr, version=12) (see the qpy_compatibility docs for the matching version).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 3,
+      "BC_description": "Introduced in 1.3.0 (upgrade_circuits): QuantumVolume generates different unitaries and permutations for a given seed, because it now uses a new internal RNG (a quantum_volume function was added in qiskit/circuit/library/quantum_volume.py). Signature is unchanged; results for a seed differ from 1.2.x.",
+      "Reference": [
+        "releasenotes/notes/1.3/add-qv-function-a8990e248d5e7e1a.yaml (upgrade_circuits)",
+        "qiskit/circuit/library/quantum_volume.py @1.3.1"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.QuantumVolume",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.quantum_volume.QuantumVolume",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "If exact circuits for a seed are needed: generate them with the previous Qiskit release (flatten=True), export with qpy.dump and load with qpy.load in 1.3 (from the release note).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 4,
+      "BC_description": "Introduced in 1.3.0 (upgrade_primitives): BackendSamplerV2 no longer clears circuit metadata before passing circuits to the wrapped BackendV2's run() (source: backend_sampler_v2.py at 1.3.1 passes clear_metadata=False to _run_circuits). Backends that relied on the metadata being cleared now receive it.",
+      "Reference": [
+        "releasenotes/notes/1.3/backend-sampler-v2-level1-dc13af460cd38454.yaml (upgrade_primitives)",
+        "qiskit/primitives/backend_sampler_v2.py @1.3.1"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.primitives.BackendSamplerV2",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.primitives.backend_sampler_v2.BackendSamplerV2",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.primitives.BackendSamplerV2",
+            "member": "run",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.primitives.backend_sampler_v2.BackendSamplerV2",
+            "member": "run",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: sampler.run(pubs). After, to keep the old behaviour: call circuit.metadata.clear() on each circuit before calling BackendSamplerV2.run (from the release note).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 5,
+      "BC_description": "Introduced in 1.3.0 (upgrade, pauli-evo-plugins): PauliEvolutionGate, EvolvedOperatorAnsatz and PauliFeatureMap now use the sqrt(X) (SXGate/SXdgGate) basis change to diagonalise Pauli-Y, instead of H S or RX(-pi/2). Produced circuits (gate content, qpy payloads, gate counts) differ. Source evidence: pauli_feature_map.py @1.3.1 uses circuit.sx/sxdg, and crates/accelerate/src/synthesis/evolution/pauli_network.rs uses StandardGate::SXGate/SXdgGate.",
+      "Reference": [
+        "releasenotes/notes/1.3/pauli-evo-plugins-612850146c3f7d49.yaml (upgrade)",
+        "qiskit/circuit/library/data_preparation/pauli_feature_map.py @1.3.1",
+        "crates/accelerate/src/synthesis/evolution/pauli_network.rs @1.3.1"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.PauliEvolutionGate",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.pauli_evolution.PauliEvolutionGate",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.EvolvedOperatorAnsatz",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.n_local.evolved_operator_ansatz.EvolvedOperatorAnsatz",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.PauliFeatureMap",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.data_preparation.pauli_feature_map.PauliFeatureMap",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Build the circuits with Qiskit 1.2 and export with qpy.dump, or write a custom TransformationPass that translates to the desired basis-change gate (from the release note).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 6,
+      "BC_description": "Introduced in 1.3.0 (upgrade_transpiler, hls-with-ancillas): transpile now assumes qubits start in |0>. The new parameter `qubits_initially_zero: bool = True` was added to transpile (absent at 1.2.4, present at qiskit/compiler/transpiler.py:98 at 1.3.1) and is passed to the HighLevelSynthesis plugins, which may use clean ancillas. Circuits transpiled without the argument can change output.",
+      "Reference": [
+        "releasenotes/notes/1.3/hls-with-ancillas-d6792b41dfcf4aac.yaml (upgrade_transpiler)",
+        "qiskit/compiler/transpiler.py @1.2.4/@1.3.1"
+      ],
+      "bc_type": "optional_param_addition",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.transpile",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.transpile",
+            "member": null
+          },
+          {
+            "fqn": "qiskit.compiler.transpiler.transpile",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: transpile(qc, ...). After, to avoid the zero-state assumption: transpile(qc, ..., qubits_initially_zero=False) (from the release note).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 7,
+      "BC_description": "Introduced in 1.3.0 (fixes, fix-circular-entanglement): for NLocal circuits (and derivatives) with entanglement blocks of more than 2 qubits, \"circular\" and \"sca\" entanglement previously missed connections; e.g. 4 qubits, block size 3 now includes (3, 0, 1). Entanglement-map generation moved from Python to Rust in 1.3 (the Python get_entangler_map body was removed from n_local.py). Circuits built with such settings change; 2-qubit-block ansatze (TwoLocal, RealAmplitudes, EfficientSU2) are not described as affected.",
+      "Reference": [
+        "releasenotes/notes/1.3/fix-circular-entanglement-5aadd5adf75c0c13.yaml (fixes)",
+        "git diff 1.2.4 1.3.1 -- qiskit/circuit/library/n_local/n_local.py"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "qiskit.circuit.library.NLocal",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.n_local.n_local.NLocal",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "qiskit.circuit.library.n_local.n_local.get_entangler_map",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No migration is given upstream; the fix corrects the connectivity, so clients relying on the old circuit must pass an explicit entanglement list. Which clients are affected depends on their block size and entanglement string."
+    },
+    {
+      "Id": 8,
+      "BC_description": "Introduced in 1.3.0 (upgrade): the minimum supported Python is now 3.9 (requires-python '>=3.8' at 1.2.4, '>=3.9' at 1.3.1 in pyproject.toml).",
+      "Reference": [
+        "releasenotes/notes/1.3/py3.9-min-now-c9781484a0eb288e.yaml (upgrade)",
+        "pyproject.toml @1.2.4/@1.3.1"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "Run on Python >= 3.9.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    }
+  ]
+}

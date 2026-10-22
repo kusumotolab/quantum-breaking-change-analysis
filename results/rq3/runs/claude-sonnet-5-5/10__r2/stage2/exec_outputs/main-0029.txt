@@ -1,0 +1,62 @@
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/synthesis/default_unitary_synth_plugin.py:56:   DefaultUnitarySynthesis
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/synthesis/default_unitary_synth_plugin.py:65:class DefaultUnitarySynthesis(plugin.UnitarySynthesisPlugin):
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/synthesis/unitary_synthesis.py:213:                DefaultUnitarySynthesis,
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/synthesis/unitary_synthesis.py:216:            plugin_method = DefaultUnitarySynthesis()
+class UnitarySynthesis(TransformationPass):
+    """Synthesize gates according to their basis gates."""
+
+    def __init__(
+        self,
+        basis_gates: list[str] | None = None,
+        approximation_degree: float | None = 1.0,
+        coupling_map: CouplingMap | None = None,
+        pulse_optimize: bool | None = None,
+        natural_direction: bool | None = None,
+        synth_gates: list[str] | None = None,
+        method: str = "default",
+        min_qubits: int = 0,
+        plugin_config: dict | None = None,
+        target: Target | None = None,
+        fallback_on_default: bool = False,
+    ):
+        """Synthesize unitaries over some basis gates.
+
+        This pass can approximate unitaries given some
+        gate fidelities (via ``target``).
+        More approximation can be forced by setting a heuristic dial
+                self._min_qubits,
+                self._target,
+                self._basis_gates,
+                self._synth_gates,
+                _coupling_edges,
+                self._approximation_degree,
+                self._natural_direction,
+                self._pulse_optimize,
+            )
+            if out is None:
+                return dag
+            else:
+                return out
+
+        if self.plugins:
+            plugin_method = self.plugins.ext_plugins[self.method].obj
+        else:
+            from qiskit.transpiler.passes.synthesis.default_unitary_synth_plugin import (
+                DefaultUnitarySynthesis,
+            )
+
+            plugin_method = DefaultUnitarySynthesis()
+        plugin_kwargs: dict[str, Any] = {"config": self._plugin_config}
+        _gate_lengths = _gate_errors = None
+        _gate_lengths_by_qubit = _gate_errors_by_qubit = None
+
+        # If the method is not the default, we still need to initialise the default plugin's
+        # keyword arguments in case we have to fall back on it during the actual run.
+        default_method = self.plugins.ext_plugins["default"].obj
+        default_kwargs = {}
+        method_list = [(plugin_method, plugin_kwargs), (default_method, default_kwargs)]
+
+        # Handle approximation degree as a special case for backwards compatibility, it's
+        # not part of the plugin interface and only something needed for the default
+        # pass.
+

@@ -1,0 +1,141 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 120
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "15e2ab8e-af66-40ec-8bc1-74f152d99256",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is complete for qiskit 0.44.0 → 1.0.1. `handoff.py validate` passed (exit 0): 68 BCs, 136 patterns, 62 of the BCs locatable. The rest are environment items, recorded but not locatable.\n\nArtifacts are in `work/`:\n- `bc_final_list.json`: 68 BCs, every reference checked to exist in the clone.\n- `locator.json`: 136 patterns from `transform_targets.py`.\n- `locatorN.json`: precision-reviewed. The only edit removes `?` from `read qiskit.circuit.Bit#register` and `#index`, because both names are generic. The four `Instruction` write targets keep `?`.\n- `handoff.json`: created with `--old-commit fa0491b…` and `--new-commit ee81e3e…`.\n\n**Evidence used:** the in-range release notes (`releasenotes/notes/0.25`, `0.45`, `1.0`, and the `upgrade*`/`deprecations*` sections), the two migration guides, and the source at both tags. I did not write a separate `bc_candidate_list.json`. No API diff was provided and I did not use `gh`.\n\n**Choices I made:**\n- Each BC is confirmed against the source at both tags, not just the notes. Where the notes and source disagree, I went with the source.\n- Two default-value changes are split into one BC per parameter (`convert_to_target` `add_delay` and `filter_faulty`), because `omits` is not an OR.\n- `pauli_basis`, `Pauli(...)` and the `RZXCalibrationBuilder` changes have no argument filter. A positional call can break them too, so a filter would hide affected code.\n- Six environment items (symengine, rustworkx/symengine minimums, Rust MSRV, macOS/32-bit platforms, psutil, graphviz) are recorded with `environment` type and no targets.\n\n**Dropped or contradicted by the source:**\n- `qiskit.utils.validation.deprecate_function` is still present at 1.0.1, so I did not emit a removal BC for it.\n- `Target.aquire_alignment` is confirmed removed, but I checked that the replacement `acquire_alignment` exists as an attribute, not a method.\n\n**Gaps (recorded, not guessed):**\n- `RequireInfoFlag: true` on 25 BCs, mostly where the replacement is an external package not in the clone (`qiskit_algorithms`, `qiskit_aer`, `qiskit-ibm-provider`, `qiskit-ibm-runtime`, `qiskit-bip-mapper`) or the notes give no Before→After.\n- `IntegerComparator.num_ancilla_qubits` is removed, but the replacement `num_ancillas` is not defined at 1.0.1.\n- Not turned into patterns: `Clifford` `__getitem__`/`__setitem__` (subscript access the locator cannot match), `QuantumCircuit.metadata = None`, the `assign_parameters` float/ParameterExpression change, `Gate.control()` definition changes, and the `mpl` default style change.\n- Not verified: `numbers_to_latex_terms`, `backend_utils`/`mitigation`/`measurement_error_mitigation`/`run_circuits`, and the 0.46-era `FakeProvider` details beyond the exports checked.\n- The test-diff pass was not run.",
+  "cost": {
+    "total_cost_usd": 0.8095697700000002,
+    "input_tokens": 92,
+    "output_tokens": 147914,
+    "cache_read_input_tokens": 7010194,
+    "cache_creation_input_tokens": 297402
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1869,
+      "outputTokens": 147948,
+      "cacheReadInputTokens": 7010194,
+      "cacheCreationInputTokens": 297402,
+      "webSearchRequests": 0,
+      "costUSD": 0.8095697700000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 85714,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 646.173,
+  "api_duration_s": 636.407,
+  "turns": 51,
+  "tool_calls": {
+    "Read": 5,
+    "Bash": 41,
+    "Write": 1,
+    "Edit": 3
+  },
+  "script_calls": {
+    "handoff": 2,
+    "transform_targets": 4
+  },
+  "bash_commands": 41,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 50,
+        "tool": "Bash",
+        "input": "W=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.1__r5/work; for f in $(cat $W/range_notes.txt); do git show 1.0.1:$f | awk -v F=\"$f\" 'BEGIN{s=\"\"} /^[a-z_]+:/{s=$1} /^[a-z_]+:/ && $0 !~ /^(upgrade|deprecations|features|fixes|issues|other|critical|security):/ {s=",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 78,
+        "tool": "Bash",
+        "input": "W=../work; for f in $(cat $W/range_notes.txt); do git show 1.0.1:$f | awk -v F=\"$f\" '/^[a-z_]+:/{ s=($1 ~ /^(upgrade|deprecat)/) ? \"y\" : \"n\"; if (s==\"y\") print \"@@\" $1 } { if (s==\"y\") print }' | sed \"s|^|$(basename $f .yaml)\\t|\" ; done > $W/upgrade_sections2.txt; wc -l -c $W/upgrade_sections2.txt; c",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 83,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.1__r5/work && awk -F'\\t' '{ if ($2 ~ /^@@/) { keep = ($2 !~ /^@@(upgrade|deprecations):$/) } if (keep) print }' upgrade_sections2.txt > upgrade_new_keys.txt; wc -l -c upgrade_new_keys.txt; cut -f1 upgrade_new_key",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 501
+  },
+  "launch": {
+    "started": "2026-10-17T00:12:20",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-17T00:23:07",
+    "wall_s": 647.1,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"0.44.0\",\n  \"new_version\": \"1.0.1\",\n  \"bc_count\": 68,\n  \"pattern_count\": 136,\n  \"handoff_sha256\": \"2cd43c29938ddc015bfe1dc86e4be7bba0a10a3431a6252047a7baf9bd21cacb\",\n  \"bc_list_sha256\": \"c5901928797989148d152dfdb05f501c4e82ab8ec1d0ee1f16ff1ec1aa20b235\",\n  \"pattern_file_sha256\": \"1e4df5b9bbfbaa30fb24f38b57ab2e8ca926014a9f7732be46ec6c980d845cb9\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.1__r5/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.44.0-1.0.1__r5/work/locatorN.json\"\n}\n"
+  }
+}

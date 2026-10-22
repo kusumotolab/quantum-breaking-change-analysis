@@ -1,0 +1,49 @@
+20:class DAGNode:
+25:    def __init__(self, nid=-1):
+94:class DAGOpNode(DAGNode):
+99:    def __init__(self, op, qargs=(), cargs=()):
+122:class DAGInNode(DAGNode):
+127:    def __init__(self, wire):
+140:class DAGOutNode(DAGNode):
+145:    def __init__(self, wire):
+---
+415:    def _check_condition(self, name, condition):
+416:        """Verify that the condition is valid.
+420:            condition (tuple or None): a condition tuple (ClassicalRegister, int) or (Clbit, bool)
+423:            DAGCircuitError: if conditioning on an invalid register
+426:            condition is not None
+427:            and condition[0] not in self.clbits
+428:            and condition[0].name not in self.cregs
+430:            raise DAGCircuitError("invalid creg in condition for %s" % name)
+449:    def _bits_in_condition(self, cond):
+450:        """Return a list of bits in the given condition.
+453:            cond (tuple or None): optional condition (ClassicalRegister, int) or (Clbit, bool)
+467:            # Returns a singleton list of the conditional cbit.
+540:    def apply_operation_back(self, op, qargs=(), cargs=()):
+557:        all_cbits = self._bits_in_condition(op.condition)
+560:        self._check_condition(op.name, op.condition)
+576:    def apply_operation_front(self, op, qargs=(), cargs=()):
+589:        all_cbits = self._bits_in_condition(op.condition)
+592:        self._check_condition(op.name, op.condition)
+676:    def _map_condition(wire_map, condition, target_cregs):
+677:        """Use the wire_map dict to change the condition tuple's creg name.
+681:            condition (tuple or None): (ClassicalRegister,int)
+683:              target circuit onto which the condition might possibly be mapped.
+685:            tuple(ClassicalRegister,int): new condition
+687:            DAGCircuitError: if condition register not in wire_map, or if
+688:                wire_map maps condition onto more than one creg, or if the
+689:                specified condition is not present in a classical register.
+692:        if condition is None:
+693:            new_condition = None
+695:            # if there is a condition, map the condition bits to the
+698:            if isinstance(condition[0], Clbit):
+699:                cond_creg = [condition[0]]
+701:                cond_creg = condition[0]
+703:            cond_val = condition[1]
+715:                            "Did not find creg containing mapped clbit in conditional."
+724:                    # Raise if wire_map maps condition creg on to more than one
+727:                        "wire_map maps conditional register onto more than one creg."
+735:                    # If the conditional values of the Clbit 'bit' is 1 then the new_cond_val
+736:                    # is updated such that the conditional value of the Clbit to which 'bit'
+741:            new_condition = (new_creg, new_cond_val)
+742:        return new_condition

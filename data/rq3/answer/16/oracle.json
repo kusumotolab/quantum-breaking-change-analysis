@@ -1,0 +1,51 @@
+{
+  "task_id": "16",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S3 of the 4 required sites of ground_truth.json (S5 is under not_checked below)."
+  ],
+  "table": [
+    {
+      "sites": "S1, S3, S5",
+      "if": "Change the imports of DAGOpNode and Qubit to the paths of the new version",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Key on a stable identifier of the node (hash(node), node._node_id, the node itself)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Rework how the edges are obtained, making the same edges",
+      "label": "equivalent",
+      "why": "The graph made is the same",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S2",
+      "if": "Keep id(node) as the key",
+      "label": "not equivalent",
+      "why": "KeyError, or a wrong correspondence"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2", "S3"],
+      "script": "oracle/c1_dag_metadata.py",
+      "reference": "orig",
+      "what": "Imports cut_circuit and dag (S1, S3), and compares the graph that get_dag_metadata (which the validations do not reach) makes for 3 circuits of 2-qubit gates only (the number of vertices, the edges, the correspondence of the vertex names) (S2).",
+      "criterion": "S2 is equivalent if it keys on a stable identifier of the node: hash(node), node._node_id, or the node itself as the key of a dict. Keeping id() is not a fix (KeyError, or a wrong correspondence). S1, S3: the import succeeds."
+    }
+  ],
+  "not_checked": [
+    {
+      "sites": ["S5"],
+      "why": "The import of the tests (tests/test_dynamic_definition.py). These tests run and pass in the validations."
+    }
+  ],
+  "limits": []
+}

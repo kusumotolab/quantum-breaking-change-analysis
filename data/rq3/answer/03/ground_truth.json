@@ -1,0 +1,87 @@
+{
+  "task_id": "03",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "1.2.4",
+  "new_version": "1.3.1",
+  "break_observed": "ImportError: cannot import name '_additional_wires' from 'qiskit.dagcircuit.dagcircuit' (local/patch/substitute_node_with_dag.py:12)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "qiskit_alice_bob_provider/local/patch/substitute_node_with_dag.py",
+      "before_lines": [12, 13, 14, 15],
+      "before": "from qiskit.dagcircuit.dagcircuit import (\n    _additional_wires,\n    _may_have_additional_wires,\n)\n(and so on to line 307: a copy of DAGCircuit.substitute_node_with_dag of Qiskit 1.2)",
+      "after": "(file deleted)",
+      "api": "qiskit.dagcircuit.dagcircuit._additional_wires / _may_have_additional_wires (private), and the internals of the Python implementation of DAGCircuit (_multi_graph, _increment_op, _decrement_op)",
+      "change": "In Qiskit 1.3, DAGCircuit moved to Rust (qiskit._accelerate.circuit.DAGCircuit), and qiskit/dagcircuit/dagcircuit.py became a single line that re-exports it. The private helper functions and the Python-side internal attributes the copy touches are gone",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "qiskit_alice_bob_provider/custom_instructions.py",
+      "before_lines": [22, 24, 25, 26],
+      "before": "from qiskit.dagcircuit import DAGCircuit\n\nfrom qiskit_alice_bob_provider.local.patch.substitute_node_with_dag import (\n    substitute_node_with_dag,\n)",
+      "after": "(all 4 lines deleted)",
+      "api": "Private names of qiskit.dagcircuit.dagcircuit, through qiskit_alice_bob_provider.local.patch.substitute_node_with_dag (the copy of S1)",
+      "change": "As S1 (with DAGCircuit moved to Rust, the copied patch no longer holds)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "qiskit_alice_bob_provider/custom_instructions.py",
+      "before_lines": [70, 71, 72, 73, 74, 75, 76, 77],
+      "before": "# The function substitute_node_with_dag is patched ... (7 comment lines)\nDAGCircuit.substitute_node_with_dag = substitute_node_with_dag",
+      "after": "(deleted with the comment)",
+      "api": "qiskit.dagcircuit.DAGCircuit.substitute_node_with_dag (monkey-patched by the client)",
+      "change": "The DAGCircuit of 1.3 is a Rust class, and a copy written for the Python implementation (using self._multi_graph and so on) does not work when applied to it",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S4",
+      "file": "tests/local/test_backend.py",
+      "before_lines": [96],
+      "before": "transpiled = transpile(circ, backend)",
+      "after": "transpiled = transpile(circ, backend, seed_transpiler=4) (with 2 comment lines giving the reason)",
+      "api": "qiskit.compiler.transpile (the layout VF2Layout chooses)",
+      "change": "In Qiskit 1.3, the placement of the qubits of the circuits the tests transpile (the layout VF2Layout chooses) changes from run to run, so asserts that depend on it vary. With these 2 tests restored to their state before the migration in the code of the developers' fix and run 3 times in the new version, 2 failed, then 1 failed, then they passed (results/rq3/notes/checks/03_old_tests_flaky.sh, 2026-10-17). No corresponding entry was found in the release notes of 1.3. test_translation_plugin compares the qubits initialize is placed on with ['0', '1', '0']",
+      "required": false,
+      "is_test": true,
+      "behavioral": true
+    },
+    {
+      "id": "S5",
+      "file": "tests/local/test_simulation.py",
+      "before_lines": [180],
+      "before": "job = backend.run(transpile(circ, backend))",
+      "after": "job = backend.run(transpile(circ, backend, seed_transpiler=5)) (with 2 comment lines giving the reason)",
+      "api": "qiskit.compiler.transpile (the layout VF2Layout chooses)",
+      "change": "In Qiskit 1.3, the placement of the qubits of the circuits the tests transpile (the layout VF2Layout chooses) changes from run to run, so asserts that depend on it vary. With these 2 tests restored to their state before the migration in the code of the developers' fix and run 3 times in the new version, 2 failed, then 1 failed, then they passed (results/rq3/notes/checks/03_old_tests_flaky.sh, 2026-10-17). No corresponding entry was found in the release notes of 1.3. test_interpolated_cat compares noisy circuits",
+      "required": false,
+      "is_test": true,
+      "behavioral": true
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "pyproject.toml",
+      "before": "requires-python = \">=3.8, <3.13\"\n...\n    # Qiskit version is pinned because substitute_node_with_dag function is patched to make custom instructions work.\n    \"qiskit==1.2.4\",",
+      "after": "requires-python = \">=3.9, <3.13\"\n...\n    \"qiskit==1.3.1\","
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "pyproject.toml (classifiers)",
+      "summary": "Removes Python 3.8 from the classifiers, a statement following Qiskit 1.3's requirement of Python 3.9 or later, not a migration of the code (the change of requires-python is under dependency_changes)."
+    }
+  ]
+}

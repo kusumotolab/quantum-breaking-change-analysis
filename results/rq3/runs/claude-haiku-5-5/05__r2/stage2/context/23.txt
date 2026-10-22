@@ -1,0 +1,131 @@
+==========================================================
+src/tests/tests.py:541-558 (function test_grover_operator)
+  BC 16: line 555 col 29 call high via import [pylocate]  call qiskit.transpile
+  541      def test_grover_operator(self):
+  542          # Example usage:
+  543  
+  544          # Define the oracle for Grover's algorithm
+  545          # This oracle flips the phase of the state |11> (marked state)
+  546          num_qubits = 2
+  547          oracle = QuantumCircuit(num_qubits)
+  548          oracle.cz(0, 1)  # Apply a controlled-Z gate to the state |11>
+  549          oracle.name = "Oracle"
+  550  
+  551          grover_circuit = grover(oracle, iterations=1)
+  552          backend = AerSimulator()
+  553  
+  554          grover_circuit.draw('mpl')
+  555          transpiled_circuit = transpile(grover_circuit, backend=backend)
+  556          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  557          plot_histogram(counts)
+  558          plt.show()
+=======================================================
+src/tests/tests.py:560-578 (function test_cnf_circuits)
+  BC 16: line 574 col 29 call high via import [pylocate]  call qiskit.transpile
+  560      def test_cnf_circuits(self):
+  561          # Define CNF formula using clauses
+  562          clauses = [
+  563              [-1, -2], [-2, -3], [-3, -4], [1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4]
+  564          ]
+  565          # Create a CNF object from the clauses
+  566          formula = CNF(from_clauses=clauses)
+  567          self.assertEqual(True, True)
+  568          qc = cnf_to_quantum_circuit_optimized(formula)
+  569          qc.measure_all()
+  570          combined_circuit = QuantumCircuit(qc.num_qubits)
+  571          combined_circuit.h([0, 1, 2, 3])
+  572          combined_circuit = combined_circuit.compose(qc)
+  573          backend = AerSimulator()
+  574          transpiled_circuit = transpile(combined_circuit, backend=backend)
+  575          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  576          plot_histogram(counts)
+  577          plt.show()
+  578          print(counts)
+====================================================
+src/tests/tests.py:621-646 (function test_is_grover)
+  BC 31: line 636 col 8 call medium via resolver [pylocate]  call qiskit.circuit.QuantumCircuit#draw
+  BC 16: line 642 col 29 call high via import [pylocate]  call qiskit.transpile
+  621      def test_is_grover(self):
+  622          problem_type, data = self.parser.parse(self.is_snippet)
+  623          print(problem_type, data)
+  624          G = nx.Graph()
+  625          G.add_edges_from([(0, 1), (0, 2), (1, 2)])
+  626          graph = Graph([(0, 1), (0, 2), (1, 2)])
+  627          graph.visualize()
+  628          # Convert to SAT problem with an independent set of size 2
+  629          independent_set_cnf = independent_set_to_k_sat(data.G, 1)
+  630          oracle = cnf_to_quantum_oracle_optimized(independent_set_cnf)
+  631          state_prep = QuantumCircuit(oracle.num_qubits)
+  632          state_prep.h([0, 1, 2])
+  633          grover_circuit = grover(oracle, objective_qubits=[0, 1, 2],
+  634                                  working_qubits=[0, 1, 2], state_pre=state_prep
+  635                                  , iterations=1)
+  636          oracle.draw('mpl')
+  637          plt.show()
+  638          print(solve_all_cnf_solutions(independent_set_cnf))
+  639          # print(op.decompose())
+  640          print(grover_circuit)
+  641          backend = AerSimulator()
+  642          transpiled_circuit = transpile(grover_circuit, backend=backend)
+  643          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  644          plot_histogram(counts)
+  645          plt.show()
+  646          print(counts)
+=====================================================
+src/tests/tests.py:648-669 (function test_cnf_grover)
+  BC 16: line 665 col 29 call high via import [pylocate]  call qiskit.transpile
+  648      def test_cnf_grover(self):
+  649          cnf = [[-1, -2, -3], [1, 2, 3], [1, -2, -3], [1, 3, -2], [-1, -2, 3], [2, 1, 4],
+  650                 [-1, -3, -4], [2, 3, 4], [1, 3, 4], [1, -3, 4], [1, 3, 5], [3, 4, 5], [-2, -3, -5], [1, 2, -3],
+  651                 [2, 4, 5], [2, 3, 5], [-1, -4, -5], [3, 4]]
+  652  
+  653          # Convert clauses to CNF formula
+  654          formula = CNF(from_clauses=cnf)
+  655          print(solve_all_cnf_solutions(formula))
+  656          oracle = cnf_to_quantum_oracle_optimized(formula)
+  657          state_prep = QuantumCircuit(oracle.num_qubits)
+  658          state_prep.h([0, 1, 2, 3, 4])
+  659          grover_circuit = grover(oracle, iterations=3,
+  660                                  objective_qubits=[0, 1, 2, 3, 4],
+  661                                  state_pre=state_prep,
+  662                                  working_qubits=[0, 1, 2, 3, 4]
+  663                                  )
+  664          backend = AerSimulator()
+  665          transpiled_circuit = transpile(grover_circuit, backend=backend)
+  666          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  667          print(counts)
+  668          plot_histogram(counts)
+  669          plt.show()
+=================================================
+src/tests/tests.py:671-679 (function test_factor)
+  BC 16: line 676 col 29 call high via import [pylocate]  call qiskit.transpile
+  671      def test_factor(self):
+  672          factor = Factor(35)
+  673          qc = factor.grover(iterations=2)
+  674          print(qc)
+  675          backend = AerSimulator()
+  676          transpiled_circuit = transpile(qc, backend=backend)
+  677          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  678          plot_histogram(counts)
+  679          plt.show()
+==============================================
+src/tests/tests.py:739-756 (function test_def)
+  BC 16: line 750 col 24 call high via import [pylocate]  call qiskit.transpile
+  739      def test_def(self):
+  740          # Create a sample circuit
+  741          from qiskit import assemble
+  742          qc = QuantumCircuit(2)
+  743          qc.h(0)
+  744          qc.cx(0, 1)
+  745  
+  746          # Choose a backend (here, a simulator)
+  747          backend = Aer.get_backend('qasm_simulator')
+  748  
+  749          # Transpile and assemble the circuit into a Qobj
+  750          transpiled_qc = transpile(qc, backend)
+  751          qobj = assemble(transpiled_qc, backend)
+  752  
+  753          # Convert the Qobj to a dictionary and then to JSON
+  754          qobj_dict = qobj.to_dict()  # Qobj has a to_dict() method
+  755          json_str = json.dumps(qobj_dict, indent=2)
+  756          print(json_str)

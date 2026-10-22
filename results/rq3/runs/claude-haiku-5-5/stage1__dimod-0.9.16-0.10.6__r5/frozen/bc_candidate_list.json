@@ -1,0 +1,967 @@
+{
+  "breaking_changes": [
+    {
+      "Id": 0,
+      "BC_description": "dimod.meta was removed (introduced in 0.10.5, commit 8b396a85). SamplerABCMeta and samplemixinmethod moved to dimod.core.sampler. At 0.9.16 dimod/meta.py exists; at 0.10.6 it does not, and dimod/core/sampler.py defines both (lines 118 and 144). `from dimod.meta import ...` raises ImportError at 0.10.6.",
+      "Reference": [
+        "library tag 0.9.16: dimod/meta.py",
+        "library tag 0.10.6: dimod/core/sampler.py:118,144",
+        "commit 8b396a85 'Remove the dimod.meta submodule'",
+        "releasenotes/notes/remove-dimod-meta-610179e374ab9058.yaml"
+      ],
+      "bc_type": "alias_removal",
+      "Changed_object": {
+        "type": "import",
+        "targets": [
+          {
+            "fqn": "dimod.meta",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: from dimod.meta import SamplerABCMeta, samplemixinmethod\nAfter: from dimod.core.sampler import SamplerABCMeta, samplemixinmethod",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 1,
+      "BC_description": "dimod.utilities.LockableDict was removed (released in 0.10.0, commit 9fd86aad 'Remove SampleSet.is_writeable functionality'). At 0.9.16 it is a dict subclass with an is_writeable flag (dimod/utilities.py:442); at 0.10.6 the name is absent, and SampleSet keeps its info as a plain dict (dimod/sampleset.py:514, self._info = dict(info)). Importing the name fails at 0.10.6.",
+      "Reference": [
+        "library tag 0.9.16: dimod/utilities.py:442 (class LockableDict); dimod/sampleset.py:38 (import)",
+        "library tag 0.10.6: dimod/sampleset.py:514 (self._info = dict(info))",
+        "commit 9fd86aad 'Remove SampleSet.is_writeable functionality'"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.utilities.LockableDict",
+            "member": null
+          },
+          {
+            "fqn": "dimod.sampleset.LockableDict",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: info = LockableDict(d)\nAfter: info = dict(d)\nSampleSet.info at 0.10.6 is a plain dict; the per-object write lock and the is_writeable attribute are gone.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 2,
+      "BC_description": "dimod.decorators.lockable_method was removed (released in 0.10.0, commit 9fd86aad). At 0.9.16 it wraps methods so they raise when an object's is_writeable flag is False (dimod/decorators.py:423). At 0.10.6 the name is not defined in dimod/decorators.py.",
+      "Reference": [
+        "library tag 0.9.16: dimod/decorators.py:423-432",
+        "library tag 0.10.6: dimod/decorators.py (name absent)",
+        "commit 9fd86aad 'Remove SampleSet.is_writeable functionality'"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.decorators.lockable_method",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No replacement exists in the library sources. The decorator only guarded the is_writeable flag, which was removed together with it.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No migration note or replacement for lockable_method exists upstream. Whether client code needs its own write guard depends on how it used the flag; the Stage-2 repair must decide per use site."
+    },
+    {
+      "Id": 3,
+      "BC_description": "SampleSet.is_writeable can no longer be set to False (released in 0.10.0, commit 9fd86aad). At 0.9.16 the setter stores the flag and makes the record read-only (dimod/sampleset.py:897-904). At 0.10.6 the setter raises ValueError for any false value (dimod/sampleset.py:897-899).",
+      "Reference": [
+        "library tag 0.9.16: dimod/sampleset.py:894-904",
+        "library tag 0.10.6: dimod/sampleset.py:896-899",
+        "commit 9fd86aad 'Remove SampleSet.is_writeable functionality'",
+        "releasenotes/notes/deprecate-writeable-848e70cddeb43d67.yaml"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "write",
+        "targets": [
+          {
+            "fqn": "dimod.SampleSet",
+            "member": "is_writeable",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.sampleset.SampleSet",
+            "member": "is_writeable",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: ss.is_writeable = False\nAfter: remove the assignment. The 0.10.6 setter raises ValueError(\"SampleSet.is_writeable is deprecated and cannot be set False\"), so the code cannot keep the assignment.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 4,
+      "BC_description": "SampleSet.is_writeable is deprecated and always returns True (released in 0.10.0, commit 9fd86aad). At 0.9.16 the getter returns the stored flag (dimod/sampleset.py:894-895). At 0.10.6 the getter emits a DeprecationWarning and returns True (dimod/sampleset.py:891-894), so a check for False never succeeds.",
+      "Reference": [
+        "library tag 0.9.16: dimod/sampleset.py:894-895",
+        "library tag 0.10.6: dimod/sampleset.py:891-894",
+        "commit 9fd86aad 'Remove SampleSet.is_writeable functionality'",
+        "releasenotes/notes/deprecate-writeable-848e70cddeb43d67.yaml"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "dimod.SampleSet",
+            "member": "is_writeable",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.sampleset.SampleSet",
+            "member": "is_writeable",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: if ss.is_writeable: ... (the branch depends on a flag that can be False)\nAfter: the flag is always True at 0.10.6; remove the check and keep the branch that runs when it is True.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 5,
+      "BC_description": "SampleSet.info is a plain dict, not a LockableDict (released in 0.10.0). At 0.9.16 info carries an is_writeable attribute (dimod/sampleset.py:516, 856). At 0.10.6 info is dict(info) (dimod/sampleset.py:514) and is returned as-is (line 854), so ss.info.is_writeable raises AttributeError.",
+      "Reference": [
+        "library tag 0.9.16: dimod/sampleset.py:516,856",
+        "library tag 0.10.6: dimod/sampleset.py:514,854",
+        "commit 9fd86aad 'Remove SampleSet.is_writeable functionality'"
+      ],
+      "bc_type": "attribute_type_change",
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "dimod.SampleSet",
+            "member": "info",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.sampleset.SampleSet",
+            "member": "info",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: ss.info.is_writeable / ss.info.is_writeable = b\nAfter: remove the attribute access. ss.info is a dict at 0.10.6; read entries with ss.info[key] as before.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 6,
+      "BC_description": "AdjArrayBQM was removed (released in 0.10.0, commit 8461baa7 'Remove AdjArrayBQM'). At 0.9.16 it is exported by dimod (dimod/bqm/__init__.py:16) and implemented in dimod/bqm/adjarraybqm.pyx. At 0.10.6 neither the name nor the module exists.",
+      "Reference": [
+        "library tag 0.9.16: dimod/bqm/__init__.py:16; dimod/bqm/adjarraybqm.pyx",
+        "library tag 0.10.6: dimod/bqm/__init__.py (no AdjArrayBQM import); module absent",
+        "commit 8461baa7 'Remove AdjArrayBQM'",
+        "commit eebaffe9 'Remove AdjArrayBQM and AdjMapBQM from docs'"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.AdjArrayBQM",
+            "member": null
+          },
+          {
+            "fqn": "dimod.bqm.AdjArrayBQM",
+            "member": null
+          },
+          {
+            "fqn": "dimod.bqm.adjarraybqm",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No Before-to-After mapping in the sources: the removal commit and the docs commit carry no migration note. Candidate only, not confirmed: BinaryQuadraticModel(..., dtype=np.float64) is the 0.10.x float64 model.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No migration guide or release note names a replacement for AdjArrayBQM. Equivalence of BinaryQuadraticModel(dtype=float64) with AdjArrayBQM was not verified by any test or source comparison. Each use site needs a decision in Stage 2."
+    },
+    {
+      "Id": 7,
+      "BC_description": "AdjMapBQM was removed (released in 0.10.0, commit ffb31b8a 'Remove AdjMapBQM'). At 0.9.16 it is exported by dimod (dimod/bqm/__init__.py:18) and implemented in dimod/bqm/adjmapbqm.pxd. At 0.10.6 neither the name nor the module exists.",
+      "Reference": [
+        "library tag 0.9.16: dimod/bqm/__init__.py:18; dimod/bqm/adjmapbqm.pxd",
+        "library tag 0.10.6: dimod/bqm/__init__.py (no AdjMapBQM import); module absent",
+        "commit ffb31b8a 'Remove AdjMapBQM'",
+        "commit eebaffe9 'Remove AdjArrayBQM and AdjMapBQM from docs'"
+      ],
+      "bc_type": "class_removal",
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.AdjMapBQM",
+            "member": null
+          },
+          {
+            "fqn": "dimod.bqm.AdjMapBQM",
+            "member": null
+          },
+          {
+            "fqn": "dimod.bqm.adjmapbqm",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No Before-to-After mapping in the sources: the removal commit and the docs commit carry no migration note. Candidate only, not confirmed: BinaryQuadraticModel(..., dtype=object) or DictBQM.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No migration guide or release note names a replacement for AdjMapBQM. The 0.10.x release note only maps AdjVectorBQM and AdjDictBQM (deprecation note deprecate-adjvector-adjdict), not AdjMapBQM. Each use site needs a decision in Stage 2."
+    },
+    {
+      "Id": 8,
+      "BC_description": "ExtendedVartype is now an alias of Vartype (released in 0.10.0; release note integer-vartype-371d5f7eb9b6c0a3.yaml). At 0.9.16 ExtendedVartype is a separate Enum with one member, DISCRETE = int (dimod/vartypes.py:64-65). At 0.10.6 ExtendedVartype = Vartype (vartypes.py:87), Vartype gains INTEGER, and DISCRETE is an alias of INTEGER (vartypes.py:82-84). Effects: ExtendedVartype.DISCRETE.name is 'INTEGER' (was 'DISCRETE'); isinstance(Vartype.SPIN, ExtendedVartype) is True (was False); iterating Vartype yields INTEGER. ExtendedVartypeLike and dimod.typing are not counted: they do not exist at 0.9.16.",
+      "Reference": [
+        "library tag 0.9.16: dimod/vartypes.py:49-70 (Vartype, ExtendedVartype)",
+        "library tag 0.10.6: dimod/vartypes.py:70-93 (Vartype with INTEGER, ExtendedVartype alias)",
+        "releasenotes/notes/integer-vartype-371d5f7eb9b6c0a3.yaml"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.ExtendedVartype",
+            "member": null
+          },
+          {
+            "fqn": "dimod.vartypes.ExtendedVartype",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No Before-to-After mapping in the sources; the change is semantic. Review code that tests isinstance(x, ExtendedVartype), compares .name to 'DISCRETE', or iterates over Vartype.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The release note does not say how client code should change. Which of the three effects (isinstance, .name, iteration) matters depends on the client's use, so each use site needs review in Stage 2."
+    },
+    {
+      "Id": 9,
+      "BC_description": "BinaryQuadraticModel no longer derives from AdjDictBQM, Sized, Iterable or Container (released in 0.10.0, the BQM rewrite, commit dd3cbfa0 and 0321812b). At 0.9.16 the class is class BinaryQuadraticModel(AdjDictBQM, Sized, Iterable, Container) (dimod/binary_quadratic_model.py:58). At 0.10.6 it is class BinaryQuadraticModel(QuadraticViewsMixin) (dimod/binary/binary_quadratic_model.py:65). Subclasses that rely on inherited AdjDictBQM members or on isinstance checks against these ABCs are affected.",
+      "Reference": [
+        "library tag 0.9.16: dimod/binary_quadratic_model.py:58",
+        "library tag 0.10.6: dimod/binary/binary_quadratic_model.py:65",
+        "commit dd3cbfa0 'Remove dimod.binary_quadratic_model.BinaryQuadraticModel'",
+        "commit 0321812b (0.10.0 changelog: promote dimod.binary.binary_quadratic_model to the top-level namespace)"
+      ],
+      "bc_type": "base_class_removal",
+      "Changed_object": {
+        "type": "subclass",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": null
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "No Before-to-After mapping in the sources. Subclasses should be reviewed member by member against BinaryQuadraticModel at 0.10.6.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No migration note covers subclassing the BQM. Which inherited AdjDictBQM members a subclass uses, and whether it uses isinstance checks on Sized, Iterable or Container, must be checked per subclass in Stage 2."
+    },
+    {
+      "Id": 10,
+      "BC_description": "Iterating over a BinaryQuadraticModel and testing membership with 'in' were removed (released in 0.10.0). At 0.9.16 both are already deprecated and emit DeprecationWarning: __iter__ and __contains__ (dimod/binary_quadratic_model.py:201-214), with the messages 'use for v in bqm.variables' and 'use v in bqm.variables or bqm.has_variable(v)'. At 0.10.6 the class defines neither method and has no __getitem__ (dimod/binary/binary_quadratic_model.py), so for v in bqm and v in bqm raise TypeError.",
+      "Reference": [
+        "library tag 0.9.16: dimod/binary_quadratic_model.py:201-214 (__contains__, __iter__ with deprecation messages)",
+        "library tag 0.10.6: dimod/binary/binary_quadratic_model.py (no __iter__, __contains__, __getitem__ on the class); has_variable at line 1190",
+        "commit dd3cbfa0 'Remove dimod.binary_quadratic_model.BinaryQuadraticModel'"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": null
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: for v in bqm: ... and if v in bqm: ...\nAfter: for v in bqm.variables: ... and if v in bqm.variables: ... (the 0.9.16 deprecation message gives this form; bqm.has_variable(v) is the other form it names).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 11,
+      "BC_description": "BinaryQuadraticModel.to_serializable() and BinaryQuadraticModel.from_serializable() were removed (released in 0.10.0, the BQM rewrite). At 0.9.16 both are defined on BinaryQuadraticModel (dimod/binary_quadratic_model.py:237 and :347). At 0.10.6 the BQM class defines neither. Its serialization methods are to_coo/from_coo and to_file/from_file (dimod/binary/binary_quadratic_model.py:965, 994, 1523, 1546), which use other formats. SampleSet and Variables keep their own to_serializable; they are not affected.",
+      "Reference": [
+        "library tag 0.9.16: dimod/binary_quadratic_model.py:237 (to_serializable), :347 (from_serializable)",
+        "library tag 0.10.6: dimod/binary/binary_quadratic_model.py:965 (from_coo), 994 (from_file), 1523 (to_coo), 1546 (to_file)",
+        "commit 34155698 'Add serialization for new BQM'"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "to_serializable",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "from_serializable",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": "to_serializable",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": "from_serializable",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "No Before-to-After mapping in the sources. to_coo/from_coo and to_file/from_file exist at 0.10.6 but use different formats, and no source maps the dict form to them.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The sources give no migration from the dict format of to_serializable/from_serializable. The client must choose a replacement format (to_coo/from_coo or to_file/from_file), and any stored data in the old format needs a separate conversion. Stage 2 must not pick one without a client decision."
+    },
+    {
+      "Id": 12,
+      "BC_description": "BinaryQuadraticModel.iter_linear() was removed (released in 0.10.0). At 0.9.16 it is inherited from AdjDictBQM (dimod/bqm/adjdictbqm.py:471). At 0.10.6 the BQM class neither defines nor inherits it; it exists only on the core ABC (dimod/core/bqm.py:351), which BinaryQuadraticModel no longer derives from.",
+      "Reference": [
+        "library tag 0.9.16: dimod/bqm/adjdictbqm.py:471",
+        "library tag 0.10.6: dimod/core/bqm.py:351 (core ABC only); dimod/views/quadratic.py:118 (Linear is a Mapping)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "iter_linear",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": "iter_linear",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: for v, bias in bqm.iter_linear(): ...\nAfter: for v, bias in bqm.linear.items(): ... (Linear is a Mapping, so items() yields (variable, bias) pairs).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 13,
+      "BC_description": "BinaryQuadraticModel.iter_interactions() was removed (released in 0.10.0). At 0.9.16 it is defined on the core ABC (dimod/core/bqm.py:804) and yields (u, v) from iter_quadratic(). At 0.10.6 BinaryQuadraticModel does not provide it; the mixin provides iter_quadratic(), which yields (u, v, bias) (dimod/views/quadratic.py:362).",
+      "Reference": [
+        "library tag 0.9.16: dimod/core/bqm.py:804-811",
+        "library tag 0.10.6: dimod/views/quadratic.py:362-364 (iter_quadratic)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "iter_interactions",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": "iter_interactions",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: for u, v in bqm.iter_interactions(): ...\nAfter: for u, v, _ in bqm.iter_quadratic(): ... (the 0.9.16 body was exactly this loop).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 14,
+      "BC_description": "BinaryQuadraticModel.remove_offset() was removed (released in 0.10.0). At 0.9.16 it is defined on the core ABC (dimod/core/bqm.py:463-466) and sets the offset to zero with self.offset -= self.offset. At 0.10.6 the BQM class does not provide it.",
+      "Reference": [
+        "library tag 0.9.16: dimod/core/bqm.py:463-466",
+        "library tag 0.10.6: dimod/binary/binary_quadratic_model.py:419-427 (offset property and setter)"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "remove_offset",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": "remove_offset",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: bqm.remove_offset()\nAfter: bqm.offset -= bqm.offset (the 0.9.16 body, written at the call site; the offset setter exists at 0.10.6).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 15,
+      "BC_description": "BinaryQuadraticModel.base was removed (released in 0.10.0). At 0.9.16 it is a property that returns the model itself when the model is not a view (dimod/core/bqm.py:388-390). At 0.10.6 the BQM class has no base attribute.",
+      "Reference": [
+        "library tag 0.9.16: dimod/core/bqm.py:388-390",
+        "library tag 0.10.6: dimod/binary/binary_quadratic_model.py (no base attribute on the class)"
+      ],
+      "bc_type": "field_removal",
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "base",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": "base",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: bqm.base\nAfter: bqm (the 0.9.16 property returned self for a non-view model).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 16,
+      "BC_description": "BinaryQuadraticModel.add_offset() renamed its parameter from offset to bias and is deprecated (released in 0.10.0, the BQM rewrite). At 0.9.16 the method is add_offset(self, offset) (dimod/core/bqm.py:455-461, self.offset += offset). At 0.10.6 it is add_offset(self, bias) (dimod/binary/binary_quadratic_model.py:695-701), which warns with DeprecationWarning and does self.offset += bias. Positional calls keep working; a call that passes offset= raises TypeError.",
+      "Reference": [
+        "library tag 0.9.16: dimod/core/bqm.py:455-461",
+        "library tag 0.10.6: dimod/binary/binary_quadratic_model.py:695-701 (the deprecation message 'Please use bqm.offset += b')"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "argFilters": {
+          "keywords": [
+            "offset"
+          ]
+        },
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "add_offset",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": "add_offset",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: bqm.add_offset(offset=b)\nAfter: bqm.offset += b (the 0.10.6 deprecation message recommends this). A positional call bqm.add_offset(b) still works, with a DeprecationWarning.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 17,
+      "BC_description": "BinaryQuadraticModel.from_numpy_vectors(): variable_order became keyword-only (released in 0.10.0, the BQM rewrite). At 0.9.16 the signature is (cls, linear, quadratic, offset, vartype, variable_order=None). At 0.10.6 it is (cls, linear, quadratic, offset, vartype, *, variable_order=None, dtype=np.float64) (dimod/binary/binary_quadratic_model.py:1161-1162). A fifth positional argument raises TypeError; the keyword form still works.",
+      "Reference": [
+        "library tag 0.9.16: signature from work/scratch/api_0.9.16.json (BinaryQuadraticModel.from_numpy_vectors)",
+        "library tag 0.10.6: dimod/binary/binary_quadratic_model.py:1161-1162"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "argFilters": {
+          "minArgs": 5,
+          "maxArgs": 99
+        },
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "from_numpy_vectors",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": "from_numpy_vectors",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: BinaryQuadraticModel.from_numpy_vectors(linear, quadratic, offset, vartype, order)\nAfter: BinaryQuadraticModel.from_numpy_vectors(linear, quadratic, offset, vartype, variable_order=order)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 18,
+      "BC_description": "BinaryQuadraticModel.to_numpy_vectors(): the dtype argument does nothing and is deprecated, and the arguments after variable_order are keyword-only (released in 0.10.x). At 0.9.16 the documented dtype selects the NumPy dtype of the returned vectors (dimod/bqm/shapeablebqm.pyx.src:1018-1032, and dimod/core/bqm.py:1091). At 0.10.6 the method warns \"The 'dtype' keyword argument is deprecated since dimod 0.10.0 and does nothing\" (dimod/binary/binary_quadratic_model.py:1771-1780) and passes its other arguments to the data object. A positional second argument raises TypeError; a dtype= keyword is accepted and ignored.",
+      "Reference": [
+        "library tag 0.9.16: dimod/bqm/shapeablebqm.pyx.src:1018-1032; dimod/core/bqm.py:1091-1105",
+        "library tag 0.10.6: dimod/binary/binary_quadratic_model.py:1771-1800"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": "to_numpy_vectors",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": "to_numpy_vectors",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: bqm.to_numpy_vectors(order, dtype=np.float32)\nAfter: bqm.to_numpy_vectors(order), then cast the returned arrays explicitly to the wanted dtype. The 0.10.6 method ignores dtype.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The sources confirm that dtype is a no-op at 0.10.6. They do not show the dtype the returned arrays carry; that was not checked by running the code. The explicit cast in the After form is therefore not verified against the library's output."
+    },
+    {
+      "Id": 19,
+      "BC_description": "resolve_label_conflict() gained a required positional parameter, existing, at position 2. At 0.9.16 it is resolve_label_conflict(mapping, old_labels=None, new_labels=None) (dimod/utilities.py:292). At 0.10.6 it is resolve_label_conflict(mapping, existing, old_labels=None, new_labels=None) (dimod/utilities.py:290). A call that passes only the mapping raises TypeError. A call that passes the old 2 or 3 positional arguments binds old_labels to existing and gives the wrong result without an error.",
+      "Reference": [
+        "library tag 0.9.16: dimod/utilities.py:292-",
+        "library tag 0.10.6: dimod/utilities.py:290 and :382 (iter_safe_relabels passes existing), dimod/cyvariables.pyx:162"
+      ],
+      "bc_type": "required_param_addition",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "dimod.resolve_label_conflict",
+            "member": null
+          },
+          {
+            "fqn": "dimod.utilities.resolve_label_conflict",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: resolve_label_conflict(mapping, old_labels, new_labels)\nAfter: resolve_label_conflict(mapping, existing, old_labels, new_labels), where existing is the collection of labels already in the model. The 0.10.6 internal caller forwards its own existing argument (utilities.py:382), and cyvariables.pyx:162 passes the Variables object.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 20,
+      "BC_description": "dimod.serialization.fileview.FileView changed from a class to a deprecated factory function (released in 0.10.x). At 0.9.16 it is class FileView(io.RawIOBase) (dimod/serialization/fileview.py:209). At 0.10.6 it is def FileView(bqm, version=(1, 0), ignore_labels=False), which emits DeprecationWarning and returns bqm.to_file(version=..., ignore_labels=...) (dimod/serialization/fileview.py:132-135). to_file returns tempfile.SpooledTemporaryFile (dimod/binary/binary_quadratic_model.py to_file annotation). isinstance checks against FileView, subclassing it, and annotations naming it break.",
+      "Reference": [
+        "library tag 0.9.16: dimod/serialization/fileview.py:209 (class FileView)",
+        "library tag 0.10.6: dimod/serialization/fileview.py:132-135; dimod/binary/binary_quadratic_model.py to_file (return annotation tempfile.SpooledTemporaryFile)"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.serialization.fileview.FileView",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: f = FileView(bqm, version=v, ignore_labels=i)\nAfter: f = bqm.to_file(version=v, ignore_labels=i) (the 0.10.6 function body and its warning text).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "Code that depends on the class type (isinstance, subclassing, annotations) has no replacement in the sources. The file-like methods of SpooledTemporaryFile were not compared with the old io.RawIOBase subclass."
+    },
+    {
+      "Id": 21,
+      "BC_description": "Variables.relabel() was removed (released in 0.10.0, commit 429609f5 'Remove deprecated features from Variables'). At 0.9.16 relabel is a lockable method that emits DeprecationWarning and forwards to the private _relabel (dimod/variables.py:276-281). At 0.10.6 Variables has no relabel method (dimod/variables.py and dimod/cyvariables.pyx define only _relabel).",
+      "Reference": [
+        "library tag 0.9.16: dimod/variables.py:276-281",
+        "library tag 0.10.6: dimod/variables.py (no relabel), dimod/cyvariables.pyx:149 (_relabel)",
+        "commit 429609f5 'Remove deprecated features from Variables'"
+      ],
+      "bc_type": "method_removal",
+      "Changed_object": {
+        "type": "call",
+        "targets": [
+          {
+            "fqn": "dimod.variables.Variables",
+            "member": "relabel",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.Variables",
+            "member": "relabel",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "No public replacement. The 0.9.16 deprecation text says callers should use the private _relabel() and treat Variables as static.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "No public replacement exists. The only route named by the sources is the private _relabel(), which client code should not call. Each use needs a decision on why the client relabels Variables."
+    },
+    {
+      "Id": 22,
+      "BC_description": "Variables.is_writeable was removed (released in 0.10.0, commit 429609f5). At 0.9.16 it is a deprecated property whose getter and setter emit DeprecationWarning (dimod/variables.py:186-194). At 0.10.6 Variables has no is_writeable: dimod/variables.py defines __eq__, __ne__, __repr__, is_range and to_serializable, and cyvariables.pyx defines no is_writeable.",
+      "Reference": [
+        "library tag 0.9.16: dimod/variables.py:186-194",
+        "library tag 0.10.6: dimod/variables.py:73-130 (Variables class members)",
+        "commit 429609f5 'Remove deprecated features from Variables'"
+      ],
+      "bc_type": "field_removal",
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "dimod.variables.Variables",
+            "member": "is_writeable",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.Variables",
+            "member": "is_writeable",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: if v.is_writeable: ...\nAfter: remove the check. Variables is static at 0.10.6, and no flag exists.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 23,
+      "BC_description": "Variables.is_writeable setter was removed (released in 0.10.0, commit 429609f5). At 0.9.16 the setter emits DeprecationWarning (dimod/variables.py:191-194). At 0.10.6 no setter exists, so assigning to is_writeable on a Variables object no longer changes any flag.",
+      "Reference": [
+        "library tag 0.9.16: dimod/variables.py:191-194",
+        "library tag 0.10.6: dimod/variables.py (no is_writeable)",
+        "commit 429609f5 'Remove deprecated features from Variables'"
+      ],
+      "bc_type": "field_removal",
+      "Changed_object": {
+        "type": "write",
+        "targets": [
+          {
+            "fqn": "dimod.variables.Variables",
+            "member": "is_writeable",
+            "uncertain": true
+          },
+          {
+            "fqn": "dimod.Variables",
+            "member": "is_writeable",
+            "uncertain": true
+          }
+        ]
+      },
+      "Adaptation_method": "Before: v.is_writeable = False\nAfter: remove the assignment. Variables has no writeable flag at 0.10.6.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 24,
+      "BC_description": "Variables.index used as a mapping was removed (released in 0.10.0, commit 429609f5). At 0.9.16 index returns an _Index object that is callable, and that also works as a Mapping with a DeprecationWarning (variables.py:57-95, __getitem__). At 0.10.6 Variables derives from abc.Sequence (dimod/variables.py:73), so index is the Sequence method index(value), and variables.index[v] raises TypeError. Behaviour also differs for a label not in the model: 0.9.16 returned the label itself (_label_to_idx.get(v, v)), while Sequence.index raises ValueError.",
+      "Reference": [
+        "library tag 0.9.16: dimod/variables.py:57-95 (_Index; __call__ and __getitem__)",
+        "library tag 0.10.6: dimod/variables.py:73 (class Variables(cyVariables, abc.Set, abc.Sequence))",
+        "commit 429609f5 'Remove deprecated features from Variables'"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "read",
+        "targets": [
+          {
+            "fqn": "dimod.variables.Variables",
+            "member": "index",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.Variables",
+            "member": "index",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: variables.index[v]\nAfter: variables.index(v) (the 0.9.16 call form, which the old deprecation message names).",
+      "RequireInfoFlag": true,
+      "RequireInfo": "For a label that is not in the model, the 0.9.16 call form returned the label and the 0.10.6 form raises ValueError. Call sites that can pass unknown labels need a decision in Stage 2."
+    },
+    {
+      "Id": 25,
+      "BC_description": "Six composites moved to dwave-preprocessing and now need it installed (deprecated in 0.10.0; dwave-preprocessing became a full dependency in 0.10.5, commit 97240918). They are ClipComposite, ConnectedComponentsComposite, FixedVariableComposite, RoofDualityComposite, ScaleComposite and SpinReversalTransformComposite. At 0.10.6 they derive from DeprecatedToPreprocessing or from dwave.preprocessing classes (dimod/reference/composites/_preprocessing.py; fixedvariable.py:21-26; roofduality.py:28-33). Constructing them warns DeprecationWarning. The declared pin changed from dwave-preprocessing>=0.2.0,<0.3.0 at 0.9.16 (setup.py:27) to >=0.3,<0.4 at 0.10.6 (setup.py:74).",
+      "Reference": [
+        "library tag 0.9.16: setup.py:26-28 (install_requires)",
+        "library tag 0.10.6: setup.py:71-74; dimod/reference/composites/_preprocessing.py; fixedvariable.py:21-26; roofduality.py:28-33",
+        "commit 748f4e5c 'Deprecate dwave-preprocessing composites'",
+        "commit 97240918 'Make dwave-preprocessing a full dependency'",
+        "releasenotes/notes/move-preprocessing-composites-32800c78827f40c9.yaml",
+        "releasenotes/notes/preprocessing-full-dependency-2a62f62e36d5ace6.yaml"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "Before: from dimod import ScaleComposite (and the other five names)\nAfter: from dwave.preprocessing import ScaleComposite (the 0.10.6 warning text prescribes this import; dimod keeps the name for now).",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 26,
+      "BC_description": "FixedVariableComposite and RoofDualityComposite renamed the constructor parameter child_sampler to child (released in 0.10.0, when the classes moved to dwave-preprocessing). At 0.9.16 __init__(self, child_sampler) (dimod/reference/composites/fixedvariable.py:53). At 0.10.6 __init__(self, child) (dimod/reference/composites/fixedvariable.py:46 and roofduality.py:46). Positional calls still work; a call with child_sampler= raises TypeError.",
+      "Reference": [
+        "library tag 0.9.16: dimod/reference/composites/fixedvariable.py:53; dimod/reference/composites/roofduality.py",
+        "library tag 0.10.6: dimod/reference/composites/fixedvariable.py:46; dimod/reference/composites/roofduality.py:46"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "call",
+        "argFilters": {
+          "keywords": [
+            "child_sampler"
+          ]
+        },
+        "targets": [
+          {
+            "fqn": "dimod.FixedVariableComposite",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.RoofDualityComposite",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.reference.composites.fixedvariable.FixedVariableComposite",
+            "member": "__init__",
+            "uncertain": false
+          },
+          {
+            "fqn": "dimod.reference.composites.roofduality.RoofDualityComposite",
+            "member": "__init__",
+            "uncertain": false
+          }
+        ]
+      },
+      "Adaptation_method": "Before: FixedVariableComposite(child_sampler=sampler)\nAfter: FixedVariableComposite(child=sampler)  (the same for RoofDualityComposite)",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 27,
+      "BC_description": "The supported interpreter and dependency ranges changed (environment). Python 3.5 is no longer supported: 0.9.16 declares python_requires '>=3.5' (setup.py:63), and 0.10.6 declares python_requires = >=3.6 (setup.cfg). numpy 1.21.0 and 1.21.1 are excluded at 0.10.6 (setup.py:73, commit 0961f4ef) because of an upstream typing bug.",
+      "Reference": [
+        "library tag 0.9.16: setup.py:63 (python_requires)",
+        "library tag 0.10.6: setup.cfg (python_requires = >=3.6); setup.py:73",
+        "commit 0961f4ef 'Remove support for numpy 1.21.0 and 1.21.1 due to typing bug'"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "Use Python 3.6 or newer and a numpy release other than 1.21.0 or 1.21.1. No code change is implied by the sources.",
+      "RequireInfoFlag": false,
+      "RequireInfo": ""
+    },
+    {
+      "Id": 28,
+      "BC_description": "BinaryQuadraticModel stores biases as float64 by default; the 0.9.16 class stored Python values as given (released in 0.10.0). At 0.10.6, DEFAULT_DTYPE is float64 (dimod/binary/binary_quadratic_model.py:187-193, __init_subclass__ default_dtype=np.float64). DictBQM (object), Float32BQM and Float64BQM are the other dtypes (lines 1892-1902). The 0.10.x release note for the deprecated AdjDictBQM says to use BinaryQuadraticModel with dtype=object (releasenotes/notes/deprecate-adjvector-adjdict-6363b61fc68a2725.yaml). So integer biases and integer results come back as floats.",
+      "Reference": [
+        "library tag 0.10.6: dimod/binary/binary_quadratic_model.py:187-193, 1892-1902",
+        "releasenotes/notes/deprecate-adjvector-adjdict-6363b61fc68a2725.yaml",
+        "commit cad368da 'Fix some type promotions in DictBQM'"
+      ],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "reference",
+        "targets": [
+          {
+            "fqn": "dimod.BinaryQuadraticModel",
+            "member": null
+          },
+          {
+            "fqn": "dimod.BQM",
+            "member": null
+          }
+        ]
+      },
+      "Adaptation_method": "Before: BinaryQuadraticModel(...) with integer biases, expecting Python ints back\nAfter: BinaryQuadraticModel(..., dtype=object), or DictBQM, where the old value types are needed.",
+      "RequireInfoFlag": true,
+      "RequireInfo": "The release note gives the object-dtype replacement, but whether a given call site depends on int-typed values is a per-site question. The source does not show the exact old storage type, so Stage 2 must check each site's use of the returned values."
+    },
+    {
+      "Id": 29,
+      "BC_description": "AdjVectorBQM and AdjDictBQM are deprecated, not removed.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Still present at 0.10.6 (bqm/adjdictbqm.py has DeprecationWarning; adjvectorbqm.pyx present; both exported). Removal is scheduled for 0.11.0 per releasenotes/notes/deprecate-adjvector-adjdict-6363b61fc68a2725.yaml. Pure deprecation, so not a break in this range."
+    },
+    {
+      "Id": 30,
+      "BC_description": "ExtendedVartypeLike and dimod.typing were removed.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Neither exists at 0.9.16 (no ExtendedVartypeLike match at the old tag; dimod/typing.py absent). Not a change relative to the old version."
+    },
+    {
+      "Id": 31,
+      "BC_description": "symbolic() context and symbolic BQM arithmetic.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Added and removed inside 0.9.16..0.10.6 (commits 57468839, 076092b1). At 0.9.16 there is no 'symbolic' name and no BQM arithmetic dunder, so the net change for this client is nil."
+    },
+    {
+      "Id": 32,
+      "BC_description": "QuadraticModel, ConstrainedQuadraticModel and the QuadraticModel.objective notes.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): New classes in this range; QuadraticModel does not exist at 0.9.16, so the upgrade notes describe additions, not breaks for a 0.9.16 client."
+    },
+    {
+      "Id": 33,
+      "BC_description": "Top-level dimod.fix_variables binding.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): At 0.9.16 the top-level name is roof_duality.fix_variables only when the compiled _fix_variables extension imports; otherwise higherordercomposites.fix_variables(poly, fixed_variables) is bound. Standard builds give fix_variables(bqm, sampling_mode=True) at both tags (roof_duality/fix_variables.py:19 and :20). Environment-dependent; not counted."
+    },
+    {
+      "Id": 34,
+      "BC_description": "dimod/bqm/make.py removed.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Build helper that generates shapeable BQM sources from shapeablebqm.pyx.src. Not client API."
+    },
+    {
+      "Id": 35,
+      "BC_description": "Initialized.parse_initial_states and as_samples copy/mutation fixes (issue #861, PRs #965).",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Bug fixes: the library stops mutating caller data and honours copy. No client evidence of reliance on mutation. Not counted; noted in the summary."
+    },
+    {
+      "Id": 36,
+      "BC_description": "SampleSet / BQM energies accept a superset of variables.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Relaxation: previously an error for some dtypes, now accepted. Not breaking."
+    },
+    {
+      "Id": 37,
+      "BC_description": "Spin, Binary and Integer labels are optional.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Relaxation (unique_variable_label_feature note). Not breaking."
+    },
+    {
+      "Id": 38,
+      "BC_description": "Optional parameters added (copy(deep), from_networkx_graph(dtype), DQM offset arguments, parse_initial_states(copy_always), VariablesSection **kwargs).",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Additive keyword/optional arguments found in the AST comparison. Existing calls still bind."
+    },
+    {
+      "Id": 39,
+      "BC_description": "Deprecated numpy aliases (np.int, np.float, np.complex) replaced internally.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Library-internal fix (numpy-dtype-deprecation note). No client-facing signature change."
+    },
+    {
+      "Id": 40,
+      "BC_description": "cimport of cyBQM / cyQM fused types.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Cython compile-time surface, out of Python scope (references/bc-extraction.md: compiled internals are ignored)."
+    },
+    {
+      "Id": 41,
+      "BC_description": "DQM uses the C++ BQM internally.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Internal implementation change per dqm-use-stable-c++-bqm note. No Python-visible signature change found in the AST comparison; not verified beyond the note."
+    },
+    {
+      "Id": 42,
+      "BC_description": "BQM.shapeable() and to_networkx_graph deprecations.",
+      "Reference": [],
+      "bc_type": null,
+      "Changed_object": {
+        "type": "environment"
+      },
+      "Adaptation_method": "",
+      "RequireInfoFlag": true,
+      "RequireInfo": "DROPPED (not a breaking change for 0.9.16 -> 0.10.6): Deprecation-only in the 0.10.6 source (warnings present). Not counted as breaks in this range."
+    }
+  ]
+}

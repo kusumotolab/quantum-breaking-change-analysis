@@ -1,0 +1,208 @@
+### 1.2/annotated-params-116288d5628f7ee8.yaml upgrade_circuits
+  - |
+    The ``annotated`` argument of the :meth:`.Gate.control` method is now 
+    ``None`` by default, which allows Qiskit to choose whether to annotate a controlled operation.
+    If the concrete implementation (``annotated=False``) is available, it will be returned by
+    default. Otherwise, the annotated implementation will be returned (``annotated=True``). 
+    This allows, for example, to defer the synthesis of controlled, parameterized gates.
+
+### 1.2/backendv1-d0d0642ed38fed3c.yaml deprecations_providers
+  - |
+    The :class:`.BackendV1` class is deprecated and it will be removed no earlier than the next major release,
+    2.0.0. See `the migration guide <https://qisk.it/backendV1-to-V2>`__ for details on how to update
+    to :class:`.BackendV2`.
+
+### 1.2/circuit-draw-warn-justify-03434d30cccda452.yaml deprecations_visualization
+  - |
+    The ``justify`` argument of :func:`.circuit_drawer` or :meth:`.QuantumCircuit.draw`, will
+    no longer support invalid values (previously changing them to the default), and in a future
+    release they will error. Valid justify values are ``"left"``, ``"right"`` or ``"none"``.
+
+### 1.2/circuit-gates-rust-5c6ab6c58f7fd2c9.yaml upgrade_circuits
+  - |
+    The :class:`.Operation` instances of :attr:`.DAGOpNode.op`
+    being returned will not necessarily share a common reference to the
+    underlying object anymore. This was never guaranteed to be the case and
+    mutating the :attr:`.DAGOpNode.op` directly by reference
+    was unsound and always likely to corrupt the DAG's internal state tracking
+    Due to the internal refactor of the :class:`.QuantumCircuit` and
+    :class:`.DAGCircuit` to store standard gates in Rust, the output object from
+    :attr:`.DAGOpNode.op` will now likely be a copy instead of a shared instance. If you
+    need to mutate an element should ensure that you do::
+
+      op = dag_node.op
+      op.params[0] = 3.14159
+      dag.substitute_node(dag_node, op)
+
+    instead of doing something like::
+
+      dag_node.op.params[0] = 3.14159
+
+    which will **not work** for any standard gate in this release. It would have
+    likely worked by chance in a previous release but was never an API guarantee.
+  - |
+    The :class:`.Operation` instances of :attr:`.CircuitInstruction.operation`
+    being returned will not necessarily share a common reference to the
+    underlying object anymore. This was never guaranteed to be the case and
+    mutating the :attr:`.CircuitInstruction.operation` directly by reference
+    was unsound and always likely to corrupt the circuit, especially when
+    parameters were in use. Due to the internal refactor of the :class:`.QuantumCircuit`
+    to store standard gates in Rust, the output object from
+    :attr:`.CircuitInstruction.operation` will now likely be a copy instead
+    of a shared instance. If you need to mutate an element in the circuit (which
+    is strongly **not** recommended as it's inefficient and error prone) you
+    should ensure that you do::
+
+      from qiskit.circuit import QuantumCircuit
+
+      qc = QuantumCircuit(1)
+      qc.p(0)
+
+      op = qc.data[0].operation
+      op.params[0] = 3.14
+
+      qc.data[0] = qc.data[0].replace(operation=op)
+
+    instead of doing something like::
+
+      from qiskit.circuit import QuantumCircuit
+
+      qc = QuantumCircuit(1)
+      qc.p(0)
+
+      qc.data[0].operation.params[0] = 3.14
+
+    which will **not work** for any standard gates in this release. It would have
+    likely worked by chance in a previous release but was never an API guarantee.
+
+### 1.2/deprecate-circuit-internal-helpers-ee65fbac455de47c.yaml deprecations_circuits
+  - |
+    The following circuit methods were not intended for public use, but were accidentally left documented in the
+    public API during the 1.0 release. They are now deprecated from Qiskit 1.2 and will be removed in Qiskit 2.0:
+
+      * :meth:`.QuantumCircuit.cast`
+      * :meth:`.QuantumCircuit.cls_instances`
+      * :meth:`.QuantumCircuit.cls_prefix`
+      * :meth:`.QuantumCircuit.cbit_argument_conversion`
+      * :meth:`.QuantumCircuit.qbit_argument_conversion`
+
+### 1.2/deprecate-legacy-circuit-instruction-8a332ab09de73766.yaml deprecations_circuits
+  - |
+    Treating :class:`.CircuitInstruction` as a tuple-like iterable is deprecated, and this legacy
+    path way will be removed in Qiskit 2.0.  You should use the attribute-access fields
+    :attr:`.CircuitInstruction.operation`, :attr:`.CircuitInstruction.qubits`, and 
+    :attr:`.CircuitInstruction.clbits` instead.  For example::
+
+      from qiskit.circuit import QuantumCircuit
+
+      qc = QuantumCircuit(2, 2)
+      qc.h(0)
+      qc.cx(0, 1)
+      qc.measure([0, 1], [0, 1])
+
+      # Deprecated.
+      for op, qubits, clbits in qc.data:
+          pass
+      # New style.
+      for instruction in qc.data:
+          op = instruction.operation
+          qubits = instruction.qubits
+          clbits = instruction.clbits
+
+### 1.2/deprecate-primitives-v1.yaml deprecations_primitives
+  - |
+    Primitive V1 implementations and V1-exclusive non-versioned type aliases are now 
+    deprecated in favor of their V2 counterparts. The deprecation is extended to the 
+    following classes implementing V1 interfaces:
+
+    * :class:`.Estimator`, in favor of the V2 equivalent, :class:`.StatevectorEstimator`
+    * :class:`.Sampler`, in favor of the V2 equivalent, :class:`.StatevectorSampler`
+    * :class:`.BackendEstimator`, in favor of the V2 equivalent, :class:`.BackendEstimatorV2`
+    * :class:`.BackendSampler`, in favor of the V2 equivalent, :class:`.BackendSamplerV2`
+
+    As well as the following non-versioned type aliases:
+    
+    * :class:`.BaseEstimator`, alias for :class:`.BaseEstimatorV1`
+    * :class:`.BaseSampler`, alias for :class:`.BaseSamplerV1`
+
+    This deprecation does **not** affect the explicitly-versioned :class:`.BaseEstimatorV1` 
+    and :class:`.BaseSamplerV1` abstract interface definitions or related result and job classes.
+
+### 1.2/deprecate-visualize_transition-8c1d257b7f37aa58.yaml deprecations_visualization
+  - |
+    The :func:`.visualize_transition` function has been deprecated and will
+    be removed in the 2.0.0 release. This function had a number of limitations
+    which limited its utility to only very specific use cases and did not fit in with
+    the rest of the Qiskit visualization module. 
+
+### 1.2/deprecate_assemble-67486b4d0a8d4f96.yaml deprecations_providers
+  - |
+    The Qobj structure and related classes (see :mod:`qiskit.qobj`) are now deprecated. They were 
+    introduced as part of the :class:`.BackendV1` workflow and are no longer necessary for 
+    interacting with  :class:`.BackendV2`  backends. :class:`.QuantumCircuit` serialiaztion should be 
+    done via QPY (see :mod:`qiskit.qpy`) or OpenQASM (see :mod:`qiskit.qasm2` and :mod:`qiskit.qasm3`) 
+    instead.
+
+### 1.2/deprecate_assemble-67486b4d0a8d4f96.yaml deprecations_transpiler
+  - |
+    The :func:`.assemble` function is now deprecated and will be removed in the 2.0 release.
+    The function was primarily used to create a ``Qobj``, which is no longer necessary in 
+    :class:`.BackendV2`-based workflows. It was also used for binding parameters, a functionality 
+    fully covered by :meth:`.QuantumCircuit.assign_parameters`.
+
+### 1.2/fix-bitarray-slice-bits-shots-c9cb7e5d907722f5.yaml upgrade_primitives
+  - |
+    :meth:`.BitArray.slice_bits` and :meth:`.BitArray.slice_shots`
+    will now raise ``IndexError`` when indices are out of bounds.
+    They used to raise ``ValueError`` in the case.
+  - |
+    :meth:`.BitArray.__getitem__` will now raise ``IndexError``
+    when indices are out of bounds or the number of dimensions
+    of indices does not match that of :class:`.BitArray`.
+    They used to raise ``ValueError`` in the case.
+
+### 1.2/peephole-before-routing-c3d184b740bb7a8b.yaml upgrade_transpiler
+  - |
+    Optimization levels 2 and 3 now additionally employ peephole optimization is now employed
+    **before** the translation/synthesis stage (previously this was only done in the optimization 
+    stage). The effects of peephole optimization include the removal of gates that are very close to 
+    the identity, for example, controlled-phase gates with a rotational angle smaller than 
+    :math:`2\pi \otimes 2^{-25}`. 
+
+### 1.2/product-formula-improvements-1bc40650151cf107.yaml upgrade_synthesis
+  - |
+    :class:`.LieTrotter` and :class:`.SuzukiTrotter` no longer wrap the
+    individually evolved Pauli terms into gate definitions. If you rely on a
+    certain decomposition level of your circuit, you have to remove one level of
+    :meth:`.QuantumCircuit.decompose` or add the ``wrap=True`` keyword argument
+    to your synthesis object.
+
+### 1.2/sabre_level0-1524f01965257f3f.yaml upgrade_transpiler
+  - |
+    The default routing pass used by optimization level 0 for :func:`.generate_preset_pass_manager`
+    and :func:`.transpile` has been changed from :class:`.StochasticSwap` to :class:`.SabreSwap`.
+    The :class:`.SabreSwap` pass performs exactly the same function but performs better in both
+    runtime and output quality (in number of swap gates and depth) compared to
+    :class:`.StochasticSwap`. For ``optimization_level=0`` this shouldn't matter because it's not
+    expected to run routing for the typical use case of level 0.
+       
+    If you were relying on the previous default routing algorithm for any reason you can use the
+    ``routing_method`` argument for :func:`.transpile` and :func:`.generate_preset_pass_manager`
+    to ``"stochastic"`` to use the :class:`.StochasticSwap` pass.
+
+### 1.2/update-rustworkx-min-version-4f07aacfebccae80.yaml upgrade_misc
+  - |
+    The minimum version of rustworkx required to run this release has been
+    increased from 0.14.0 to 0.15.0. This is required because Qiskit is now
+    using new functionality added in the rustworkx 0.15.0 release which
+    improves performance.
+
+### 1.2/use-target-in-generate-preset-pm-5215e00d22d0205c.yaml upgrade_transpiler
+  - |
+    The :func:`.generate_preset_pass_manager` function has been upgraded to, when possible,
+    internally convert transpiler constraints into a :class:`.Target` instance.
+    If a `backend` input of type :class:`.BackendV1` is provided, it will be 
+    converted to :class:`.BackendV2` to expose its :class:`.Target`. This change does 
+    not require any user action.
+
+

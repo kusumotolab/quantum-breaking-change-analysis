@@ -1,0 +1,117 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 76
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "72f03dae-1213-441f-bbd7-3a44ab9a0740",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done and `handoff.py validate handoff.json` passes. The mining produced 12 breaking changes (BC 0–11), 66 locator patterns, and a handoff pinned to the two commits you gave.\n\n**Artifacts in `work_dir`**\n- `bc_final_list.json`: 12 BCs. `bc_candidate_list.json` is the pre-refinement draft.\n- `locator.json`: 66 patterns from `transform_targets.py`.\n- `locatorN.json`: the precision-reviewed copy. I removed 16 `?` markers, all on generic member names: `to_json`/`from_json` (shared with pandas and others) and `sample` on the three reference samplers. The rest keep `?` because the names are library-specific or the receivers are often untraced.\n- `handoff.json`: `--old-commit 6041ecfa…`, `--new-commit 8e7a2b51…`, `precision_reviewed: true`.\n\n**Breaking changes (each checked against the source at both tags)**\n\nRemoved, confirmed in the 0.8.4 tree:\n- 0 `OrderedBinaryQuadraticModel`. Ordering guarantee not confirmed, so flagged.\n- 1 `BinaryQuadraticModel.to_json/from_json/to_bson/from_bson`. Deprecated in 0.7.4; the warnings name the replacements.\n- 2 `dimod.io` → `dimod.serialization`.\n- 3 `dimod.embedding` moved to dwave-system; flagged, since the replacement isn't in this clone and the current dwave-system differs.\n- 4 top-level `dimod.embed_bqm` and friends; same flag as 3.\n- 7 `Response.data_vectors` and `samples_matrix`.\n- 8 `testing.assert_response_correct_energy` → `assert_response_energies`.\n- 10 `Response.variable_labels` and `label_to_idx` are absent from `SampleSet`, the type samplers now return.\n\nBehaviour changes:\n- 5 `to_ising` returns dict copies, not live views (flagged).\n- 6 `to_numpy_vectors` defaults changed to float64 and int64 (flagged).\n- 9 the reference samplers return `SampleSet`; `Response` is a deprecated subclass; the constructor keyword `labels` became `variables`.\n- 11 energies are cast to float in `data_struct_array` (flagged).\n\n**Judgment calls**\n- Dropped from the list: `Response`'s deprecation warning (a warning, not a removal); `SpinReversalTransformComposite`'s ignored kwarg (deprecated in 0.8.6, outside this range); `VariableIndexView` (added and renamed inside the range, so no released API broke); and `dimod.io`'s `bqm_json_schema_version` rename, which I folded into BC 2.\n- No environment BCs: `install_requires` and `python_requires` are unchanged.\n- I did not mine the test diff for undocumented BCs. Release notes, commits, deprecation messages and the AST signature diff covered the set.\n- Behaviour changes are only partly locatable. Calls through untraced `sample` receivers are not covered after the `?` removal, which is the recall cost of that choice.\n\n**Flagged (`RequireInfoFlag: true`)**: BCs 0, 3, 4, 5, 6, 11 each say what is missing in `RequireInfo`. The dwave-system mapping in 3 and 4 is the main gap; it needs the dwave-system release that pairs with dimod 0.8.4.\n\nThe `work_dir` also holds `tree-0.7.4/` and `tree-0.8.4/`, which are `git archive` extracts of the two tags, plus the analysis scripts. The extracts are untrusted upstream code; I only parsed them with `ast`, and nothing from them was executed.",
+  "cost": {
+    "total_cost_usd": 0.33057606000000006,
+    "input_tokens": 70,
+    "output_tokens": 87418,
+    "cache_read_input_tokens": 3263406,
+    "cache_creation_input_tokens": 162376
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1855,
+      "outputTokens": 87451,
+      "cacheReadInputTokens": 3263406,
+      "cacheCreationInputTokens": 162376,
+      "webSearchRequests": 0,
+      "costUSD": 0.33057606000000006,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 61009,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 391.475,
+  "api_duration_s": 388.479,
+  "turns": 38,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 32,
+    "Write": 1,
+    "Edit": 3
+  },
+  "script_calls": {
+    "transform_targets": 4,
+    "py_locate": 1,
+    "handoff": 2
+  },
+  "bash_commands": 32,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 348
+  },
+  "launch": {
+    "started": "2026-10-17T01:07:30",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-17T01:14:02",
+    "wall_s": 392.4,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"dimod\",\n  \"import_roots\": [\n    \"dimod\"\n  ],\n  \"old_version\": \"0.7.4\",\n  \"new_version\": \"0.8.4\",\n  \"bc_count\": 12,\n  \"pattern_count\": 66,\n  \"handoff_sha256\": \"3d56eb1bd6982e5443e7fd1b4a3ef5ebf8438fc3135f740f5bf8d9a9b2b6d764\",\n  \"bc_list_sha256\": \"2100b258ecbc442b1fa76ce4a3f6527e3e57d658485ad812a3225cd81cd2f43a\",\n  \"pattern_file_sha256\": \"009414a38208102d4862128ac9f202cf1c9bc0e45ac05a9033b7726e0b1b3740\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__dimod-0.7.4-0.8.4__r5/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__dimod-0.7.4-0.8.4__r5/work/locatorN.json\"\n}\n"
+  }
+}

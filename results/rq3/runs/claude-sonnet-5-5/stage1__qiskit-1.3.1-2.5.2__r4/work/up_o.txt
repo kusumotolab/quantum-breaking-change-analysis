@@ -1,0 +1,456 @@
+## 1.2/fix-bitarray-slice-bits-shots-c9cb7e5d907722f5.yaml
+  - |
+    :meth:`.BitArray.slice_bits` and :meth:`.BitArray.slice_shots`
+    will now raise ``IndexError`` when indices are out of bounds.
+    They used to raise ``ValueError`` in the case.
+  - |
+    :meth:`.BitArray.__getitem__` will now raise ``IndexError``
+    when indices are out of bounds or the number of dimensions
+    of indices does not match that of BitArray.
+    They used to raise ``ValueError`` in the case.
+## 1.2/update-rustworkx-min-version-4f07aacfebccae80.yaml
+  - |
+    The minimum version of rustworkx required to run this release has been
+    increased from 0.14.0 to 0.15.0. This is required because Qiskit is now
+    using new functionality added in the rustworkx 0.15.0 release which
+    improves performance.
+## 1.3/product-formula-improvements-1bc40650151cf107.yaml
+  - |
+    The ``atomic_evolution`` argument to :class:`.ProductFormula` (and its
+    subclasses) has a new function signature. Rather than taking some Pauli
+    operator and time coefficient and returning the evolution circuit, the new
+    function takes in an existing circuit and should append the evolution of the
+    provided Pauli and given time to this circuit. This new implementation
+    benefits from significantly better performance.
+  - |
+    :class:`.LieTrotter` and :class:`.SuzukiTrotter` no longer wrap the
+    individually evolved Pauli terms into gate definitions. If you rely on a
+    certain decomposition level of your circuit, you have to remove one level of
+    :meth:`~.QuantumCircuit.decompose` or add the ``wrap=True`` keyword argument
+    to your synthesis object.
+## 1.3/storage-var-a00a33fcf9a71f3f.yaml
+  - |
+    The value of :attr:`qiskit.qpy.QPY_VERSION` is now 12.  :attr:`.QPY_COMPATIBILITY_VERSION` is
+    unchanged at 10.
+  - |
+    Implementations of :class:`.BackendV2` (and :class:`.BackendV1`) may desire to update their 
+    :meth:`~.BackendV2.run` methods to eagerly reject inputs containing typed
+    classical variables (see :mod:`qiskit.circuit.classical`) and the :class:`.Store` instruction,
+    if they do not have support for them.  The new :class:`.Store` instruction is treated by the
+    transpiler as an always-available "directive" (like :class:`.Barrier`); if your backends do not
+    support this won't be caught by the :mod:`~qiskit.transpiler`.
+
+    See :ref:`providers-guide-real-time-variables` for more information.
+## 2.0/closes_12361-d3ea2c442a4a74a7.yaml
+  - |
+    The ``idle_wires`` parameter in all circuit drawers has been extended with a new option, ``"auto"``, which is now
+    the default behavior. If you still want to display wires without instructions, explicitly set ``idle_wires=True``.
+
+    When set to ``"auto"``, the behavior is as follows:
+    - If the circuit has a defined ``.layout`` attribute, ``idle_wires`` is automatically set to ``False`` (hiding idle wires).
+    - Otherwise, ``idle_wires`` remains ``True`` (showing all wires, as previous default).
+
+    Here an example. A circuit without a layout, using ``idle_wires="auto"``:
+
+    .. code-block:: text
+
+      qr_0: ────────
+            ┌───┐┌─┐
+      qr_1: ┤ H ├┤M├
+            └───┘└╥┘
+      cr_0: ══════╬═
+                  ║
+      cr_1: ══════╩═
+
+    Once a layout is applied, ``idle_wires="auto"`` sets ``idle_wires`` to ``False``, hiding idle wires:
+
+    .. code-block:: text
+
+                ┌───┐┌─┐
+      qr_1 -> 1 ┤ H ├┤M├
+                └───┘└╥┘
+          cr_1: ══════╩═
+
+    If you want to display all wires in a laid-out circuit, set ``idle_wires=True`` explicitly:
+
+    .. code-block:: text
+
+           qr_0 -> 0 ────────
+                     ┌───┐┌─┐
+           qr_1 -> 1 ┤ H ├┤M├
+                     └───┘└╥┘
+      ancilla_0 -> 2 ──────╫─
+                           ║
+               cr_0: ══════╬═
+                           ║
+               cr_1: ══════╩═
+
+    As quantum computers scale to more qubits, even small circuits can produce large circuit representations after
+    transpilation. The ``"auto"`` setting helps improve readability by hiding unnecessary wires when possible.
+## 2.0/deprecate_arguments_and_deprecate_function-5e19f6f049fa489c.yaml
+  - |
+    The ``deprecate_function`` and ``deprecate_arguments`` decorators had been deprecated since 0.24, released
+    on May 2023, and have been removed in 2.0.
+    Current :func:`deprecate_func`` replaces ``@deprecate_function`` and current
+    :func:`deprecate_arg` replaces ``@deprecate_arguments``.
+## 2.0/fix-mcmt-to-gate-ec84e1c625312444.yaml
+  - |
+    The plugins for :class:`.LinearFunction` no longer raise an error if another object
+    than :class:`.LinearFunction` is passed into the ``run`` method. Instead, ``None`` is 
+    returned, which is consistent with the other plugins. If you relied on this error being raised,
+    you can manually perform an instance-check.
+## 2.0/fixes_13858-2dacfc0431c1a6ea.yaml
+  - |
+    The ``atomic_evolution`` argument to :class:`.ProductFormula` (and its
+    subclasses :class:`.QDrift`, :class:`.LieTrotter` and :class:`SuzukiTrotter` ) 
+    has a new function signature. Rather than taking some Pauli
+    operator and time coefficient and returning the evolution circuit, the new
+    function takes in an existing circuit and should append the evolution of the
+    provided Pauli and given time to this circuit. This new implementation
+    benefits from significantly better performance.
+## 2.0/qpy-missing-symengine-ee8265348c992ef3.yaml
+  - |
+    The :func:`.qpy.load` function can now raise a
+    :class:`.MissingOptionalLibrary` exception if a QPY v10, v11, or v12
+    payload is passed in that is using symengine symbolic expressions
+    and symengine is not installed. Or if sympy is not installed for any
+    other QPY payload < v13. In the Qiskit 1.x releases symengine and sympy
+    were always guaranteed to be installed, but starting in 2.x this is no
+    longer a hard requirement and may only be needed if you're deserializing a QPY
+    file that was generated using symengine. Parsing these QPY payloads
+    requires symengine (0.11.0 or 0.13.0) as it's usage is baked into the
+    format specification for QPY v10, v11, and v12 so if the payload requires
+    it there is no option but to install a compatible version of symengine.
+    Similarly, sympy was was used for :class:`.ParameterExpression` encoding
+    for all QPY versions from 1 through 12.
+  - |
+    The minimum QPY compatibility version, :attr:`.QPY_COMPATIBILITY_VERSION`,
+    has been raised to 13 from 10 in the 1.x release. This version controls
+    the minimum version of QPY that can be emitted by the :func:`.qpy.dump`
+    function. This means :func:`.qpy.dump` can only emit QPY v13 and v14
+    in this release. QPY v13 is still compatible with Qiskit 1.3.x and 1.4.x
+    which means payloads can be generated in Qiskit 2.x that can be loaded
+    with the Qiskit 1.x release series still.
+
+    This change was necessary as QPY versions 10 through 12 requires either
+    the sympy and symengine libraries to generate a serialization for
+    :class:`.ParameterExpression` objects, but in Qiskit 2.x neither library
+    is required for the :class:`.ParameterExpression` object.
+  - |
+    The :func:`.array_to_latex` and :meth:`.Operator.draw` methods can now
+    raise a :class:`.MissingOptionalLibrary` exception if the ``sympy``
+    library is not installed. In the Qiskit 1.x releases symengine and sympy
+    were always guaranteed to be installed, but starting in 2.x this is no
+    longer a hard requirement. The latex visualization for a matrix relies
+    on the sympy library, so if you're using this functionality you should
+    ensure that you have sympy installed.
+## 2.0/remove-assemble-2d5d9cea4ca504f5.yaml
+  - |
+    The ``assemble`` function and related capabilities (contained in the ``assembler`` module)
+    have been removed from the codebase following their deprecation in Qiskit 1.2. 
+    ``assemble`` was used to generate ``Qobj`` in the context of the
+    deprecated  ``BackendV1`` workflow. The conversion is no longer necessary as the
+    transpilation and primitives pipeline handles quantum circuits directly, rendering the 
+    ``Qobj`` obsolete.
+
+    The removal includes the following public API components:
+
+      * ``qiskit.compiler.assemble`` function
+      * ``qiskit.assembler.assemble_circuits`` function
+      * ``qiskit.assembler.assemble_schedules`` function
+      * ``qiskit.assembler.disassemble`` function
+      * ``qiskit.assembler.RunConfig`` class
+      * ``qiskit.circuit.Instruction.assemble`` method
+## 2.0/remove-backend-configuration-basic-simulator-cac1c2783a5a4e25.yaml
+  - |
+    The ``configuration`` method of :class:`.BasicSimulator` has been removed following its deprecation
+    in Qiskit 1.3. This method returned a ``BackendConfiguration`` instance, and this class was
+    part of the deprecated ``BackendV1`` workflow. The individual configuration elements 
+    can be retrieved directly from the backend or from the contained :class:`.Target` instance ``(backend.target)``.
+
+  - |
+    The ``run_experiment`` method of :class:`.BasicSimulator` has also been removed. This method took an instance
+    of the ``QasmQobjExperiment`` class as an input argument, and the class has been deprecated since Qiskit 1.2.
+## 2.0/remove-backend-v1-et-al-cccd8f6b71a97ffc.yaml
+  - |
+    The ``BackendV1`` model has been removed following its deprecation in 
+    Qiskit 1.2.0. This includes the ``BackendV1`` class as well as related
+    modules and utils, as they have been superseded by the :class:`.BackendV2` 
+    model. The list of removed items includes:
+
+    * ``BackendV1`` class: the core of the removed model
+
+    * All elements in `qiskit/providers/models`, as they were used to represent 
+      components of the ``BackendV1`` model:
+
+        * ``BackendConfiguration``
+        * ``BackendProperties``
+        * ``BackendStatus``
+        * ``QasmBackendConfiguration``
+        * ``PulseBackendConfiguration``
+        * ``UchannelLO``
+        * ``GateConfig`` 
+        * ``PulseDefaults`` 
+        * ``PulseQobjDef``
+        * ``Command``
+        * ``GateProperties``  
+        * ``Nduv``    
+        * ``JobStatus``: This class has been superseded by the more widely used :class:`.JobStatus`
+        * ``PulseDefaults``
+
+    * ``BackendV2Converter`` class: used to convert from ``BackendV1`` to :class:`.BackendV2` 
+
+    * ``convert_to_target`` function: used to build a :class:`.Target` instance from 
+      legacy ``BackendV1`` components (such as ``BackendConfiguration`` or ``BackendProperties``)
+
+    * ``BackendPropertyError`` and ``BackendConfigurationError``: exceptions linked to removed classes
+
+  - |
+   As a consequence of the removal of the ``BackendV1`` model, the :class:`.BackendSamplerV2` and 
+   :class:`.BackendEstimatorV2` classes no longer accept inputs of type ``BackendV1`` in their 
+   ``backend`` input argument.
+
+  - |
+   As a consequence of the removal of the ``BackendV1`` model, the :func:`.plot_gate_map`,  :func:`.plot_error_map`
+   and :func:`.plot_circuit_layout` functions no longer accept inputs of type ``BackendV1`` in their 
+   ``backend`` input argument.
+
+  - |
+    The ``Qobj`` structure and related classes, deprecated in Qiskit 1.2.0,
+    have been removed. They were introduced as part of the ``BackendV1``
+    workflow and are no longer necessary for interacting with :class:`.BackendV2` backends.
+    This removal includes:
+
+    *    ``QobjExperimentHeader``
+    *    ``QobjHeader``
+    *    ``QasmQobj``
+    *    ``QasmQobjInstruction``
+    *    ``QasmQobjExperimentConfig``
+    *    ``QasmQobjExperiment``
+    *    ``QasmQobjConfig``
+    *    ``QasmExperimentCalibrations``
+    *    ``GateCalibration``
+    *    ``PulseQobj``
+    *    ``PulseQobjInstruction``
+    *    ``PulseQobjExperimentConfig``
+    *    ``PulseQobjExperiment``
+    *    ``PulseQobjConfig``
+    *    ``QobjMeasurementOption``
+    *    ``PulseLibraryItem``
+
+  - |
+    The :class:`.MeasLevel` and :class`.MeasReturnType` classes, previously defined in 
+    ``qobj/utils.py``, have been migrated to ``result/models.py`` following the removal
+    of the ``qobj`` module. These classes were not part of the public API. 
+    The import path has been updated 
+    from: ``from qiskit.qobj.utils import MeasLevel, MeasReturnType`` to: 
+    ``from qiskit.result import MeasLevel, MeasReturnType``.
+
+  - |
+    The use of positional arguments in the constructor of :class:`.Result` has been disabled.
+    Please set all arguments using kwarg syntax, i.e: ``Result(backend_name="name", ....)``.
+    In addition to this, the ``qobj_id`` argument will no longer be used in the construction
+    of the :class:`.Result` internals. It is still possible to set ``qobj_id`` as a
+    generic kwarg, which will land in the metadata field with the other generic kwargs.
+## 2.0/remove-deadweight-5d68e3fa42fc19bd.yaml
+  - |
+    The :class:`.BasicSimulator` backend no longer can simulate classical
+    control flow. It only supported using ``.c_if()``/``.condition`` for
+    modeling control flow, as this has now been removed from Qiskit's
+    data model it no longer can support control flow.
+  - |
+    The timeline drawer now requires the target argument is specified when called. As instructions no
+    longer contain duration attributes this extra argument is required to
+    specify the durations for all the supported instructions. Without the
+    argument the timeline drawer does not have access to this information.
+
+## 2.0/remove-fake-v1-backends-b66bc47886702904.yaml
+  - |
+    All fake backend classes based on the deprecated ``BackendV1`` have been removed from the :mod:`.providers.fake_provider` module.
+    These classes have been deprecated since Qiskit 1.2 and were part of the deprecated ``BackendV1`` workflow. Their use in tests
+    has been replaced with the :class:`.GenericBackendV2` class, which allows to create custom instances of :class:`.BackendV2` that
+    implement a simulated :meth:`.BackendV2.run`. The removal affects:
+
+    * Base classes:
+
+      * ``FakeBackend``
+      * ``FakePulseBackend``
+      * ``FakeQasmBackend``
+
+    * Fake backends for special testing purposes:
+      * ``Fake1Q``
+      * ``FakeOpenPulse2Q``
+      * ``FakeOpenPulse3Q``
+
+    * Legacy fake backends:
+
+      * ``Fake5QV1``
+      * ``Fake20QV1``
+      * ``Fake7QPulseV1``
+      * ``Fake27QPulseV1``
+      * ``Fake127QPulseV1``
+## 2.0/remove-pulse-calibrations-4486dc101b76ec51.yaml
+  - |
+    As part of Pulse removal in Qiskit 2.0, the ``sequence`` and ``schedule_circuit`` functions from :mod:`.qiskit.scheduler`
+    together with the ``ScheduleConfig`` class have been removed.
+## 2.0/remove-pulse-eb43f66499092489.yaml
+  - |
+    As part of Pulse removal in Qiskit 2.0, the following methods have been removed:
+
+      * ``qiskit.providers.BackendV2.instruction_schedule_map``
+      * ``qiskit.providers.BackendV2.drive_channel``
+      * ``qiskit.providers.BackendV2.measure_channel``
+      * ``qiskit.providers.BackendV2.acquire_channel``
+      * ``qiskit.providers.BackendV2.control_channel``
+  - |
+    As part of the Pulse removal in Qiskit 2.0, support for pulse drawing via
+    ``qiskit.visualization.pulse_drawer`` has been removed.
+
+## 2.0/remove-pulse-generic-backendv2-738ad9f7ab64b8fd.yaml
+  - |
+    As part of Pulse removal in Qiskit 2.0, pulse support has been removed from
+    :class:`.GenericBackendV2`. This includes the ability to initialize the backend
+    with custom calibrations (``calibrate_instructions`` argument) and pulse channels information.
+## 2.0/remove-pulse-qpy-07a96673c8f10e38.yaml
+  - |
+    With the removal of Pulse in Qiskit 2.0, support for serializing ``ScheduleBlock`` programs
+    via the :func:`qiskit.qpy.dump` function has been removed. Users can still load payloads
+    containing pulse gates using the :func:`qiskit.qpy.load` function, however those will be
+    treated as opaque custom instructions. Loading ``ScheduleBlock`` payloads is not supported
+    anymore and will result with a :class:`.QpyError` exception.
+## 2.0/remove-result-mitigators-e9b97fb2f9349b1c.yaml
+  - |
+    The ``qiskit.result.mitigation`` module has been removed following its deprecation in Qiskit 1.3.
+    The removal includes the ``LocalReadoutMitigator`` and ``CorrelatedReadoutMitigator`` classes 
+    as well as the associated utils. 
+
+    There is no alternative path in Qiskit, as their functionality had been superseded by the mthree package, 
+    found in https://github.com/Qiskit/qiskit-addon-mthree.
+## 2.0/remove-v1-primitive-impl-65ef9518013a1778.yaml
+  - |
+    Primitive V1 implementations and V1-exclusive non-versioned type aliases, deprecated in
+    Qiskit 1.2, have been removed. These interfaces have been superseded by their V2 counterparts. 
+    The removal includes the following classes implementing V1 interfaces:
+
+    * :class:`.Estimator`, in favor of the V2 equivalent, :class:`.StatevectorEstimator`
+    * :class:`.Sampler`, in favor of the V2 equivalent, :class:`.StatevectorSampler`
+    * :class:`.BackendEstimator`, in favor of the V2 equivalent, :class:`.BackendEstimatorV2`
+    * :class:`.BackendSampler`, in favor of the V2 equivalent, :class:`.BackendSamplerV2`
+
+    As well as the following non-versioned type aliases:
+    
+    * :class:`.BaseEstimator`, alias for :class:`.BaseEstimatorV1`
+    * :class:`.BaseSampler`, alias for :class:`.BaseSamplerV1`
+
+    This removal does NOT affect the explicitly-versioned :class:`BaseEstimatorV1` 
+    and :class:`BaseSamplerV1` abstract
+    interface definitions or related result and job classes, which have been kept to maintain
+    backward compatibitily.
+
+    In addition, the following utility functions have been removed. These functions were only
+    used in Primitive V1 implementations:
+
+    * :func:`.init_circuit`, to initialize a circuit from a :class:`.Statevector`,
+      use :meth:`.QuantumCircuit.initialize` instead,
+    * :func:`.init_observable`, use the constructor of :class:`.SparsePauliOp` instead,
+    * :func:`.final_measurement_mapping`, use :meth:`.QuantumCircuit.layout` and
+      :meth:`.SparsePauliOp.apply_layout` to adjust an operator for a layout.
+      Otherwise, use ``mthree.utils.final_measurement_mapping``.
+      See `Mthree Utility functions <https://qiskit-extensions.github.io/mthree/apidocs/utils.html>`__
+      for details.
+
+## 2.0/remove_provider_abc-87b611c223311a40.yaml
+  - |
+    Removed the abstract base classes ``Provider`` and ``ProviderV1`` which have been deprecated since Qiskit 1.1.0.
+    The abstraction provided by these interface definitions were not providing a huge value, solely just the attributes
+    ``name``, ``backends``, and a ``get_backend()`` method. A _provider_, as a concept, will continue existing as a collection
+    of backends. If you're implementing a provider currently you can adjust your
+    code by simply removing ``ProviderV1`` as the parent class of your
+    implementation. As part of this you probably would want to add an
+    implementation of ``get_backend`` for backwards compatibility. For example::
+
+      def get_backend(self, name=None, **kwargs):
+        backend = self.backends(name, **kwargs)
+        if len(backends) > 1:
+          raise QiskitBackendNotFoundError("More than one backend matches the criteria")
+        if not backends:
+          raise QiskitBackendNotFoundError("No backend matches the criteria")
+        return backends[0]
+## 2.1/minor-mcx-improvements-a1ed81f83275ce35.yaml
+  - |
+    The synthesis function :func:`.synth_mcx_1_clean_b95` now produces a circuit
+    with fewer layers of wrappings.
+## 2.1/sk-rust-cfd5b85115e7e858.yaml
+  - |
+    The serialization format in for basic approximations in the Solovay Kitaev algorithms has
+    been changed from ``.npy`` to another binary format, based on Rust's ``serde`` and ``bincode``.
+    All routines loading basic approximations (such as :func:`.generate_basic_approximations`,
+    :meth:`.SolovayKitaevDecomposition.load_basic_approximations` or the initializer of
+    :class:`.SolovayKitaev`) still support loading the legacy format.  Any new file, however, will
+    be stored in the new format.  If you relied on the old format, downgrade Qiskit to <2.2
+    and store the required files.
+  - |
+    The default values for :class:`.SolovayKitaev` (and related classes) have increased to
+    ``depth=12`` and ``reps=5``. This is due to the underlying implementation now being in Rust,
+    which allows us to increase the default precision, while still being significantly faster
+    than the previous Python version.
+## 2.2/improve-qsd-zxz-block-decomposition-73a1a9e155ccc809.yaml
+  - |
+    The default values of the arguments ``opt_a1`` and ``opt_a2`` of :func:`.qs_decomposition`
+    are now ``opt_a1 = None`` and ``opt_a2 = None``. The new defaults will choose the
+    optimal value based on whether the input unitary for the ``mat`` argument is controlled
+    or not to result in the minimal :class:`.CXGate` count by default. If you require the previous
+    behavior you can explicitly call ``opt_a1 = True`` and ``opt_a2 = True`` to maintain the same
+    behavior as previous releases.
+## 2.2/sparsepauliop-assign_parameters-dtype-c0fef1f957beb1b2.yaml
+  - |
+    :meth:`.SparsePauliOp.assign_parameters` will now set the dtype of the output
+    :attr:`~.SparsePauliOp.coeffs` array to :class:`complex` if all parameters are fully bound to
+    numeric values.
+## 2.3/drop-python3.9-6aedf82b4aa9ad54.yaml
+  - |
+    The minimum supported version of Python is now 3.10, following the end of life of Python 3.9
+    and deprecation warnings in Qiskit since version 2.1.
+## 2.3/statevector-identity-expval-performance-2b1a7b9f5d86c1d5.yaml
+  - |
+    Improved the performance of :meth:`.Statevector.expectation_value` for
+    all-identity Pauli operators by relying on the optimized general-case
+    implementation instead of a dedicated shortcut that scaled poorly with
+    the number of qubits.
+## 2.4/bump-manylinux-1e139c60ca73b7b4.yaml
+  - |
+    Qiskit now builds on the `manylinux_2_28 image <https://github.com/pypa/manylinux?tab=readme-ov-file#manylinux_2_28-almalinux-8-based>`__,
+    which effectively increases the required version of ``glibc`` on Linux hosts to 2.28, up from 2.17.
+    This should be supported on Debian 10+ (buster), Ubuntu 18.10+ (cosmic), Fedora 29+ and RHEL 8+.
+
+    NumPy on Python 3.14 already requires glibc 2.28, so in practice, Qiskit was already not usable on platforms limited to the manylinux2014 dependencies
+    with later Python versions.  The glibc version was updated for all Python versions for consistency
+    in the build.
+
+    It may continue to be possible to build Qiskit from source using older versions of ``glibc``, though this will no longer be tested in CI.
+## 2.4/fix_qasm3_export_for_loop-23429092276a53fa.yaml
+  - |
+    Previous OpenQASM 3 code generated by :mod:`qiskit.qasm3` did not include the type in the iterator variable. The exporter now includes an explicit type, following the OpenQASM 3.0 specification.
+    
+## 2.4/upgrade_solovay_kitaev_serialization-8435ea81163255fa.yaml
+  - |
+    The serialization format used by
+    :meth:`.SolovayKitaevDecomposition.save_basic_approximations` and
+    :meth:`.SolovayKitaevDecomposition.load_basic_approximations` has been
+    upgraded. Files saved with Qiskit 2.3 or earlier will not be compatible
+    with Qiskit 2.4 or later.
+## 2.5/bump-numpy-1d0810023b17c90c.yaml
+  - The minimum required version of NumPy is now 2.0, consistent with `SPEC 0
+    recommendations <https://scientific-python.org/specs/spec-0000/>`__.
+## 2.5/numpy-policy-97fd8af2da27715b.yaml
+  - |
+    Qiskit now has a formal dependency-version policy, tracked in the
+    `repository's contributing documentation
+    <https://github.com/Qiskit/qiskit/blob/main/CONTRIBUTING.md#using-dependencies>`__.
+    This is:
+
+    * NumPy and SciPy follow the scientific Python community's `SPEC 0
+      <https://scientific-python.org/specs/spec-0000/>`__ (two years of support);
+    * All other Python and Rust dependencies have no constraints beyond platform support;
+    * Optional, build-only, and developer-only Python dependencies have no constraints, and do not need
+      to support all runtime versions of Python or host platforms.

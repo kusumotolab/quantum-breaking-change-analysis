@@ -1,0 +1,774 @@
+================================================================
+tests/test_decomposers.py:31-105 (class TestComponentDecomposer)
+  BC 10: line 32 col 10 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 32 col 10 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   31  class TestComponentDecomposer(unittest.TestCase):
+   32      bqm = dimod.BinaryQuadraticModel({'a': 2, 'b': -1, 'd': 1}, {'bc': 1, 'cd': 1}, 0, dimod.SPIN)
+   33      state = State.from_sample(random_sample(bqm), bqm)
+   34  
+   35      def test_default(self):
+   36          decomposer = ComponentDecomposer()
+   37          
+   38          state1 = decomposer.next(self.state)
+   39          self.assertIn(dict(state1.subproblem.linear), ({'a': 2}, {'b': -1, 'c': 0, 'd': 1}))
+   40  
+   41          state2 = decomposer.next(state1)
+   42          self.assertIn(dict(state2.subproblem.linear), ({'a': 2}, {'b': -1, 'c': 0, 'd': 1}))
+   43          self.assertNotEqual(dict(state1.subproblem.linear), dict(state2.subproblem.linear))
+   44  
+   45          state3 = decomposer.next(state2)  # silent_rewind=True, so rewind w/o raising an assertion
+   46          self.assertIn(dict(state3.subproblem.linear), ({'a': 2}, {'b': -1, 'c': 0, 'd': 1}))
+   47  
+   48      def test_sort(self):
+   49          decomposer = ComponentDecomposer(key=len)
+   50          
+   51          state1 = decomposer.next(self.state)
+   52          self.assertDictEqual(dict(state1.subproblem.linear), {'b': -1, 'c': 0, 'd': 1})
+   53  
+   54      def test_sort_reverse(self):
+   55          decomposer = ComponentDecomposer(key=len, reverse=False)
+   56          
+   57          state1 = decomposer.next(self.state)
+   58          self.assertDictEqual(dict(state1.subproblem.linear), {'a': 2})
+   59  
+   60      def test_no_silent_rewind(self):
+   61          decomposer = ComponentDecomposer(silent_rewind=False)
+   62          state1 = decomposer.next(self.state)
+   63          state2 = decomposer.next(state1)
+   64  
+   65          with self.assertRaises(EndOfStream):
+   66              state3 = decomposer.next(state2)
+   67  
+   68      def test_key_func(self):
+   69          def sum_linear_biases(component):
+   70              total = 0
+   71              for v in component:
+   72                  total += self.bqm.get_linear(v)
+   73              return total
+   74      
+   75          decomposer = ComponentDecomposer(key=sum_linear_biases)
+   76  
+   77          state1 = decomposer.next(self.state)
+   78          self.assertDictEqual(dict(state1.subproblem.linear), {'a': 2})
+   79  
+   80      def test_no_rolling(self):
+   81          decomposer = ComponentDecomposer(rolling=False, key=len)
+   82  
+   83          state1 = decomposer.next(self.state)
+   84          self.assertDictEqual(dict(state1.subproblem.linear), {'b': -1, 'c': 0, 'd': 1})
+   85  
+   86          state2 = decomposer.next(state1)
+   87          self.assertDictEqual(dict(state2.subproblem.linear), {'b': -1, 'c': 0, 'd': 1})
+   88  
+   89      def test_one_component(self):
+   90          bqm = dimod.BinaryQuadraticModel({'a': 1, 'b': -1}, {'ab': 1}, 0, dimod.SPIN)
+   91          state = State.from_sample(random_sample(bqm), bqm)
+   92          
+   93          decomposer = ComponentDecomposer()
+   94          state1 = decomposer.next(state)
+   95  
+   96          self.assertEqual(bqm, state1.subproblem)
+   97  
+   98      def test_empty(self):
+   99          bqm = dimod.BinaryQuadraticModel(dimod.SPIN)
+  100          state = State.from_sample(random_sample(bqm), bqm)
+  101  
+  102          decomposer = ComponentDecomposer()
+  103          state1 = decomposer.next(state)
+  104  
+  105          self.assertEqual(bqm, state1.subproblem)
+=============================================================
+tests/test_decomposers.py:89-96 (function test_one_component)
+  BC 10: line 90 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 90 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   89      def test_one_component(self):
+   90          bqm = dimod.BinaryQuadraticModel({'a': 1, 'b': -1}, {'ab': 1}, 0, dimod.SPIN)
+   91          state = State.from_sample(random_sample(bqm), bqm)
+   92          
+   93          decomposer = ComponentDecomposer()
+   94          state1 = decomposer.next(state)
+   95  
+   96          self.assertEqual(bqm, state1.subproblem)
+======================================================
+tests/test_decomposers.py:98-105 (function test_empty)
+  BC 10: line 99 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 99 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+   98      def test_empty(self):
+   99          bqm = dimod.BinaryQuadraticModel(dimod.SPIN)
+  100          state = State.from_sample(random_sample(bqm), bqm)
+  101  
+  102          decomposer = ComponentDecomposer()
+  103          state1 = decomposer.next(state)
+  104  
+  105          self.assertEqual(bqm, state1.subproblem)
+====================================================================
+tests/test_decomposers.py:107-375 (class TestEnergyImpactDecomposer)
+  BC 10: line 109 col 13 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 109 col 13 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  107  class TestEnergyImpactDecomposer(unittest.TestCase):
+  108      # minimized when not all vars are equal
+  109      notall = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'ca': 1}, 0, dimod.SPIN)
+  110  
+  111      def test_one_var(self):
+  112          """First-variable selection works."""
+  113  
+  114          state = State.from_sample({'a': 1, 'b': 1, 'c': -1}, self.notall)
+  115          eid = EnergyImpactDecomposer(size=1, min_gain=0)
+  116          nextstate = eid.next(state)
+  117          self.assertDictEqual(dict(nextstate.subproblem.linear), {'c': 2})
+  118          self.assertDictEqual(dict(nextstate.subproblem.quadratic), {})
+  119  
+  120      def test_multi_vars(self):
+  121          """Multiple variables subproblem selection works, without gain limit."""
+  122  
+  123          state = State.from_sample({'a': 1, 'b': 1, 'c': -1}, self.notall)
+  124          eid = EnergyImpactDecomposer(size=3, min_gain=None)
+  125          nextstate = eid.next(state)
+  126          self.assertDictEqual(dict(nextstate.subproblem.adj), dict(self.notall.adj))
+  127  
+  128      def test_adaptive_vars(self):
+  129          """Multiple variables subproblem selection works, with gain limit."""
+  130  
+  131          state = State.from_sample({'a': 1, 'b': 1, 'c': -1}, self.notall)
+  132          eid = EnergyImpactDecomposer(size=3, min_gain=2.0)
+  133          nextstate = eid.next(state)
+  134          self.assertDictEqual(dict(nextstate.subproblem.linear), {'c': 2})
+  135          self.assertDictEqual(dict(nextstate.subproblem.quadratic), {})
+  136  
+  137      def test_no_vars(self):
+  138          """Failure due to no sub vars available."""
+  139  
+  140          state = State.from_sample({'a': 1, 'b': 1, 'c': -1}, self.notall)
+  141          eid = EnergyImpactDecomposer(size=3, min_gain=5.0)
+  142          nextstate = eid.next(state)
+  143          self.assertEqual(len(nextstate.subproblem), 0)
+  144  
+  145      def test_rolling_subproblem(self):
+  146          """Selected number of (non-overlapping) subproblems are unrolled from the input problem."""
+  147  
+  148          # 10 variables, 0 to 9 when ordered by energy increase on flip
+  149          bqm = dimod.BinaryQuadraticModel({i: i for i in range(10)}, {}, 0.0, 'SPIN')
+  150          sample = {i: 1 for i in range(10)}
+  151  
+  152          # exactly 5 single-variable problems should be produced
+  153          state = State.from_sample(sample, bqm)
+  154          eid = EnergyImpactDecomposer(size=1, rolling=True, rolling_history=0.5, silent_rewind=False)
+  155          states = list(iter(partial(eid.next, state=state), None))
+  156  
+  157          self.assertEqual(len(states), 5)
+  158          for idx, state in enumerate(states):
+  159              self.assertEqual(state.subproblem.linear[idx], idx)
+  160  
+  161      def test_rolling_subproblem_larger_than_rolling_history(self):
+  162          """In case rolling history too small, just one problem is unrolled."""
+  163  
+  164          # 10 variables, 0 to 9 when ordered by energy increase on flip
+  165          bqm = dimod.BinaryQuadraticModel({i: i for i in range(10)}, {}, 0.0, 'SPIN')
+  166          sample = {i: 1 for i in range(10)}
+  167  
+  168          # exactly 1 five-variable problems should be produced
+  169          state = State.from_sample(sample, bqm)
+  170          eid = EnergyImpactDecomposer(size=5, rolling=True, rolling_history=0.3, silent_rewind=False)
+  171          states = list(iter(partial(eid.next, state=state), None))
+  172  
+  173          self.assertEqual(len(states), 1)
+  174          self.assertEqual(len(states[0].subproblem), 5)
+  175          self.assertEqual(list(dict(states[0].subproblem.linear).values()), list(range(0,5)))
+  176  
+  177          # works even for subproblems as large as the input problem
+  178          eid = EnergyImpactDecomposer(size=len(bqm), rolling=True, rolling_history=0.3, silent_rewind=False)
+  179          states = list(iter(partial(eid.next, state=state), None))
+  180  
+  181          self.assertEqual(len(states), 1)
+  182          self.assertEqual(len(states[0].subproblem), 10)
+  183          self.assertEqual(list(dict(states[0].subproblem.linear).values()), list(range(0,10)))
+  184  
+  185          # but adapt to problem size if subproblem larger than problem
+  186          eid = EnergyImpactDecomposer(size=11, rolling=True, rolling_history=0.3, silent_rewind=False)
+  187          states = list(iter(partial(eid.next, state=state), None))
+  188  
+  189          self.assertEqual(len(states), 1)
+  190          self.assertEqual(len(states[0].subproblem), 10)
+  191          self.assertEqual(list(dict(states[0].subproblem.linear).values()), list(range(0,10)))
+  192  
+  193      def test_energy_traverse(self):
+  194          eid = EnergyImpactDecomposer(size=1, traversal='energy')
+  195          priority = collections.OrderedDict((v,v) for v in range(1,4))
+  196          var = eid.traverse(bqm=None, sample=None, ordered_priority=priority, visited=[2,1], size=2)
+  197          self.assertEqual(var, [3])
+  198  
+  199      def test_bfs_traverse_connected(self):
+  200          eid = EnergyImpactDecomposer(size=None, traversal='bfs')
+  201          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1}, 0.0, dimod.SPIN)
+  202          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  203          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set(), size=3)
+  204          # start from 'b', pick 2 more neighbors
+  205          self.assertEqual(var, set('abc'))
+  206  
+  207      def test_bfs_traverse_connected_too_small(self):
+  208          eid = EnergyImpactDecomposer(size=None, traversal='bfs')
+  209          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1}, 0.0, dimod.SPIN)
+  210          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  211          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set(), size=5)
+  212          # start from 'b', try to pick more then there is (get complete graph back)
+  213          self.assertEqual(var, set('abcd'))
+  214  
+  215      def test_bfs_traverse_connected_some_visited(self):
+  216          eid = EnergyImpactDecomposer(size=None, traversal='bfs')
+  217          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1, 'bd': 1}, 0.0, dimod.SPIN)
+  218          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  219          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set('b'), size=3)
+  220          # start with 'b' visited, so use 'd' as root and pick 2 more neighbors
+  221          self.assertEqual(var, set('dac'))
+  222  
+  223      def test_bfs_traverse_disconnected_some_visited(self):
+  224          eid = EnergyImpactDecomposer(size=None, traversal='bfs')
+  225          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1, 'ef': 1, 'fg': 1}, 0.0, dimod.SPIN)
+  226          priority = collections.OrderedDict(zip('abcdefg', itertools.count(0, -1)))
+  227          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set('abc'), size=3)
+  228          # pick 'd' from first graph component, and 'ef' from the second
+  229          self.assertEqual(var, set('def'))
+  230  
+  231      def test_bfs_on_sequential_eid_calls_over_disconnected_problem_graph(self):
+  232          # problem graph has two components, each one is 4-node cycle graph
+  233          edges = {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1,
+  234                   'ef': 1, 'fg': 1, 'gh': 1, 'he': 1}
+  235          biases = dict(zip(string.ascii_letters, range(8, 0, -1)))
+  236          bqm = dimod.BinaryQuadraticModel(biases, edges, 0.0, 'SPIN')
+  237          sample = {i: -1 for i in bqm.variables}
+  238  
+  239          state = State.from_sample(sample, bqm)
+  240          eid = EnergyImpactDecomposer(size=3, traversal='bfs', rolling=True,
+  241                                       rolling_history=1.0, silent_rewind=False)
+  242          states = list(iter(partial(eid.next, state=state), None))
+  243  
+  244          # energy impact list is: [a..h], so of the 3 subproblems generated,
+  245          # the middle one is disconnected with one var from first group and two
+  246          # variables from the second
+  247  
+  248          # `c` has higher energy, but it's not connected to `a`, so `d` is picked
+  249          self.assertEqual(set(states[0].subproblem.variables), set('abd'))
+  250  
+  251          # `c` is picked from the first component, and the seed for the next
+  252          # subproblem is `e`. however, the order of `e`'s neighbors is not defined,
+  253          # so if we need to pick just one, it could be `f` or `h`
+  254          # (note: PFS has a defined order of neighbors)
+  255          self.assertTrue(set('cefh').difference(states[1].subproblem.variables).issubset('fh'))
+  256          self.assertEqual(len(states[1].subproblem.variables), 3)
+  257  
+  258          # the second component is exhausted in search for 3 variable subproblem
+  259          third = set(states[2].subproblem.variables)
+  260          self.assertTrue(third == set('gh') or third == set('gf'))
+  261  
+  262      def test_nx_pfs_edgecases(self):
+  263          pfs = EnergyImpactDecomposer._pfs_nodes
+  264          graph = nx.Graph({'a': 'b', 'b': 'c', 'c': 'a'})
+  265          priority = dict(zip('abc', itertools.count())).get
+  266  
+  267          self.assertEqual(set(pfs(graph, 'a', 0, priority)), set())
+  268          self.assertEqual(set(pfs(graph, 'a', 1, priority)), set('a'))
+  269          self.assertEqual(set(pfs(graph, 'a', 3, priority)), set('abc'))
+  270          self.assertEqual(set(pfs(graph, 'a', 4, priority)), set('abc'))
+  271  
+  272      def test_nx_pfs_priority_respected(self):
+  273          pfs = EnergyImpactDecomposer._pfs_nodes
+  274          graph = nx.Graph({'a': 'b', 'b': 'c', 'c': 'a'})
+  275  
+  276          priority = dict(zip('abc', [1, 2, 3])).get
+  277          self.assertEqual(set(pfs(graph, 'a', 2, priority)), set('ac'))
+  278          self.assertEqual(set(pfs(graph, 'b', 2, priority)), set('bc'))
+  279          self.assertEqual(set(pfs(graph, 'c', 2, priority)), set('cb'))
+  280  
+  281      def test_nx_pfs_deep_search(self):
+  282          pfs = EnergyImpactDecomposer._pfs_nodes
+  283  
+  284          # two K4 graphs connected with one edge
+  285          graph = nx.complete_graph(4)
+  286          graph.add_edges_from(nx.complete_graph(range(4,8)).edges)
+  287          graph.add_edge(1, 4)
+  288  
+  289          # use node index for weight/priority
+  290          priority = lambda node: node
+  291  
+  292          # make sure once the second cluster is within reach, we deplete it
+  293          self.assertEqual(set(pfs(graph, 3, 2, priority)), set([2, 3]))
+  294          self.assertEqual(set(pfs(graph, 3, 3, priority)), set([1, 2, 3]))
+  295          self.assertEqual(set(pfs(graph, 3, 4, priority)), set([1, 2, 3, 4]))
+  296          self.assertEqual(set(pfs(graph, 3, 7, priority)), set([1, 2, 3, 4, 5, 6, 7]))
+  297          self.assertEqual(set(pfs(graph, 3, 8, priority)), set([0, 1, 2, 3, 4, 5, 6, 7]))
+  298  
+  299      def test_pfs_traverse_connected(self):
+  300          eid = EnergyImpactDecomposer(size=None, traversal='pfs')
+  301          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1}, 0.0, dimod.SPIN)
+  302          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  303          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set(), size=3)
+  304          # start from 'b', pick 2 connected variables, traversed in order of best energy (priority)
+  305          self.assertEqual(var, set('bad'))
+  306  
+  307      def test_pfs_traverse_connected_too_small(self):
+  308          eid = EnergyImpactDecomposer(size=None, traversal='pfs')
+  309          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1}, 0.0, dimod.SPIN)
+  310          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  311          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set(), size=5)
+  312          # start from 'b', try to pick more then there is (get complete graph back)
+  313          self.assertEqual(var, set('abcd'))
+  314  
+  315      def test_pfs_traverse_connected_some_visited(self):
+  316          eid = EnergyImpactDecomposer(size=None, traversal='pfs')
+  317          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1, 'bd': 1}, 0.0, dimod.SPIN)
+  318          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  319          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set('b'), size=3)
+  320          # start with 'b' visited, so use 'd' as root and pick 2 more neighbors
+  321          self.assertEqual(var, set('dac'))
+  322  
+  323      def test_pfs_traverse_disconnected_some_visited(self):
+  324          eid = EnergyImpactDecomposer(size=None, traversal='pfs')
+  325          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1, 'ef': 1, 'fg': 1}, 0.0, dimod.SPIN)
+  326          priority = collections.OrderedDict(zip('abcdefg', itertools.count(0, -1)))
+  327          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set('abc'), size=3)
+  328          # pick 'd' from first graph component, and 'ef' from the second
+  329          self.assertEqual(var, set('def'))
+  330  
+  331      def test_pfs_on_sequential_eid_calls_over_disconnected_problem_graph(self):
+  332          # problem graph has two components, each one is 4-node cycle graph
+  333          edges = {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1,
+  334                   'ef': 1, 'fg': 1, 'gh': 1, 'he': 1}
+  335          biases = dict(zip(string.ascii_letters, range(8, 0, -1)))
+  336          bqm = dimod.BinaryQuadraticModel(biases, edges, 0.0, 'SPIN')
+  337          sample = {i: -1 for i in bqm.variables}
+  338  
+  339          state = State.from_sample(sample, bqm)
+  340          eid = EnergyImpactDecomposer(size=3, traversal='pfs', rolling=True,
+  341                                       rolling_history=1.0, silent_rewind=False)
+  342          states = list(iter(partial(eid.next, state=state), None))
+  343  
+  344          # energy impact list is: [a..h], so of the 3 subproblems generated,
+  345          # the middle one is disconnected with one var from first group and two
+  346          # variables from the second
+  347  
+  348          # pfs is seeded with `a` and connected nodes in order of energy are picked
+  349          self.assertEqual(set(states[0].subproblem.variables), set('abc'))
+  350  
+  351          # `d` left from the first component, and the seed for the next
+  352          # subproblem is the next highest in energy `e`.
+  353          # unlike in bfs, the order of `e`'s neighbors is well defined
+  354          self.assertEqual(set(states[1].subproblem.variables), set('def'))
+  355  
+  356          # the second component is exhausted in search for 3 variable subproblem
+  357          self.assertEqual(set(states[2].subproblem.variables), set('gh'))
+  358  
+  359      def test_pfs_on_impactful_far_subproblem(self):
+  360          # problem graph has two components, each one is 4-node cycle graph
+  361          # variable flip energy gains order variables: a, h..b
+  362          edges = {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1,
+  363                   'ef': 1, 'fg': 1, 'gh': 1, 'he': 1,
+  364                   'de': 0}
+  365          biases = dict(zip(string.ascii_letters, range(8)))
+  366          biases['a'] += 10
+  367          bqm = dimod.BinaryQuadraticModel(biases, edges, 0.0, 'SPIN')
+  368          sample = {i: -1 for i in bqm.variables}
+  369  
+  370          state = State.from_sample(sample, bqm)
+  371          eid = EnergyImpactDecomposer(size=5, traversal='pfs')
+  372          result = eid.run(state).result()
+  373  
+  374          # move towards second cluster and pick the highest energy variables from there
+  375          self.assertEqual(set(result.subproblem.variables), set('adehg'))
+====================================================================
+tests/test_decomposers.py:145-159 (function test_rolling_subproblem)
+  BC 10: line 149 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 149 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  145      def test_rolling_subproblem(self):
+  146          """Selected number of (non-overlapping) subproblems are unrolled from the input problem."""
+  147  
+  148          # 10 variables, 0 to 9 when ordered by energy increase on flip
+  149          bqm = dimod.BinaryQuadraticModel({i: i for i in range(10)}, {}, 0.0, 'SPIN')
+  150          sample = {i: 1 for i in range(10)}
+  151  
+  152          # exactly 5 single-variable problems should be produced
+  153          state = State.from_sample(sample, bqm)
+  154          eid = EnergyImpactDecomposer(size=1, rolling=True, rolling_history=0.5, silent_rewind=False)
+  155          states = list(iter(partial(eid.next, state=state), None))
+  156  
+  157          self.assertEqual(len(states), 5)
+  158          for idx, state in enumerate(states):
+  159              self.assertEqual(state.subproblem.linear[idx], idx)
+================================================================================================
+tests/test_decomposers.py:161-191 (function test_rolling_subproblem_larger_than_rolling_history)
+  BC 10: line 165 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 165 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  161      def test_rolling_subproblem_larger_than_rolling_history(self):
+  162          """In case rolling history too small, just one problem is unrolled."""
+  163  
+  164          # 10 variables, 0 to 9 when ordered by energy increase on flip
+  165          bqm = dimod.BinaryQuadraticModel({i: i for i in range(10)}, {}, 0.0, 'SPIN')
+  166          sample = {i: 1 for i in range(10)}
+  167  
+  168          # exactly 1 five-variable problems should be produced
+  169          state = State.from_sample(sample, bqm)
+  170          eid = EnergyImpactDecomposer(size=5, rolling=True, rolling_history=0.3, silent_rewind=False)
+  171          states = list(iter(partial(eid.next, state=state), None))
+  172  
+  173          self.assertEqual(len(states), 1)
+  174          self.assertEqual(len(states[0].subproblem), 5)
+  175          self.assertEqual(list(dict(states[0].subproblem.linear).values()), list(range(0,5)))
+  176  
+  177          # works even for subproblems as large as the input problem
+  178          eid = EnergyImpactDecomposer(size=len(bqm), rolling=True, rolling_history=0.3, silent_rewind=False)
+  179          states = list(iter(partial(eid.next, state=state), None))
+  180  
+  181          self.assertEqual(len(states), 1)
+  182          self.assertEqual(len(states[0].subproblem), 10)
+  183          self.assertEqual(list(dict(states[0].subproblem.linear).values()), list(range(0,10)))
+  184  
+  185          # but adapt to problem size if subproblem larger than problem
+  186          eid = EnergyImpactDecomposer(size=11, rolling=True, rolling_history=0.3, silent_rewind=False)
+  187          states = list(iter(partial(eid.next, state=state), None))
+  188  
+  189          self.assertEqual(len(states), 1)
+  190          self.assertEqual(len(states[0].subproblem), 10)
+  191          self.assertEqual(list(dict(states[0].subproblem.linear).values()), list(range(0,10)))
+========================================================================
+tests/test_decomposers.py:199-205 (function test_bfs_traverse_connected)
+  BC 10: line 201 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 201 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  199      def test_bfs_traverse_connected(self):
+  200          eid = EnergyImpactDecomposer(size=None, traversal='bfs')
+  201          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1}, 0.0, dimod.SPIN)
+  202          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  203          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set(), size=3)
+  204          # start from 'b', pick 2 more neighbors
+  205          self.assertEqual(var, set('abc'))
+==================================================================================
+tests/test_decomposers.py:207-213 (function test_bfs_traverse_connected_too_small)
+  BC 10: line 209 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 209 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  207      def test_bfs_traverse_connected_too_small(self):
+  208          eid = EnergyImpactDecomposer(size=None, traversal='bfs')
+  209          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1}, 0.0, dimod.SPIN)
+  210          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  211          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set(), size=5)
+  212          # start from 'b', try to pick more then there is (get complete graph back)
+  213          self.assertEqual(var, set('abcd'))
+=====================================================================================
+tests/test_decomposers.py:215-221 (function test_bfs_traverse_connected_some_visited)
+  BC 10: line 217 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 217 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  215      def test_bfs_traverse_connected_some_visited(self):
+  216          eid = EnergyImpactDecomposer(size=None, traversal='bfs')
+  217          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1, 'bd': 1}, 0.0, dimod.SPIN)
+  218          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  219          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set('b'), size=3)
+  220          # start with 'b' visited, so use 'd' as root and pick 2 more neighbors
+  221          self.assertEqual(var, set('dac'))
+========================================================================================
+tests/test_decomposers.py:223-229 (function test_bfs_traverse_disconnected_some_visited)
+  BC 10: line 225 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 225 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  223      def test_bfs_traverse_disconnected_some_visited(self):
+  224          eid = EnergyImpactDecomposer(size=None, traversal='bfs')
+  225          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1, 'ef': 1, 'fg': 1}, 0.0, dimod.SPIN)
+  226          priority = collections.OrderedDict(zip('abcdefg', itertools.count(0, -1)))
+  227          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set('abc'), size=3)
+  228          # pick 'd' from first graph component, and 'ef' from the second
+  229          self.assertEqual(var, set('def'))
+=============================================================================================================
+tests/test_decomposers.py:231-260 (function test_bfs_on_sequential_eid_calls_over_disconnected_problem_graph)
+  BC 10: line 236 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 236 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  231      def test_bfs_on_sequential_eid_calls_over_disconnected_problem_graph(self):
+  232          # problem graph has two components, each one is 4-node cycle graph
+  233          edges = {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1,
+  234                   'ef': 1, 'fg': 1, 'gh': 1, 'he': 1}
+  235          biases = dict(zip(string.ascii_letters, range(8, 0, -1)))
+  236          bqm = dimod.BinaryQuadraticModel(biases, edges, 0.0, 'SPIN')
+  237          sample = {i: -1 for i in bqm.variables}
+  238  
+  239          state = State.from_sample(sample, bqm)
+  240          eid = EnergyImpactDecomposer(size=3, traversal='bfs', rolling=True,
+  241                                       rolling_history=1.0, silent_rewind=False)
+  242          states = list(iter(partial(eid.next, state=state), None))
+  243  
+  244          # energy impact list is: [a..h], so of the 3 subproblems generated,
+  245          # the middle one is disconnected with one var from first group and two
+  246          # variables from the second
+  247  
+  248          # `c` has higher energy, but it's not connected to `a`, so `d` is picked
+  249          self.assertEqual(set(states[0].subproblem.variables), set('abd'))
+  250  
+  251          # `c` is picked from the first component, and the seed for the next
+  252          # subproblem is `e`. however, the order of `e`'s neighbors is not defined,
+  253          # so if we need to pick just one, it could be `f` or `h`
+  254          # (note: PFS has a defined order of neighbors)
+  255          self.assertTrue(set('cefh').difference(states[1].subproblem.variables).issubset('fh'))
+  256          self.assertEqual(len(states[1].subproblem.variables), 3)
+  257  
+  258          # the second component is exhausted in search for 3 variable subproblem
+  259          third = set(states[2].subproblem.variables)
+  260          self.assertTrue(third == set('gh') or third == set('gf'))
+========================================================================
+tests/test_decomposers.py:299-305 (function test_pfs_traverse_connected)
+  BC 10: line 301 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 301 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  299      def test_pfs_traverse_connected(self):
+  300          eid = EnergyImpactDecomposer(size=None, traversal='pfs')
+  301          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1}, 0.0, dimod.SPIN)
+  302          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  303          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set(), size=3)
+  304          # start from 'b', pick 2 connected variables, traversed in order of best energy (priority)
+  305          self.assertEqual(var, set('bad'))
+==================================================================================
+tests/test_decomposers.py:307-313 (function test_pfs_traverse_connected_too_small)
+  BC 10: line 309 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 309 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  307      def test_pfs_traverse_connected_too_small(self):
+  308          eid = EnergyImpactDecomposer(size=None, traversal='pfs')
+  309          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1}, 0.0, dimod.SPIN)
+  310          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  311          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set(), size=5)
+  312          # start from 'b', try to pick more then there is (get complete graph back)
+  313          self.assertEqual(var, set('abcd'))
+=====================================================================================
+tests/test_decomposers.py:315-321 (function test_pfs_traverse_connected_some_visited)
+  BC 10: line 317 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 317 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  315      def test_pfs_traverse_connected_some_visited(self):
+  316          eid = EnergyImpactDecomposer(size=None, traversal='pfs')
+  317          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1, 'bd': 1}, 0.0, dimod.SPIN)
+  318          priority = collections.OrderedDict(zip('bdac', itertools.count(0, -1)))
+  319          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set('b'), size=3)
+  320          # start with 'b' visited, so use 'd' as root and pick 2 more neighbors
+  321          self.assertEqual(var, set('dac'))
+========================================================================================
+tests/test_decomposers.py:323-329 (function test_pfs_traverse_disconnected_some_visited)
+  BC 10: line 325 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 325 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  323      def test_pfs_traverse_disconnected_some_visited(self):
+  324          eid = EnergyImpactDecomposer(size=None, traversal='pfs')
+  325          bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1, 'ef': 1, 'fg': 1}, 0.0, dimod.SPIN)
+  326          priority = collections.OrderedDict(zip('abcdefg', itertools.count(0, -1)))
+  327          var = eid.traverse(bqm=bqm, sample=None, ordered_priority=priority, visited=set('abc'), size=3)
+  328          # pick 'd' from first graph component, and 'ef' from the second
+  329          self.assertEqual(var, set('def'))
+=============================================================================================================
+tests/test_decomposers.py:331-357 (function test_pfs_on_sequential_eid_calls_over_disconnected_problem_graph)
+  BC 10: line 336 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 336 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  331      def test_pfs_on_sequential_eid_calls_over_disconnected_problem_graph(self):
+  332          # problem graph has two components, each one is 4-node cycle graph
+  333          edges = {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1,
+  334                   'ef': 1, 'fg': 1, 'gh': 1, 'he': 1}
+  335          biases = dict(zip(string.ascii_letters, range(8, 0, -1)))
+  336          bqm = dimod.BinaryQuadraticModel(biases, edges, 0.0, 'SPIN')
+  337          sample = {i: -1 for i in bqm.variables}
+  338  
+  339          state = State.from_sample(sample, bqm)
+  340          eid = EnergyImpactDecomposer(size=3, traversal='pfs', rolling=True,
+  341                                       rolling_history=1.0, silent_rewind=False)
+  342          states = list(iter(partial(eid.next, state=state), None))
+  343  
+  344          # energy impact list is: [a..h], so of the 3 subproblems generated,
+  345          # the middle one is disconnected with one var from first group and two
+  346          # variables from the second
+  347  
+  348          # pfs is seeded with `a` and connected nodes in order of energy are picked
+  349          self.assertEqual(set(states[0].subproblem.variables), set('abc'))
+  350  
+  351          # `d` left from the first component, and the seed for the next
+  352          # subproblem is the next highest in energy `e`.
+  353          # unlike in bfs, the order of `e`'s neighbors is well defined
+  354          self.assertEqual(set(states[1].subproblem.variables), set('def'))
+  355  
+  356          # the second component is exhausted in search for 3 variable subproblem
+  357          self.assertEqual(set(states[2].subproblem.variables), set('gh'))
+=================================================================================
+tests/test_decomposers.py:359-375 (function test_pfs_on_impactful_far_subproblem)
+  BC 10: line 367 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 367 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  359      def test_pfs_on_impactful_far_subproblem(self):
+  360          # problem graph has two components, each one is 4-node cycle graph
+  361          # variable flip energy gains order variables: a, h..b
+  362          edges = {'ab': 1, 'bc': 1, 'cd': 1, 'da': 1,
+  363                   'ef': 1, 'fg': 1, 'gh': 1, 'he': 1,
+  364                   'de': 0}
+  365          biases = dict(zip(string.ascii_letters, range(8)))
+  366          biases['a'] += 10
+  367          bqm = dimod.BinaryQuadraticModel(biases, edges, 0.0, 'SPIN')
+  368          sample = {i: -1 for i in bqm.variables}
+  369  
+  370          state = State.from_sample(sample, bqm)
+  371          eid = EnergyImpactDecomposer(size=5, traversal='pfs')
+  372          result = eid.run(state).result()
+  373  
+  374          # move towards second cluster and pick the highest energy variables from there
+  375          self.assertEqual(set(result.subproblem.variables), set('adehg'))
+========================================================================
+tests/test_decomposers.py:378-391 (class TestRandomSubproblemDecomposer)
+  BC 10: line 379 col 10 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 379 col 10 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  378  class TestRandomSubproblemDecomposer(unittest.TestCase):
+  379      bqm = dimod.BinaryQuadraticModel({}, {'ab': 1, 'bc': 1}, 0, dimod.SPIN)
+  380      state = State.from_sample(min_sample(bqm), bqm)
+  381  
+  382      def test_simple(self):
+  383          runnable = RandomSubproblemDecomposer(size=1)
+  384          state = self.state
+  385          for _ in range(10):
+  386              state = runnable.next(state)
+  387              self.assertEqual(len(state.subproblem.variables), 1)
+  388              self.assertIn(next(iter(state.subproblem.variables)), self.bqm.variables)
+  389  
+  390      def test_look_and_feel(self):
+  391          self.assertEqual(repr(RandomSubproblemDecomposer(7)), 'RandomSubproblemDecomposer(size=7)')
+======================================================================
+tests/test_decomposers.py:395-411 (function test_typical_construction)
+  BC 10: line 396 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 396 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  395      def test_typical_construction(self):
+  396          bqm = dimod.BinaryQuadraticModel.empty(dimod.SPIN)
+  397  
+  398          variables = list('abcdefg')
+  399          constraints = []
+  400          for triplet in itertools.combinations(variables, 3):
+  401              for u, v in itertools.combinations(triplet, 2):
+  402                  bqm.add_interaction(u, v, -1)
+  403              constraints.append(triplet)
+  404  
+  405          rcd = RandomConstraintDecomposer(3, constraints)
+  406          rcd.init(state=State.from_sample(min_sample(bqm), bqm))
+  407  
+  408          # check that the graph is complete
+  409          G = rcd.constraint_graph
+  410          for i in range(len(constraints)):
+  411              self.assertIn(i, G.nodes)
+======================================================
+tests/test_decomposers.py:413-430 (function test_next)
+  BC 10: line 414 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 414 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  413      def test_next(self):
+  414          bqm = dimod.BinaryQuadraticModel.empty(dimod.SPIN)
+  415  
+  416          variables = list('abcdefg')
+  417          constraints = []
+  418          for triplet in itertools.combinations(variables, 3):
+  419              for u, v in itertools.combinations(triplet, 2):
+  420                  bqm.add_interaction(u, v, -1)
+  421              constraints.append(triplet)
+  422  
+  423          rcd = RandomConstraintDecomposer(3, constraints)
+  424  
+  425          state = State.from_sample(min_sample(bqm), bqm)
+  426  
+  427          newstate = rcd.run(state).result()
+  428  
+  429          self.assertIn('subproblem', newstate)
+  430          self.assertTrue(len(newstate.subproblem) <= 3)  # correct size
+=====================================================================================
+tests/test_decomposers.py:432-456 (function test_next_on_different_sized_constraints)
+  BC 10: line 433 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 433 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  432      def test_next_on_different_sized_constraints(self):
+  433          bqm = dimod.BinaryQuadraticModel.empty(dimod.SPIN)
+  434  
+  435          variables = list('abcdefg')
+  436          fixed_variables = list('abc')
+  437          size = 3
+  438          constraints = []
+  439  
+  440          # Set BQM and constraints of varying lengths
+  441          for triplet in itertools.combinations(variables, size):
+  442              for u, v in itertools.combinations(triplet, 2):
+  443                  bqm.add_interaction(u, v, -1)
+  444              non_fixed_variables = set(triplet) - set(fixed_variables)
+  445              constraints.append(non_fixed_variables)
+  446  
+  447          for fixed_variable in fixed_variables:
+  448              bqm.fix_variable(fixed_variable, 1)
+  449  
+  450          # Get new state
+  451          rcd = RandomConstraintDecomposer(size, constraints)
+  452          state = State.from_sample(min_sample(bqm), bqm)
+  453          newstate = rcd.run(state).result()
+  454  
+  455          self.assertIn('subproblem', newstate)
+  456          self.assertTrue(len(newstate.subproblem) <= size)  # correct size
+====================================================================================
+tests/test_decomposers.py:458-468 (function test_partially_disconnected_constraints)
+  BC 10: line 459 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 459 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  458      def test_partially_disconnected_constraints(self):
+  459          bqm = dimod.BinaryQuadraticModel.from_ising({}, {'ab': 1, 'bc': 1, 'ca': 1})
+  460          size = 2
+  461          constraints = ['a', 'b', 'cb']
+  462  
+  463          rcd = RandomConstraintDecomposer(size, constraints)
+  464          state = State.from_problem(bqm)
+  465          newstate = rcd.run(state).result()
+  466  
+  467          self.assertIn('subproblem', newstate)
+  468          self.assertTrue(len(newstate.subproblem) <= size)  # correct size
+=====================================================================================
+tests/test_decomposers.py:470-478 (function test_completely_disconnected_constraints)
+  BC 10: line 471 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 471 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  470      def test_completely_disconnected_constraints(self):
+  471          bqm = dimod.BinaryQuadraticModel.from_ising({}, {'ab': 1, 'bc': 1, 'ca': 1})
+  472          size = 2
+  473          constraints = ['a', 'b']
+  474  
+  475          with self.assertRaises(ValueError):
+  476              rcd = RandomConstraintDecomposer(size, constraints)
+  477              state = State.from_problem(bqm)
+  478              _ = rcd.run(state).result()
+==========================================================
+tests/test_decomposers.py:482-491 (function test_allfixed)
+  BC 10: line 483 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 483 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 10: line 490 col 25 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 490 col 25 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  482      def test_allfixed(self):
+  483          bqm = dimod.BinaryQuadraticModel.from_ising({'a': -1}, {})
+  484  
+  485          init = State.from_sample({'a': -1}, bqm)  # should be flipped
+  486          new = RoofDualityDecomposer().run(init).result()
+  487  
+  488          self.assertEqual(new.problem, bqm)
+  489          self.assertEqual(new.subproblem,
+  490                           dimod.BinaryQuadraticModel.from_ising({}, {}, -1))
+  491          self.assertEqual(new.samples.record.sample, [1])
+===============================================================
+tests/test_decomposers.py:493-509 (function test_sampling_mode)
+  BC 10: line 494 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 494 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 10: line 508 col 25 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 508 col 25 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  493      def test_sampling_mode(self):
+  494          bqm = dimod.BinaryQuadraticModel.from_ising({'a': 0}, {})
+  495  
+  496          init = State.from_samples([{'a': -1}, {'a': 1}], bqm)
+  497  
+  498          # variable not fixed
+  499          new = RoofDualityDecomposer(sampling_mode=True).run(init).result()
+  500          self.assertEqual(new.problem, bqm)
+  501          self.assertEqual(new.subproblem, bqm)
+  502          self.assertEqual(new.samples, init.samples)
+  503  
+  504          # variable fixed
+  505          new = RoofDualityDecomposer(sampling_mode=False).run(init).result()
+  506          self.assertEqual(new.problem, bqm)
+  507          self.assertEqual(new.subproblem,
+  508                           dimod.BinaryQuadraticModel.from_ising({}, {}))
+  509          self.assertTrue(len(set(new.samples.record.sample.flatten())), 1)
+====================================================================
+tests/test_decomposers.py:511-519 (function test_energy_correctness)
+  BC 10: line 512 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 512 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  511      def test_energy_correctness(self):
+  512          bqm = dimod.BinaryQuadraticModel.from_ising({'a': -1}, {})
+  513  
+  514          init = State.from_sample({'a': -1}, bqm)  # should be flipped
+  515          new = RoofDualityDecomposer().run(init).result()
+  516  
+  517          self.assertEqual(new.samples.record.energy,
+  518                           bqm.energies((new.samples.record.sample,
+  519                                         new.samples.variables)))

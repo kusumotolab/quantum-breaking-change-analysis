@@ -1,0 +1,127 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 95
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "b3445fb0-dede-4dc0-8ed0-311e91afdd47",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": " Dispositions (`stage2/repair_report.json`)\n\n| BC | Status | Where | Notes |\n|---|---|---|---|\n| 2 `apply_operation_back` lost `condition=` | **repaired** | `transpiler_passes.py:176, 232` | Dropped the removed 4th argument. Line 217 (2 args) was unaffected. |\n| 3 `DAGNode.type` removed | **repaired** | `transpiler_passes.py:146` | `nd.type == 'op'` → `isinstance(nd, DAGOpNode)`. The locator missed this hit (see below). |\n| 13 `Instruction.mirror()` removed | **unaffected** | `:118, :209` | Both hits are `self.mirror` on the pass itself. No `.mirror()` call exists. |\n| 35–39 environment BCs | **environment_checked** | `setup.py`, lock | Python ≥3.8, `retworkx` 0.11.0, `matplotlib` 3.5.1, no Rust build, no `python-constraint` use. |\n| 0, 1, 4–12, 14–34 | **not_found** (32) | — | Complete locator run with zero hits. A grep cross-check of every named API found only `QuantumCircuit`, `QuantumError`, and `np.kron`/`np.random` receivers, none of them in scope. |\n\nNo BC is `manual` or `blocked`.\n\n## Dependency declarations (policy `update`)\n- `setup.py`: `qiskit==0.30.1` → `qiskit==0.37.0`\n- `requirements.txt` line 1: `qiskit==0.30.1` → `qiskit==0.37.0`. I missed this one at first; the validator caught it. The other pins were left alone.\n- The client has no lock file. No extra install commands were needed.\n\n## git diff\n```diff\n--- a/qvtsim/transpiler_passes.py\n+++ b/qvtsim/transpiler_passes.py\n@@ -22,7 +22,7 @@\n-from qiskit.dagcircuit import DAGCircuit\n+from qiskit.dagcircuit import DAGCircuit, DAGOpNode\n@@ -143,7 +143,7 @@\n-                preds = [nd for nd in dag.predecessors(node) if nd.type == 'op']\n+                preds = [nd for nd in dag.predecessors(node) if isinstance(nd, DAGOpNode)]\n@@ -176,7 +176,7 @@\n-                    block[0].cargs, block[0].condition\n+                    block[0].cargs\n@@ -232,8 +232,7 @@\n-                            nd.cargs, \n-                            nd.condition\n+                            nd.cargs\n--- a/requirements.txt\n+++ b/requirements.txt\n-qiskit==0.30.1\n+qiskit==0.37.0\n--- a/setup.py\n+++ b/setup.py\n-    'qiskit==0.30.1',\n+    'qiskit==0.37.0',\n```\n\n## Validation\n- Sandbox image `pybd-py:3.9`. Install commands ran in order: the venv, the lock (42 packages), then `qvtsim` from `/w`. Probe: `qiskit` 0.37.0 is installed.\n- Before any edit, the validation command failed at `transpiler_passes.py:146` (`AttributeError: 'DAGOpNode' object has no attribute 'type'`).\n- After the repairs, the final run (`exec_seq` 12) exits 0. The \"(fail)\" text in the notebook output is the notebook's own printed label, not a check failure.\n- `overall: passed`. `repair_report.py validate` reports 40 dispositions and `qiskit==0.37.0` in the sandbox.\n\n## Things to know\n1. **Locator recall gap.** The AST locator reported zero hits for BC 3. The receiver `nd` came from `dag.predecessors(...)` and was untraced. Only the supplemental text scan and the validation failure caught it. The ledger records it as a repair with `hit_count` 1.\n2. **BC 2 is not verified against the old version.** The 0.18.3 source is what would confirm that the old node `condition` always equals `op.condition`. GitHub access is refused by the isolation hook in Stage 2, so I could not check it. In the 0.37 source, the condition is read from `op.condition`. A probe I ran outside the validation command (conditional `u2`/`u1` ops kept their conditions through the pass) supports the change. The QV notebook does not exercise conditional ops, so validation alone does not cover this branch. The ledger notes state this limit.\n3. The c_if step in BC 2's `Adaptation_method` was not applied. In 0.37 the condition already lives on the instruction, so there is nothing to set.\n4. `workspace/build/lib/qvtsim/transpiler_passes.py` is a gitignored stale copy with the old code. Validation imports from `/w` through `PYTHONPATH`, so this copy is not used and is not in the diff. I did not touch it.\n5. Nothing was committed. The sandbox is stopped (`sandbox.py down`).",
+  "cost": {
+    "total_cost_usd": 0.117202435,
+    "input_tokens": 72,
+    "output_tokens": 49575,
+    "cache_read_input_tokens": 2368630,
+    "cache_creation_input_tokens": 104623
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1950,
+      "outputTokens": 49602,
+      "cacheReadInputTokens": 2368630,
+      "cacheCreationInputTokens": 104623,
+      "webSearchRequests": 0,
+      "costUSD": 0.117202435,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 29538,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 278.322,
+  "api_duration_s": 246.579,
+  "turns": 42,
+  "tool_calls": {
+    "Bash": 31,
+    "Read": 3,
+    "Edit": 6,
+    "Write": 1
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 13,
+    "preflight": 1,
+    "py_locate": 1,
+    "ast_context": 2,
+    "grep_locate": 1,
+    "repair_report": 4
+  },
+  "bash_commands": 31,
+  "audit": {
+    "violations": [],
+    "refused": [
+      {
+        "line": 128,
+        "tool": "Bash",
+        "input": "cd /tmp; for t in 0.18.3; do gh api \"repos/Qiskit/qiskit-terra/contents/qiskit/dagcircuit/dagcircuit.py?ref=$t\" -H \"Accept: application/vnd.github.raw\" > /tmp/dagcircuit_$t.py 2>/tmp/gh_err.txt; echo \"fetch $t rc=$?\"; head -c 300 /tmp/gh_err.txt; done; mkdir -p /tmp/oldsrc && mv /tmp/dagcircuit_0.18",
+        "rule": "GitHub from a command in Stage 2"
+      }
+    ],
+    "warnings": [],
+    "transcript_lines": 276
+  },
+  "launch": {
+    "started": "2026-10-16T17:47:23",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T17:52:03",
+    "wall_s": 279.5,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 40 BC dispositions, validation=passed, qiskit==0.37.0 in the sandbox\n"
+  },
+  "diff_stat": " qvtsim/transpiler_passes.py | 9 ++++-----\n requirements.txt            | 2 +-\n setup.py                    | 2 +-\n 3 files changed, 6 insertions(+), 7 deletions(-)\n"
+}

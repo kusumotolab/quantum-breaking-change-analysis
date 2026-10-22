@@ -1,0 +1,50 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index e5cb462..56199d0 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -29,14 +29,14 @@ classifiers=[
+     "Topic :: Scientific/Engineering :: Physics",
+ ]
+ urls = {Homepage = "https://github.com/Alice-Bob-SW/qiskit-alice-bob-provider", "Alice & Bob" = "https://alice-bob.com/"}
+-requires-python = ">=3.8, <3.13"
++requires-python = ">=3.9, <3.13"
+ dependencies = [
+     "ipython",
+     "ipywidgets",
+     "pydantic>=2.0",
+     "requests>=1.26",
+     # Qiskit version is pinned because substitute_node_with_dag function is patched to make custom instructions work.
+-    "qiskit==1.2.4",
++    "qiskit==1.3.1",
+     "qiskit-aer<0.16.0",
+     "qiskit-qir-alice-bob-fork==0.5.0rc0",
+     "tenacity"
+diff --git a/qiskit_alice_bob_provider/plugins/state_preparation.py b/qiskit_alice_bob_provider/plugins/state_preparation.py
+index f068531..43593ca 100644
+--- a/qiskit_alice_bob_provider/plugins/state_preparation.py
++++ b/qiskit_alice_bob_provider/plugins/state_preparation.py
+@@ -69,6 +69,7 @@ def _get_high_level_synthesis(config: PassManagerConfig):
+         use_qubit_indices=True,
+         equivalence_library=SessionEquivalenceLibrary,
+         basis_gates=config.basis_gates,
++        qubits_initially_zero=False,
+     )
+ 
+ 
+@@ -256,7 +257,7 @@ class CustomUnitarySynthesis(UnitarySynthesis):
+         """Inner loop for the optimizer, after all DAG-independent set-up has
+         been completed."""
+         for node in dag.op_nodes(ControlFlowOp):
+-            node.op = node.op.replace_blocks(
++            new_op = node.op.replace_blocks(
+                 [
+                     dag_to_circuit(
+                         self._run_main_loop(
+@@ -277,6 +278,7 @@ class CustomUnitarySynthesis(UnitarySynthesis):
+                     for block in node.op.blocks
+                 ]
+             )
++            dag.substitute_node(node, new_op)
+ 
+         for node in dag.named_nodes(*self._synth_gates):
+             if (

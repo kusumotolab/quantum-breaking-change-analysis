@@ -1,0 +1,98 @@
+==============================================================
+qiskit_alice_bob_provider/remote/provider.py:20-20 (statement)
+  BC 26: line 20 col 40 import high via import [pylocate]  ref qiskit.providers.ProviderV1
+   20  from qiskit.providers import BackendV2, ProviderV1
+==================================================================================
+qiskit_alice_bob_provider/remote/provider.py:33-123 (class AliceBobRemoteProvider)
+  BC 26: line 33 col 29 subclass high via import [pylocate]  ref qiskit.providers.ProviderV1
+   33  class AliceBobRemoteProvider(ProviderV1):
+   34      """
+   35      Class listing and providing access to all Alice & Bob remote backends.
+   36      """
+   37  
+   38      def __init__(
+   39          self,
+   40          api_key: str,
+   41          url: str = 'https://api-gcp.alice-bob.com/',
+   42          retries: int = 5,
+   43          wait_between_retries_seconds: int = 1,
+   44      ):
+   45          """
+   46          Args:
+   47              api_key (str): an API key for the Alice & Bob API
+   48              url (str): Base URL of the Alice & Bob API.
+   49                  Defaults to 'https://api-gcp.alice-bob.com/'.
+   50          """
+   51          self.client = ApiClient(
+   52              api_key=api_key,
+   53              url=url,
+   54              retries=retries,
+   55              wait_between_retries_seconds=wait_between_retries_seconds,
+   56          )
+   57          self._targets = list_targets(self.client)
+   58  
+   59          provider_status = get_provider_status()
+   60          if provider_status == ProviderStatus.UNKNOWN:
+   61              logging.warning(
+   62                  'Could not determine the latest version of the provider. '
+   63                  'Your installation may be outdated.'
+   64              )
+   65          elif provider_status == ProviderStatus.OUTDATED:
+   66              logging.warning(
+   67                  'A new version of the provider is available. Install it with '
+   68                  '"pip install -U qiskit-alice-bob-provider".'
+   69              )
+   70  
+   71      def get_backend(
+   72          self, name=None, verbose=True, **kwargs
+   73      ) -> AliceBobRemoteBackend:
+   74          """Return a single backend matching by its name.
+   75  
+   76          Args:
+   77              name (str): name of the backend
+   78              verbose (bool): if True, will display information about the jobs
+   79                  execution.
+   80                  Defaults to True.
+   81              **kwargs: additional backend parameters
+   82                  (see targets documentation).
+   83  
+   84          Returns:
+   85              AliceBobRemoteBackend: backend matching the given name.
+   86          """
+   87          backend = super().get_backend(name)
+   88          # We allow to set the options when getting the backend,
+   89          # to align with what we do in the local provider.
+   90          if kwargs:
+   91              backend.update_options(kwargs)
+   92  
+   93          backend._verbose = verbose
+   94          return backend
+   95  
+   96      def backends(
+   97          self, name: Optional[str] = None, **kwargs
+   98      ) -> List[BackendV2]:
+   99          """Return a list of backends matching the specified filtering.
+  100  
+  101          Args:
+  102              name (str): if provided, only backends with this name will be
+  103                  returned (there should be only one such backend).
+  104              **kwargs: additional parameters for filtering
+  105  
+  106          Returns:
+  107              List[Backend]: the list of matching backends.
+  108          """
+  109          # backends are loaded from targets dynamically each time to create
+  110          # instances and avoid shared references
+  111          backends_from_targets = [
+  112              AliceBobRemoteBackend(self.client, ab_target)
+  113              for ab_target in self._targets
+  114          ]
+  115          if name:
+  116              backends = [
+  117                  backend
+  118                  for backend in backends_from_targets
+  119                  if backend.name == name
+  120              ]
+  121          else:
+  122              backends = backends_from_targets
+  123          return filter_backends(backends, **kwargs)

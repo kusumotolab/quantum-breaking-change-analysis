@@ -1,0 +1,44 @@
+
+"""Discrete basis synthesis algorithms."""
+
+from .solovay_kitaev import SolovayKitaevDecomposition
+from .generate_basis_approximations import generate_basic_approximations
+from .ross_selinger import gridsynth_rz, gridsynth_unitary
+
+__all__ = [
+    "SolovayKitaevDecomposition",
+    "generate_basic_approximations",
+    "gridsynth_rz",
+    "gridsynth_unitary",
+]
+....
+33:class SolovayKitaevDecomposition:
+36:    This class is called recursively by the transpiler pass, which is why it is separated.
+40:    def __init__(
+42:        basic_approximations: str | dict[str, np.ndarray] | list[GateSequence] | None = None,
+52:            If ``basic_approximations`` is passed as ``.npy`` file, pickle is used internally
+57:            basic_approximations: A specification of the basic SO(3) approximations in terms
+76:        if basic_approximations is None:
+83:                "Either basic_approximations or basis_gates + depth can be specified, not both."
+87:        elif isinstance(basic_approximations, str) and basic_approximations[~3:] != ".npy":
+88:            self._sk = RustSolovayKitaevSynthesis.from_basic_approximations(
+89:                basic_approximations, True
+92:            sequences = self.load_basic_approximations(basic_approximations)
+100:    def depth(self) -> int:
+105:    def check_input(self) -> bool:
+110:    def basis_gates(self) -> list[str] | None:
+118:    def load_basic_approximations(data: list | str | dict) -> list[GateSequence]:
+149:            "It is suggested to pass basic_approximations in the binary format produced "
+150:            "by SolovayKitaevDecomposition.save_basic_approximations, which is more "
+178:    def save_basic_approximations(self, filename: str):
+181:        This can then be loaded again via the class initializer (preferred) or
+182:        via :meth:`load_basic_approximations`::
+185:            sk.save_basic_approximations(filename)
+204:        self._sk.save_basic_approximations(filename)
+206:    def run(
+222:                Overrides the class attribute with the same name, but only for this function call.
+246:    def query_basic_approximation(self, gate: np.ndarray | Gate) -> QuantumCircuit:
+261:    def find_basic_approximation(self, sequence: GateSequence) -> GateSequence:
+262:        """Find ``GateSequence`` in ``self._basic_approximations`` that approximates ``sequence``.
+273:def normalize_gates(gates: list[Gate | str]) -> list[Gate]:
+280:    def normalize(gate: Gate | str) -> Gate:

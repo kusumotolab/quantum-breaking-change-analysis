@@ -1,0 +1,118 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 100
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "b165d174-9395-4dbf-b7c7-8f186c9c9f70",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "in dag.topological_op_nodes() if isinstance(node.op, IfElseOp)]\ndiff --git a/zxpass/zxpass.py b/zxpass/zxpass.py\n@@ -22,6 +22,7 @@\n from qiskit.circuit import Qubit, Instruction, Measure, Reset, ClassicalRegister\n+from qiskit.circuit import QuantumCircuit, IfElseOp\n@@ -177,25 +178,30 @@ class ZXPass(TransformationPass):\n         Returns ``None`` if the gate is not a supported conditional conversion\n-        (e.g. unsupported gate type, Clbit condition, or multi-qubit gate).\n+        (e.g. unsupported gate type, Clbit condition, multi-qubit gate, or a\n+        body that is not a single gate).\n         \"\"\"\n-        gate = node.op\n-        cond_reg, cond_val = gate.condition\n+        if not isinstance(node.op, IfElseOp) or len(node.op.blocks) != 1:\n+            return None\n+        cond_reg, cond_val = node.op.condition\n         if not isinstance(cond_reg, ClassicalRegister):\n             return None\n+        if len(node.op.blocks[0].data) != 1:\n+            return None\n+        gate = node.op.blocks[0].data[0].operation\n         if gate.name not in _conditional_inner_gates or gate.name not in qiskit_gate_table:\n             return None\n         if len(node.qargs) != 1:\n             return None\n         gate_type, _, _, num_params, *adjoint = qiskit_gate_table[gate.name]  # type: ignore\n-        if len(node.op.params) != num_params:\n+        if len(gate.params) != num_params:\n             raise ValueError(\n                 f\"Expected {num_params} parameters for conditional gate \"\n-                f\"{gate.name}, got {len(node.op.params)}: {node.op.params}.\"\n+                f\"{gate.name}, got {len(gate.params)}: {gate.params}.\"\n             )\n         inner_gate = gate_type(  # type: ignore[call-arg]\n             qubit_to_index[node.qargs[0]],\n-            *[Fraction(param / np.pi) for param in node.op.params],\n+            *[Fraction(param / np.pi) for param in gate.params],\n@@ -229,8 +235,11 @@ class ZXPass(TransformationPass):\n         for node in dag.topological_op_nodes():\n             gate = node.op\n+            # Since Qiskit 2.0 a classically controlled operation is an IfElseOp\n+            # node, not an attribute on the gate (Instruction.condition is gone).\n+            is_conditional = isinstance(gate, IfElseOp)\n \n-            if gate.name == \"measure\" and gate.condition is None:\n+            if gate.name == \"measure\":\n@@ -239,7 +248,7 @@\n-            if gate.name == \"reset\" and gate.condition is None:\n+            if gate.name == \"reset\":\n@@ -247,13 +256,13 @@\n             # rotations to PyZX ConditionalGate; otherwise store as DAGOpNode.\n-            if gate.condition is not None:\n+            if is_conditional:\n@@ -247,13 +256,13 @@\n-            if gate.name not in qiskit_gate_table or gate.condition is not None:\n+            if gate.name not in qiskit_gate_table or is_conditional:\n@@ -318,8 +327,12 @@ class ZXPass(TransformationPass):\n-        qiskit_gate = qiskit_gate.c_if(creg, gate.condition_value)\n-        dag.apply_operation_back(qiskit_gate, (qubit,))\n+        # Instruction.c_if was removed in Qiskit 2.0: wrap the gate in an IfElseOp.\n+        body = QuantumCircuit(1)\n+        body.append(qiskit_gate, [0])\n+        dag.apply_operation_back(\n+            IfElseOp((creg, gate.condition_value), body), (qubit,), tuple(creg)\n+        )\n@@ -334,10 +347,13 @@ class ZXPass(TransformationPass):\n         dag = DAGCircuit()\n-        dag.cregs = original_dag.cregs\n         dag.add_clbits(original_dag.clbits)\n-        dag.qregs = original_dag.qregs\n         dag.add_qubits(original_dag.qubits)\n+        # Qiskit 2.x: registers can no longer be assigned to DAGCircuit.cregs/qregs.\n+        for qreg in original_dag.qregs.values():\n+            dag.add_qreg(qreg)\n+        for creg in original_dag.cregs.values():\n+            dag.add_creg(creg)\n```\n\nArtifacts are in `stage2/`: `preflight.json`, `locations.json`, `locate-run.json`, `repair_report.json`, `exec_log.main.jsonl`, and `validation-run.txt`. The sandbox has been stopped.",
+  "cost": {
+    "total_cost_usd": 0.243680855,
+    "input_tokens": 76,
+    "output_tokens": 63110,
+    "cache_read_input_tokens": 2932954,
+    "cache_creation_input_tokens": 142987
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1920,
+      "outputTokens": 63133,
+      "cacheReadInputTokens": 2932954,
+      "cacheCreationInputTokens": 142987,
+      "webSearchRequests": 0,
+      "costUSD": 0.243680855,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 35907,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 321.101,
+  "api_duration_s": 299.323,
+  "turns": 54,
+  "tool_calls": {
+    "Bash": 31,
+    "Read": 2,
+    "Edit": 20
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 12,
+    "preflight": 2,
+    "py_locate": 1,
+    "ast_context": 1,
+    "repair_report": 3
+  },
+  "bash_commands": 31,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 315
+  },
+  "launch": {
+    "started": "2026-10-16T21:27:48",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T21:33:10",
+    "wall_s": 322.0,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 78 BC dispositions, validation=passed, qiskit==2.3.1 in the sandbox\n"
+  },
+  "diff_stat": " requirements.txt    |  2 +-\n test/test_zxpass.py | 45 +++++++++++++++++++++++++++------------------\n zxpass/zxpass.py    | 44 ++++++++++++++++++++++++++++++--------------\n 3 files changed, 58 insertions(+), 33 deletions(-)\n"
+}

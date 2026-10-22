@@ -1,0 +1,150 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 125
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "ec36f1de-1981-4765-9bec-a8fef6c85a43",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done, and `handoff.py validate` passed on `work/handoff.json` (exit 0). The library clone is unchanged.\n\n**Deliverables in `work/`**\n- `bc_final_list.json`: 66 breaking changes. 61 are locatable and 5 are environment or dependency records (Python ≥3.9, symengine, rustworkx, psutil, graphviz). Each entry cites release-note files and source paths at both tags.\n- `locator.json`: 381 patterns from `transform_targets.py`.\n- `locatorN.json`: the precision-reviewed pattern file. I kept `?` on 26 member patterns with specific names (for example `cnot`, `bind_parameters`, `qasm`, `subgraph`, `scoped_parameters`) and dropped it on 146 generic ones (`label`, `condition`, `index`, `draw`, `append`). The decisions are in `precision_review.txt`.\n- `handoff.json`: created with `--old-commit 09f904a…` and `--new-commit 7254fb4…`.\n\n**Choices I made**\n- The 0.42.0 → 1.3.2 range uses the upstream tags 0.23.2 → 1.3.2 from the inputs. The release notes read were the 0.24–1.3 notes, plus the unprefixed notes. The 0.22 backport notes are older than the range and were left out.\n- Commit-level mining found no `BREAKING CHANGE:` footers in the range, so the list comes from release notes and source.\n- I probed the locator on a small client to confirm module prefixes match on dot boundaries. `qiskit.util` does not match `qiskit.utils`.\n\n**Flagged for review (`RequireInfoFlag: true`)**\n- `IntegerComparator.num_ancilla_qubits`: the replacement name in the note (`num_ancilla`) is not confirmed in the 1.3.2 source.\n- `PauliTable` and `StabilizerTable`: the sources give no replacement for `StabilizerTable`.\n- `qiskit.opflow`: the migration mapping is in an external guide I did not fetch.\n- `transpile` list broadcasting: the pattern cannot tell whether an argument is a list.\n- Default style `iqp`: affects only matplotlib output with no explicit style.\n\n**Candidates dropped after checking the source**\n- `qiskit.utils.deprecation.deprecate_function` still exists at 1.3.2.\n- `PolynomialPauliRotations.num_ancilla_qubits` still resolves through the base class.\n- `Target.aquire_alignment` was added in 0.43, after the old tag.\n- `DAGCircuit` methods: the 1.3.2 DAG is Rust-backed and the Python source does not define them.\n- The `process_fidelity` family: the function bodies at both tags show no coercion change.\n- `plot_histogram` QuasiDistribution: the detection helper is still in the source, and I found no caller.\n- `IBMQ`: I did not confirm it in the 0.23.2 source.\n\n**Not patterned**\n- `Clifford` subscript methods and `TwoQubitBasisDecomposer.__call__(target=)`: removed, but a locator cannot express the syntax.\n- Behaviour-only changes I did not confirm in source (for example the `Estimator` `PauliList` input, `QuantumVolume` seeds, and `PauliEvolutionGate` basis): left out.\n\nThe `--precision-reviewed` flag and the handoff record were created in this run. Stage 2 was not run, as requested.",
+  "cost": {
+    "total_cost_usd": 1.0323395149999997,
+    "input_tokens": 114,
+    "output_tokens": 176731,
+    "cache_read_input_tokens": 9671576,
+    "cache_creation_input_tokens": 315715
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1894,
+      "outputTokens": 176765,
+      "cacheReadInputTokens": 9671576,
+      "cacheCreationInputTokens": 315715,
+      "webSearchRequests": 0,
+      "costUSD": 1.0323395149999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 120699,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 802.572,
+  "api_duration_s": 790.774,
+  "turns": 58,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 52,
+    "Write": 2,
+    "Edit": 2
+  },
+  "script_calls": {
+    "handoff": 2,
+    "transform_targets": 4,
+    "py_locate": 1
+  },
+  "bash_commands": 52,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 36,
+        "tool": "Bash",
+        "input": "mkdir -p /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.42.0-1.3.2__r4/work/scratch && cd /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.42.0-1.3.2__r4/library && git diff --diff-filter=AMR --name-only 0.23.2 1.3.2 -- releasenotes/notes | gre",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 41,
+        "tool": "Bash",
+        "input": "for f in $(cat /tmp/files.txt); do git show 1.3.2:$f 2>/dev/null | awk -v F=\"$f\" '/^[a-z_]+:/{ if ($0 ~ /^upgrade:/) {on=1; print \"== \" F; next} else on=0} on && NF {print}' ; done > /tmp/upg2.txt; wc -c /tmp/upg2.txt; grep -c '^== ' /tmp/upg2.txt; cp /tmp/upg2.txt ../work/scratch/upgrade_only.txt; ",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 47,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.42.0-1.3.2__r4/work/scratch && awk '/^== /{keep = ($0 ~ /releasenotes\\/notes\\/(0\\.2[4-9]|0\\.4[5-9]|1\\.[0-9])\\// || $0 ~ /notes\\/[a-z]/ && $0 !~ /notes\\/0\\./)} keep' upgrade_only.txt > upg_inrange.txt; grep -c '^== ' upg_i",
+        "places": [
+          "~"
+        ]
+      },
+      {
+        "line": 70,
+        "tool": "Bash",
+        "input": "for f in $(git diff --diff-filter=AMR --name-only 0.23.2 1.3.2 -- releasenotes/notes | grep -E 'notes/(0\\.2[4-9]|0\\.4[5-9]|1\\.[0-9])/|notes/[^/]+$'); do git show 1.3.2:$f 2>/dev/null | awk -v F=\"$f\" '/^[a-z_]+:/{ if ($0 ~ /^upgrade_/) {on=1; print \"== \" F \" :: \" $0; next} else on=0} on && NF {print}",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 631
+  },
+  "launch": {
+    "started": "2026-10-16T18:37:27",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T18:50:50",
+    "wall_s": 803.5,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"0.42.0\",\n  \"new_version\": \"1.3.2\",\n  \"bc_count\": 66,\n  \"pattern_count\": 381,\n  \"handoff_sha256\": \"d2237f43d93f1998f8e5c95eaadd5d502509ed5c6e7e442b0eabd64976e61bb8\",\n  \"bc_list_sha256\": \"25871de8273aa21dafb5064d9e688504e5b5816ae453a56411852cf54de9be58\",\n  \"pattern_file_sha256\": \"5cd1c041bd25ea8b93c5d02e944da244b598f0511ccf4b6f2d409c7a93b0c044\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.42.0-1.3.2__r4/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.42.0-1.3.2__r4/work/locatorN.json\"\n}\n"
+  }
+}

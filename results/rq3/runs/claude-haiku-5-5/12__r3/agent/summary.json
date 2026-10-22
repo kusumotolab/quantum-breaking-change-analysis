@@ -1,0 +1,125 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 75
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "c57aef3a-c2ee-4d11-8020-f5d0f22cc980",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": " (run in the sandbox, after the edits)**\n- `cd /w/client && python -c \"import purplecaffeine.core\"`: exit 0 (exec_seq 17).\n- pytest on the four declared files: `11 passed`, exit 0 (exec_seq 18).\n- Version probe: `qiskit 1.0.2`, the new environment.\n- Before the edits, both validation commands failed at import (exec_seq 7 and 8): `cannot import name '__qiskit_version__' from 'qiskit'`.\n\n**Dispositions (102 BCs)**\n- **BC 7 `repaired`** (5 hits, `client/purplecaffeine/core.py`, `client/tests/test_trial.py`). `qiskit.__version__` is a string, and the old `__qiskit_version__` was a `{package: version}` dict. A literal swap would break the loop, so `__exit__` now records `add_version(\"qiskit\", __version__)`. The trial therefore records only the qiskit version, not per-component versions like qiskit-terra. The test's expectation is now `[[\"qiskit\", __version__]]`, which is still strict equality.\n- **BC 10 `repaired`** (3 hits, `docs/guides/03_tracking_qubo.ipynb`). The two `qiskit.algorithms` imports in cell 1 now import from `qiskit_algorithms`. The notebook was not run, because `qiskit-algorithms` is not in the wheelhouse.\n- **91 BCs `not_found`.** The locator run was complete, with no unparsed or star-import files and zero hits for each.\n- **9 BCs `environment_checked`** (BC 93–101). The sandbox facts were checked: Python 3.11.17, numpy 1.26.4, rustworkx 0.14.2, symengine 0.11.0, psutil absent.\n\n**Dependencies**\n- `client/requirements.txt` declares `qiskit>=0.43.0`, which already admits 1.0.2, so I left it unchanged.\n- I did not declare `qiskit-algorithms`, because I could not verify a version offline.\n\n**Diff**\n```diff\n--- a/client/purplecaffeine/core.py\n+++ b/client/purplecaffeine/core.py\n-from qiskit import __qiskit_version__\n+from qiskit import __version__\n...\n     def __exit__(self, exc_type, exc_val, exc_tb):\n-        for key in __qiskit_version__:\n-            self.add_version(key, __qiskit_version__[key])\n+        self.add_version(\"qiskit\", __version__)\n         self.save()\n--- a/client/tests/test_trial.py\n+++ b/client/tests/test_trial.py\n-from qiskit import QuantumCircuit, __qiskit_version__\n+from qiskit import QuantumCircuit, __version__\n...\n-        self.assertEqual(\n-            trial.versions, [[key, value] for key, value in __qiskit_version__.items()]\n-        )\n+        self.assertEqual(trial.versions, [[\"qiskit\", __version__]])\n--- a/docs/guides/03_tracking_qubo.ipynb\n+++ b/docs/guides/03_tracking_qubo.ipynb\n-    \"from qiskit.algorithms.minimum_eigensolvers import QAOA, SamplingVQE\\n\",\n-    \"from qiskit.algorithms.optimizers import COBYLA\\n\",\n+    \"from qiskit_algorithms.minimum_eigensolvers import QAOA, SamplingVQE\\n\",\n+    \"from qiskit_algorithms.optimizers import COBYLA\\n\",\n```\n\n**Needs your decision or follow-up**\n1. **Trial version record narrowed.** Only `(\"qiskit\", __version__)` is recorded now. If you need the component versions, that is a design decision; I did not invent one.\n2. **Test expectation changed.** `test_trial.py` had to change because it imported the removed symbol. The new assertion is strict, but please confirm you accept that edit.\n3. **`qiskit-algorithms` is undeclared.** The notebook needs it, and it has to be added to a manifest once a version can be checked online.\n4. **Upstream evidence not re-checked.** The Stage-2 hook refused GitHub access, so I could not re-read the BC 7 and BC 10 release notes. Both fixes rest on the BC's own adaptation text and on the sandbox probes.\n5. **Python floor not updated.** `client/setup.py` still declares `python_requires>=3.7` and a 3.7 classifier, which qiskit 1.0.2 does not support (BC 93). I did not change it, since it is outside the policy scope.\n6. **Notebook string labels left alone.** `\"qiskit.algorithms.optimizers.COBYLA\"` remains in cells 8 and 13 as recorded trial parameters.\n\nThe sandbox is stopped. Artifacts are in `stage2/`: `preflight.json`, `locations.json`, `locate-run.json`, `repair_report.json`, and the scratch script `fill_report.py`.",
+  "cost": {
+    "total_cost_usd": 0.037178350000000006,
+    "input_tokens": 56,
+    "output_tokens": 32213,
+    "cache_read_input_tokens": 1178070,
+    "cache_creation_input_tokens": 72598
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2029,
+      "outputTokens": 32240,
+      "cacheReadInputTokens": 1178070,
+      "cacheCreationInputTokens": 72598,
+      "webSearchRequests": 0,
+      "costUSD": 0.037178350000000006,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 16630,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 174.192,
+  "api_duration_s": 149.014,
+  "turns": 33,
+  "tool_calls": {
+    "Read": 2,
+    "Bash": 25,
+    "Edit": 5
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 9,
+    "preflight": 1,
+    "py_locate": 1,
+    "ast_context": 1,
+    "repair_report": 2
+  },
+  "bash_commands": 25,
+  "audit": {
+    "violations": [],
+    "refused": [
+      {
+        "line": 78,
+        "tool": "Bash",
+        "input": "cd /tmp && gh api 'repos/Qiskit/qiskit/contents/releasenotes/notes/1.0/__qiskit_version__11305-bcf134513641462b.yaml?ref=1.0.2' --jq '.content' 2>&1 | base64 -d 2>/dev/null | head -60; echo \"---\"; gh api 'repos/Qiskit/qiskit/contents/qiskit/__init__.py?ref=0.43.0' --jq '.content' 2>&1 | base64 -d 2>",
+        "rule": "GitHub from a command in Stage 2"
+      }
+    ],
+    "warnings": [],
+    "transcript_lines": 202
+  },
+  "launch": {
+    "started": "2026-10-16T10:26:47",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T10:29:43",
+    "wall_s": 175.3,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 102 BC dispositions, validation=passed, qiskit==1.0.2 in the sandbox\n"
+  },
+  "diff_stat": " client/purplecaffeine/core.py      | 5 ++---\n client/tests/test_trial.py         | 6 ++----\n docs/guides/03_tracking_qubo.ipynb | 4 ++--\n 3 files changed, 6 insertions(+), 9 deletions(-)\n"
+}

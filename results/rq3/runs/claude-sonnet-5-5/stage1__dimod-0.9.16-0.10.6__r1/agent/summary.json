@@ -1,0 +1,128 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 69
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "fd48c7b6-4fb8-4f58-8985-417b64505549",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 for dimod 0.9.16 → 0.10.6 is finished, and `handoff.py validate handoff.json` passed. It reported 14 BCs, 75 patterns and `precision_reviewed`, with both commits (`40988c3b…`, `74ac365d…`) matching the library tags.\n\nFiles are in `work_dir`: `bc_final_list.json`, `locator.json`, `locator1.json` (the precision-reviewed file) and `handoff.json`.\n\n**Precision pass:** I kept every `?` as it was, so `locator1.json` is identical to `locator.json`. The `?` patterns are on member names specific to this library (`iter_linear`, `iter_interactions`, `remove_offset`, `SampleSet.is_writeable`). `iter_linear` still exists on the deprecated `AdjVectorBQM` and `AdjDictBQM`, so expect some low-confidence false positives there.\n\n**The 14 BCs, each checked against the two tags:**\n\n| Id | Change |\n|---|---|\n| 0 | `AdjArrayBQM` and `AdjMapBQM` removed |\n| 1 | `BinaryQuadraticModel.__init__` no longer takes `**kwargs`, and `.info` is gone |\n| 2 | Default bias dtype went from Python objects to `float64`; the pattern only matches calls that omit `dtype` |\n| 3 | `BinaryQuadraticModel.to_serializable` and `from_serializable` removed |\n| 4 | `iter_linear`, `iter_interactions` and `remove_offset` removed from `BinaryQuadraticModel` |\n| 5 | `.info` and `.base` removed from `BinaryQuadraticModel` |\n| 6 | `add_offset` parameter renamed `offset` → `bias`; the pattern only matches calls passing `offset=` |\n| 7 | `dimod.meta` removed; the names now live in `dimod.core.sampler` |\n| 8 | `dimod.utilities.LockableDict` and `dimod.decorators.lockable_method` removed |\n| 9 | `SampleSet.is_writeable` is always `True`, and assigning `False` raises |\n| 10 | `Variables.is_writeable`, `Variables.relabel` and mapping-style `Variables.index[v]` removed |\n| 11 | `ExtendedVartype` is now an alias of `Vartype` |\n| 12 | `dimod.utilities.resolve_label_conflict` gained a required `existing` parameter |\n| 13 | Environment: Python 3.5 dropped, `dwave-preprocessing` bound changed to `>=0.3,<0.4` |\n\n**Evidence gaps, flagged with `RequireInfoFlag: true`:**\n- **BC 0:** no upstream migration exists for `AdjArrayBQM` and `AdjMapBQM`. Issue #786 only floats an idea that wasn't adopted as written.\n- **BC 3:** no official replacement for `to_serializable` and `from_serializable`. `to_file` and `from_file` exist but use a different format.\n- **BCs 4 and 5:** the replacements (`bqm.linear.items()`, `iter_quadratic`, the `offset` setter) come from reading the 0.10.6 source, not from a note or PR.\n- **BC 12:** the meaning of `existing` is read from the docstring only.\n\n**Candidates I dropped:**\n- `dimod.binary_quadratic_model.BinaryQuadraticModel` is described as removed, but it is still importable at 0.10.6 as a compatibility shim.\n- `ExtendedVartypeLike` doesn't exist at 0.9.16.\n- All `ConstrainedQuadraticModel` and `QuadraticModel` items are new in this range, so they can't break 0.9.16 code.\n- Deprecation-only items: `AdjVectorBQM`, `AdjDictBQM`, the preprocessing composites and `fix_variables`.\n- Additive fixes and options.\n- Cython and C++ internals.\n\nThe API-diff inputs weren't supplied, so the removals and signature changes were found by comparing the two tags' source with my own AST diff script.",
+  "cost": {
+    "total_cost_usd": 1.0832104,
+    "input_tokens": 72,
+    "output_tokens": 31413,
+    "cache_read_input_tokens": 2505583,
+    "cache_creation_input_tokens": 107050
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1788,
+      "outputTokens": 32,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00019480000000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 72,
+      "outputTokens": 31413,
+      "cacheReadInputTokens": 2505583,
+      "cacheCreationInputTokens": 107050,
+      "webSearchRequests": 0,
+      "costUSD": 1.0830156,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 12162,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 281.682,
+  "api_duration_s": 271.783,
+  "turns": 37,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 35
+  },
+  "script_calls": {
+    "transform_targets": 2,
+    "handoff": 2
+  },
+  "bash_commands": 35,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 212
+  },
+  "launch": {
+    "started": "2026-10-15T21:42:35",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-15T21:47:18",
+    "wall_s": 282.8,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"dimod\",\n  \"import_roots\": [\n    \"dimod\"\n  ],\n  \"old_version\": \"0.9.16\",\n  \"new_version\": \"0.10.6\",\n  \"bc_count\": 14,\n  \"pattern_count\": 75,\n  \"handoff_sha256\": \"9518419d0348cfabf19ed233f5e5497011bf79bd466b3638de33c8deb52825d8\",\n  \"bc_list_sha256\": \"22db892ba0ab469efdd19e2d5c71fb7952d22052ed6fb96034083f57a3a51f6d\",\n  \"pattern_file_sha256\": \"b5845c2bdef97a16b6be31fbf49733a2aef355421410fbcbfacb5f7c8b8980de\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__dimod-0.9.16-0.10.6__r1/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__dimod-0.9.16-0.10.6__r1/work/locator1.json\"\n}\n"
+  }
+}

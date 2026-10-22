@@ -1,0 +1,76 @@
+
+                Either this parameter, or ``basis_gates`` and ``depth`` can be specified.
+            basis_gates: A list of discrete (i.e., non-parameterized) standard gates.
+                Defaults to ``["h", "t", "tdg"]``.
+            depth: The number of basis gate combinations to consider in the basis set. This
+                determines how fast (and if) the algorithm converges and should be chosen
+                sufficiently high.
+            check_input: If ``True``, perform intermediate steps checking whether the matrices
+                are of expected form.
+        """
+        if basic_approximations is None:
+            if basis_gates is not None:
+                basis_gates = normalize_gates(basis_gates)
+            self._sk = RustSolovayKitaevSynthesis(basis_gates, depth, None, check_input)
+
+        elif basis_gates is not None:
+            raise ValueError(
+                "Either basic_approximations or basis_gates + depth can be specified, not both."
+            )
+
+        # Fast Rust path to load the file
+        elif isinstance(basic_approximations, str) and basic_approximations[~3:] != ".npy":
+            self._sk = RustSolovayKitaevSynthesis.from_basic_approximations(
+                basic_approximations, True
+            )
+        else:
+            sequences = self.load_basic_approximations(basic_approximations)
+            self._sk = RustSolovayKitaevSynthesis.from_sequences(sequences, True)
+
+        self._depth = depth
+        self._check_input = check_input
+        self._basis_gates = basis_gates
+
+    @property
+    def depth(self) -> int:
+....
+    def run(
+        self,
+        gate_matrix: np.ndarray | Gate,
+        recursion_degree: int,
+        return_dag: bool = False,
+        check_input: bool = True,
+    ) -> QuantumCircuit | DAGCircuit:
+        r"""Run the algorithm.
+
+        Args:
+            gate_matrix: The single-qubit gate to approximate. Can either be a :class:`.Gate`, where
+                :meth:`.Gate.to_matrix` returns the matrix, or a :math:`2\times 2` unitary matrix
+                representing the gate.
+            recursion_degree: The recursion degree, called :math:`n` in the paper.
+            return_dag: If ``True`` return a :class:`.DAGCircuit`, else a :class:`.QuantumCircuit`.
+            check_input: If ``True`` check that the input matrix is valid for the decomposition.
+                Overrides the class attribute with the same name, but only for this function call.
+
+        Returns:
+            A one-qubit circuit approximating the ``gate_matrix`` in the specified discrete basis.
+        """
+        # handle overriding the check_input setting
+        self_check_input = self.check_input
+        if check_input != self_check_input:
+            self._sk.do_checks = check_input
+
+        if isinstance(gate_matrix, Gate):
+            data = self._sk.synthesize(gate_matrix, recursion_degree)
+        else:
+            data = self._sk.synthesize_matrix(gate_matrix, recursion_degree)
+
+        if check_input != self_check_input:
+            self._sk.do_checks = self_check_input
+
+        circuit = QuantumCircuit._from_circuit_data(data, legacy_qubits=True)
+
+        if return_dag:
+            return circuit.to_dag()
+        return circuit
+

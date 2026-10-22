@@ -1,0 +1,228 @@
+........................................................................ [ 69%]
+...F...........................                                          [100%]
+=================================== FAILURES ===================================
+________________________ OperationGradTest.test_grad_5 _________________________
+
+self = <grad_test.OperationGradTest testMethod=test_grad_5>
+op = <paulicirq.gates.pauli_exp_gates.PauliWordExpGate object at 0x76fbc9d9f750>.on(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2))
+param = rad
+grad_lco = cirq.LinearCombinationOfOperations({(<paulicirq.gates.pauli_exp_gates.PauliWordExpGate object at 0x76fbc9d9f7d0>.on(ci...(1), cirq.LineQubit(2)), cirq.Z(cirq.LineQubit(0)), cirq.Y(cirq.LineQubit(1)), cirq.X(cirq.LineQubit(2))): -2.0*I*rad})
+
+    @ddt.unpack
+    @ddt.data(
+    
+        # d[rx(rad)] / d[rad] = d[e^{-i X rad / 2}] / d[rad]
+        #                     = -i/2 X e^{-i X rads / 2}
+        #                     = -i/2 X rx(rad)
+        [rx(rad).on(q0), rad,
+         LCO({
+             (rx(rad).on(q0), X(q0)): -0.5j
+         })],
+    
+        # d[XPow(e, s)] / d[e] = i pi {s + 1/2 (I - X)} XPow(e, s)
+        [XPowGate(exponent=rad, global_shift=0.3).on(q0), rad,
+         LCO({
+             (XPowGate(exponent=rad, global_shift=0.3).on(q0),):
+                 1.0j * np.pi * (0.3 + 0.5),
+             (X(q0), XPowGate(exponent=rad, global_shift=0.3).on(q0)):
+                 -0.5j * np.pi
+         })],
+    
+        # d[e^{-i A0 A1 rad}] / d[rad] = -i A0 A1 e^{-i A0 A1 rad}
+        [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+         LCO({
+             (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+         })],
+    
+        # d[exp(i pi rad)] / d[rad] = i pi exp(i pi rad)
+        [GlobalPhaseGate(rad ** 2).on(q0), rad,
+         LCO({
+             (GlobalPhaseGate(rad ** 2).on(q0),): 2.0j * sympy.pi * rad
+         })],
+    
+        # d[e^{−i t P}] / d[t] = -i P e^{−i t P}
+        [PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2), rad,
+         LCO({
+             (PauliWordExpGate(rad ** 2, PauliWord("ZYX")).on(q0, q1, q2),
+              Z(q0), Y(q1), X(q2)): -2.0j * rad
+         })],
+    
+        # d[rx(rad) ⊗ rz(rad)] / d[rad] = -i/2 { X rx(rad) ⊗ rz(rad)
+        #                                      + rx(rad) ⊗ Z rz(rad) }
+        [GateBlock(
+            TwoRotsGenerator()
+        ).on(q0, q1), rad,
+         -0.5j * LCO({
+             (rz(rad).on(q1), rx(rad).on(q0), X(q0)): 1,
+             (rz(rad).on(q1), rx(rad).on(q0), Z(q1)): 1
+         })],
+    
+        # d[CRx(rad)] / d[rad] = |1><1| ⊗ d[Rx(rad)]/d[rad]
+        #                      = -i/2 |1><1| ⊗ X Rx(rad)
+        #                      = -i/4 { C[X Rx(rad)] - C[-X Rx(rad)] }
+        [cirq.ControlledGate(rx(rad), num_controls=1).on(q0, q1), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1)): 1,
+             (ControlledGate(X).on(q0, q1), ControlledGate(rx(rad)).on(q0, q1),
+              ControlledGate(GlobalPhaseGate(1)).on(q0, q1)): -1
+         })],
+    
+        # d[CCRz(rad)] / d[rad] = |1><1| ⊗ |1><1| ⊗ d[Rz(rad)]/d[rad]
+        #                       = -i/4 { CC[Z Rz(rad)] - CC[-Z Rz(rad)] }
+        [ControlledGate(
+            ControlledGate(
+                cirq.rz(rad)
+            )
+        ).on(q0, q1, q2), rad,
+         -1.0j / 4 * LCO({
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2)): 1,
+             (ControlledGate(ControlledGate(Z)).on(q0, q1, q2),
+              ControlledGate(ControlledGate(rz(rad))).on(q0, q1, q2),
+              ControlledGate(ControlledGate(GlobalPhaseGate(1))).on(q0, q1, q2)): -1
+         })],
+    
+        # d[U(rad)] = -i/2 U(rad) X.on(q0) - i/4 { U+(rad) - U-(rad) }
+        [u.on(q0, q1, q2, q3, q4), rad,
+         LCO({
+             (X(q0), u.on(q0, q1, q2, q3, q4),): -0.5j,  # order matters!
+             (u_positive.on(q0, q1, q2, q3, q4),): -0.25j,
+             (u_negative.on(q0, q1, q2, q3, q4),): +0.25j
+         })]
+    
+    )
+    def test_grad(self, op, param, grad_lco):
+        print("[Grad of {}]".format(op))
+        grad = op_grad(op, param)
+        if isinstance(grad, GradNotImplemented):
+            print("The grad of {} is not implemented.".format(grad.operation))
+            return
+    
+        for _op_series, coeff in grad.items():
+            _circuit = cirq.Circuit()
+            _circuit.append(_op_series)
+            print("Coefficient: {}".format(coeff))
+            print(_circuit, "\n")
+    
+        random_rad = typing.cast(float, np.random.rand())
+        param_resolver = {"rad": random_rad}
+        # param_resolver = {"rad": 0}
+    
+        test_lco_identical_with_simulator(
+            cirq.resolve_parameters(grad, param_resolver),
+            cirq.resolve_parameters(grad_lco, param_resolver),
+>           self
+        )
+
+tests/grad_test.py:228: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/utils.py:92: in test_lco_identical_with_simulator
+    testcase.assertTrue(np.allclose(state_1, state_2))
+E   AssertionError: False is not true
+----------------------------- Captured stdout call -----------------------------
+[Grad of <paulicirq.gates.pauli_exp_gates.PauliWordExpGate object at 0x76fbc9d9f750>(0, 1, 2)]
+Coefficient: -2.0*I*rad
+0: ───Z───────Z^(2*rad**2/pi)─────────────────────────────────────────@─────────────────────────────────────────────────────
+                                                                      │
+1: ───Y^0.5───X─────────────────S───@───Y^0.5───X───Z^(2*rad**2/pi)───@^(-4*rad**2/pi)───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                    │                                                                       │
+2: ───Y^0.5───X─────────────────S───@───Y^0.5───X───Y^0.5─────────────X──────────────────S^-1───────────────@───Y^0.5───X─── 
+
+Coefficient: 2.0*I*rad
+0: ───I───────Z^(2*rad**2/pi)─────────────────────────────────────────@─────────────────────────────────────────────────────
+                                                                      │
+1: ───Y^0.5───X─────────────────S───@───Y^0.5───X───Z^(2*rad**2/pi)───@^(-4*rad**2/pi)───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                    │                                                                       │
+2: ───Y^0.5───X─────────────────S───@───Y^0.5───X───Y^0.5─────────────X──────────────────S^-1───────────────@───Y^0.5───X─── 
+
+Coefficient: -2.0*I*rad
+0: ───Z^(2*rad**2/pi)─────────────────────────────────────────────────────@─────────────────────────────────────────────────────
+                                                                          │
+1: ───Y^0.5─────────────X───S───@───Y^0.5───X───Z───────Z^(2*rad**2/pi)───@^(-4*rad**2/pi)───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                │                                                                               │
+2: ───Y^0.5─────────────X───S───@───Y^0.5───X───Y^0.5───X─────────────────S^-1──────────────────────────────────@───Y^0.5───X─── 
+
+Coefficient: 2.0*I*rad
+0: ───Z^(2*rad**2/pi)─────────────────────────────────────────────────────@─────────────────────────────────────────────────────
+                                                                          │
+1: ───Y^0.5─────────────X───S───@───Y^0.5───X───I───────Z^(2*rad**2/pi)───@^(-4*rad**2/pi)───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                │                                                                               │
+2: ───Y^0.5─────────────X───S───@───Y^0.5───X───Y^0.5───X─────────────────S^-1──────────────────────────────────@───Y^0.5───X─── 
+
+Coefficient: -2.0*I*rad
+0: ───Z^(2*rad**2/pi)─────────────────────────────────────────────@─────────────────────────────────────────────────────
+                                                                  │
+1: ───Y^0.5─────────────X───S───@───Y^0.5───X───Z^(2*rad**2/pi)───@^(-4*rad**2/pi)───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                │                                                                       │
+2: ───Y^0.5─────────────X───S───@───Y^0.5───X───Y^0.5─────────────X──────────────────S^-1───────────────@───Y^0.5───X─── 
+
+Coefficient: 4.0*I*rad*exp(-5.0*I*rad**2)
+0: ───Z^(2*rad**2/pi)─────────────────────────────────────────────@──────────────────────────────────────
+                                                                  │
+1: ───Y^0.5─────────────X───S───@───Y^0.5───X───Z^(2*rad**2/pi)───@───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                │                                                        │
+2: ───Y^0.5─────────────X───S───@───Y^0.5───X───Y^0.5─────────────X───S^-1───────────────@───Y^0.5───X─── 
+
+Coefficient: -4.0*I*rad*exp(-5.0*I*rad**2)
+0: ───Z^(2*rad**2/pi)─────────────────────────────────────────────I──────────────────────────────────────
+                                                                  │
+1: ───Y^0.5─────────────X───S───@───Y^0.5───X───Z^(2*rad**2/pi)───I───Y^0.5───X───S^-1───@───Y^0.5───X───
+                                │                                                        │
+2: ───Y^0.5─────────────X───S───@───Y^0.5───X───Y^0.5─────────────X───S^-1───────────────@───Y^0.5───X─── 
+
+=============================== warnings summary ===============================
+../venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131
+../venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131
+  /venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131: DeprecationWarning: invalid escape sequence \/
+    wire_symbols = (r'/\ \/', r'/\ \/', '\/ /\\', '\/ /\\')
+
+tests/grad_test.py:146
+  /w/tests/grad_test.py:146: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+
+tests/grad_test.py:148
+  /w/tests/grad_test.py:148: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+
+tests/utils_test.py:180
+  /w/tests/utils_test.py:180: DeprecationWarning: invalid escape sequence \[
+    "indices \[1\]"
+
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_diagram
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_symbolic_gate
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_unitary
+  /w/tests/gates_test/pauli_exp_gates_test.py:66: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    self.gate = TwoPauliExpGate(Pauli("X"), Pauli("Z"), 0.5)
+
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_symbolic_gate
+  /w/tests/gates_test/pauli_exp_gates_test.py:94: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    gate = TwoPauliExpGate(Pauli("X"), Pauli("Z"), sympy.Symbol("rad"))
+
+tests/gates_test/pauli_exp_gates_test.py: 183 warnings
+tests/grad_test.py: 24 warnings
+  /w/paulicirq/gates/pauli_exp_gates.py:244: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    two_qubit_gate = TwoPauliExpGate(Pauli(rot_axis0), Pauli(rot_axis1), coeff)
+
+tests/grad_test.py: 10 warnings
+  /w/paulicirq/utils/_python.py:26: UserWarning: Function op_grad needs to be tested.
+    warnings.warn("Function {} needs to be tested.".format(self._func.__name__))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/grad_test.py::OperationGradTest::test_grad_5 - AssertionError: F...
+1 failed, 102 passed, 7 deselected, 226 warnings in 17.15s

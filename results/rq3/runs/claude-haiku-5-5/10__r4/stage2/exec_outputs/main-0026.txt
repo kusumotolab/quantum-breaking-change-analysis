@@ -1,0 +1,47 @@
+
+
+@deprecate_func(
+    since="2.3",
+    additional_msg=(
+        "Use the SolovayKitaevDecomposition class directly, to generate, store, and load the "
+        "basic approximations."
+    ),
+)
+                are of expected form.
+        """
+        if basic_approximations is None:
+            if basis_gates is not None:
+                basis_gates = normalize_gates(basis_gates)
+            self._sk = RustSolovayKitaevSynthesis(basis_gates, depth, None, check_input)
+
+        elif basis_gates is not None:
+            raise ValueError(
+                "Either basic_approximations or basis_gates + depth can be specified, not both."
+            )
+
+        # Fast Rust path to load the file
+        elif isinstance(basic_approximations, str) and basic_approximations[~3:] != ".npy":
+            self._sk = RustSolovayKitaevSynthesis.from_basic_approximations(
+                basic_approximations, True
+            )
+        else:
+            sequences = self.load_basic_approximations(basic_approximations)
+            self._sk = RustSolovayKitaevSynthesis.from_sequences(sequences, True)
+
+        self._depth = depth
+        self._check_input = check_input
+        self._basis_gates = basis_gates
+
+    @property
+    def depth(self) -> int:
+
+from qiskit.circuit import QuantumCircuit, Gate
+from qiskit.circuit.library import get_standard_gate_name_mapping, IGate
+from qiskit.utils.deprecation import deprecate_func
+from qiskit._accelerate.synthesis.discrete_basis import (
+    SolovayKitaevSynthesis as RustSolovayKitaevSynthesis,
+    GateSequence,
+)
+
+if typing.TYPE_CHECKING:
+    from qiskit.dagcircuit import DAGCircuit

@@ -1,0 +1,939 @@
+{
+  "schema_version": "py-1",
+  "handoff": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/17__r2/stage1/handoff.json",
+  "handoff_sha256": "b39fe3b7b8feada5e32f368c532ae9ccd2c2cdbef232e3b72f5fe8e09236bb76",
+  "bc_list_sha256": "b2e867204f9a718f3f338dd0d254c0500cb4949617e1a07492567ad5d7dfae3a",
+  "pattern_file_sha256": "b71f3f0f937121441d3c394d432de514553760788f06dd461b2959036c5a23e4",
+  "preflight": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/17__r2/stage2/preflight.json",
+  "preflight_sha256": "a8dca5a5a7dee487de9271f545198e539fef250d361c74183417134d91aa789b",
+  "locate_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/17__r2/stage2/locate-run.json",
+  "locate_run_sha256": "123d2ff46e8e753df013cbde1ccd87cae35de52b3066d7e1431c128541cdfe81",
+  "supplemental_run": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/17__r2/stage2/supplemental-run.json",
+  "supplemental_run_sha256": "ffb72a47f902c4fb4b8aa853f30c96796f980ee018af53b3e07484690be2da37",
+  "locations_sha256": "537b640baea316d0a2bba44ee9026811c51f1a3aa4c87b6b02346be6a346fb89",
+  "target_client_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/17__r2/workspace",
+  "package_name": "qiskit",
+  "new_version": "1.0.2",
+  "state_dir": "/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/17__r2/stage2",
+  "entries": [
+    {
+      "bc_id": 0,
+      "status": "repaired",
+      "hit_count": 1,
+      "changed_files": [
+        "app/partition.py"
+      ],
+      "evidence": [
+        "stage2/exec_outputs/main-0005.txt: baseline AttributeError 'Qubit' object has no attribute 'index' (app/partition.py:42)",
+        "locate: pattern hits 0 (untraced receiver qarg from node.qargs); supplemental grep_locate scope=all candidate app/partition.py:42"
+      ],
+      "notes": "Qubit.index removed. qarg.index replaced by dag.qubits.index(qarg): the position of the qubit in the DAG's qubit list, which is what the hypergraph needs (n = len(dag.qubits)). DAGDependency has no find_bit in 1.0.2 (checked in sandbox), so the BC's qc.find_bit adaptation does not apply to a DAG. Same-register circuits give the same numbers as the old _index."
+    },
+    {
+      "bc_id": 1,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 2,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 3,
+      "status": "repaired",
+      "hit_count": 8,
+      "changed_files": [
+        "test/test_gate_cutting.py",
+        "test/test_partition.py",
+        "test/test_reconstruction.py",
+        "test/test_reconstruction_gate_cutting.py"
+      ],
+      "evidence": [
+        "locate: 8 hits, all receivers are QuantumCircuit from EfficientSU2(...).decompose(); baseline AttributeError 'QuantumCircuit' object has no attribute 'bind_parameters'",
+        "BC Adaptation: bind_parameters -> assign_parameters (drop-in with defaults)"
+      ],
+      "notes": "Test-helper call sites only (the client's app/ code does not bind parameters). Test assertions unchanged. Note: assign_parameters is the 1.0 replacement; its list-argument order follows circuit.parameters, as bind_parameters did."
+    },
+    {
+      "bc_id": 4,
+      "status": "unaffected",
+      "hit_count": 16,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locations.json; stage2/exec_outputs/main-0005.txt"
+      ],
+      "notes": "Instruction.qasm: the only .qasm() call sites in the client take a QuantumCircuit (the AttributeError traceback names QuantumCircuit), not a gate instance. No Instruction-level call exists."
+    },
+    {
+      "bc_id": 5,
+      "status": "repaired",
+      "hit_count": 16,
+      "changed_files": [
+        "app/model/response_cut_circuits.py",
+        "app/model/response_gate_cut_circuits.py",
+        "test/test_gate_cutting.py",
+        "test/test_reconstruction.py"
+      ],
+      "evidence": [
+        "stage2/exec_outputs/main-0005.txt: AttributeError 'QuantumCircuit' object has no attribute 'qasm' at app/model/response_cut_circuits.py:44",
+        "BC Adaptation: qc.qasm() -> qiskit.qasm2.dumps(qc); qiskit.qasm2 exists in the sandbox's qiskit 1.0.2 and produces the same OPENQASM 2.0 header for a single-register circuit"
+      ],
+      "notes": "Receivers are QuantumCircuit objects (wire/gate cutter outputs, and circuits built by the tests). Added qasm2 to the existing 'from qiskit import ...' lines. The app/ edit is in the 'openqasm2' branch only; openqasm3 and qiskit branches are untouched."
+    },
+    {
+      "bc_id": 6,
+      "status": "unaffected",
+      "hit_count": 16,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locations.json; stage2/exec_outputs/main-0005.txt"
+      ],
+      "notes": "QuantumRegister/ClassicalRegister.qasm: no register-level .qasm() call in the client. The matched sites are circuit-level (see BC 5)."
+    },
+    {
+      "bc_id": 7,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 8,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 9,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 10,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 11,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 12,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 13,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 14,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 15,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 16,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 17,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 18,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 19,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 20,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 21,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 22,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 23,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 24,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 25,
+      "status": "not_found",
+      "hit_count": 1,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 26,
+      "status": "not_found",
+      "hit_count": 13,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 27,
+      "status": "not_found",
+      "hit_count": 13,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 28,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 29,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 30,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 31,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 32,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 33,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 34,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 35,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 36,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 37,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 38,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 39,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 40,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 41,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 42,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 43,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 44,
+      "status": "not_found",
+      "hit_count": 17,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 45,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 46,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 47,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 48,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 49,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 50,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 51,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 52,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 53,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 54,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 55,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 56,
+      "status": "unaffected",
+      "hit_count": 3,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locations.json; stage2/exec_outputs/main-0005.txt"
+      ],
+      "notes": "transpile: the one transpile call with a list (test/test_reconstruction.py:176) is a list comprehension, transpile(c, backend=...) per single circuit; no non-circuit argument is passed a list. Not a broadcast call."
+    },
+    {
+      "bc_id": 57,
+      "status": "unaffected",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "stage2/locations.json; stage2/exec_outputs/main-0005.txt"
+      ],
+      "notes": "assign_parameters: calls added by this repair (BC 3) are the only ones; nothing in the client type-checks bound instruction parameters (no isinstance on parameters; the isinstance hits in app/ and test/ check dicts, ints, lists and ndarrays)."
+    },
+    {
+      "bc_id": 58,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 59,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 60,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 61,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 62,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 63,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 64,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 65,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 66,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 67,
+      "status": "not_found",
+      "hit_count": 7,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 68,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 69,
+      "status": "not_found",
+      "hit_count": 16,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 70,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 71,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 72,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 73,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 74,
+      "status": "not_found",
+      "hit_count": 1,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "qiskit.Aer: no 'qiskit.Aer' use; the only 'Aer' text is the comment at test/test_reconstruction_gate_cutting.py:65 and the qiskit_aer imports."
+    },
+    {
+      "bc_id": 75,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 76,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 77,
+      "status": "not_found",
+      "hit_count": 1,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "qiskit.test: no import or use of qiskit.test in the client (the tests use unittest)."
+    },
+    {
+      "bc_id": 78,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 79,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 80,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 81,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 82,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 83,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "sandbox.py version / sandbox exec (see stage2/exec_log.main.jsonl)"
+      ],
+      "notes": "sandbox image pybd-py:3.10 (python 3.10.22 per sandbox.py version); the client Dockerfile uses python:3.8-slim-buster, which meets qiskit 1.0's >=3.8."
+    },
+    {
+      "bc_id": 84,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "sandbox.py version / sandbox exec (see stage2/exec_log.main.jsonl)"
+      ],
+      "notes": "symengine: qiskit 1.0.2 needs symengine>=0.11; the locked environment installs symengine==0.11.0. requirements.txt still declares symengine==0.9.2, which is below that floor. Not changed (dependency_policy update covers only package_name). The manifest needs a human decision."
+    },
+    {
+      "bc_id": 85,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "sandbox.py version / sandbox exec (see stage2/exec_log.main.jsonl)"
+      ],
+      "notes": "psutil: the client does not import psutil and does not declare it in requirements.txt; no change needed."
+    },
+    {
+      "bc_id": 86,
+      "status": "repaired",
+      "hit_count": 0,
+      "changed_files": [
+        "requirements.txt"
+      ],
+      "evidence": [
+        "sandbox: uv pip install from /locks/new.txt installed rustworkx==0.14.2 (>=0.14 required)",
+        "sandbox.py version --dist qiskit --module qiskit -> 1.0.2"
+      ],
+      "notes": "Environment check: the locked environment satisfies rustworkx >= 0.14 (0.14.2). requirements.txt does not declare rustworkx. The file is changed only for the qiskit declaration under dependency_policy update (qiskit==0.43.0 -> qiskit==1.0.2); no other pin was moved."
+    },
+    {
+      "bc_id": 87,
+      "status": "not_found",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "grep of workspace (*.py, requirements.txt)"
+      ],
+      "notes": "no use of this API in the client (grep of workspace *.py and requirements.txt)"
+    },
+    {
+      "bc_id": 88,
+      "status": "environment_checked",
+      "hit_count": 0,
+      "changed_files": [],
+      "evidence": [
+        "sandbox.py version / sandbox exec (see stage2/exec_log.main.jsonl)"
+      ],
+      "notes": "graphviz: the client does not call plot_gate_map / plot_coupling_map / plot_error_map / plot_circuit_layout; no change needed."
+    }
+  ],
+  "extra_install_commands": [],
+  "validation": {
+    "overall": "failed",
+    "commands": [
+      {
+        "command": "cd /w && python -m pytest -q -p no:cacheprovider",
+        "status": "failed",
+        "exec_seq": 8
+      }
+    ]
+  }
+}

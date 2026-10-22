@@ -1,0 +1,71 @@
+===================================================================================================
+tests/test_custom_instructions.py:24-36 (function test_measure_x_lowers_to_basis_without_measure_x)
+  BC 33: line 27 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 27 col 17 call high via import [pylocate]  call qiskit.transpile
+   24  def test_measure_x_lowers_to_basis_without_measure_x() -> None:
+   25      circ = QuantumCircuit(1, 1)
+   26      circ.append(MeasureX(), [0], [0])
+   27      transpiled = transpile(
+   28          circ,
+   29          basis_gates=['h', 'measure', 'rz', 'sx', 'x', 'cx'],
+   30          optimization_level=0,
+   31      )
+   32      assert [inst.operation.name for inst in transpiled.data] == [
+   33          'h',
+   34          'measure',
+   35          'h',
+   36      ]
+============================================================================================
+tests/test_custom_instructions.py:39-48 (function test_measure_x_measures_in_x_basis_on_aer)
+  BC 33: line 47 col 25 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 47 col 25 call high via import [pylocate]  call qiskit.transpile
+   39  @pytest.mark.parametrize('state,outcome', [('+', '0'), ('-', '1')])
+   40  def test_measure_x_measures_in_x_basis_on_aer(
+   41      state: str, outcome: str
+   42  ) -> None:
+   43      circ = QuantumCircuit(1, 1)
+   44      circ.initialize(state, 0)
+   45      circ.measure_x(0, 0)
+   46      backend = AerSimulator()
+   47      result = backend.run(transpile(circ, backend), shots=100).result()
+   48      assert result.get_counts() == {outcome: 100}
+=================================================================================================
+tests/test_custom_instructions.py:51-63 (function test_measure_x_is_kept_when_target_supports_it)
+  BC 33: line 58 col 10 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 58 col 10 call high via import [pylocate]  call qiskit.transpile
+   51  @pytest.mark.parametrize('optimization_level', OPTIMIZATION_LEVELS)
+   52  def test_measure_x_is_kept_when_target_supports_it(
+   53      optimization_level: int,
+   54  ) -> None:
+   55      circ = QuantumCircuit(1, 1)
+   56      circ.initialize('+', 0)
+   57      circ.measure_x(0, 0)
+   58      ops = transpile(
+   59          circ, _physical_cats_backend(), optimization_level=optimization_level
+   60      ).count_ops()
+   61      assert ops['measure_x'] == 1
+   62      assert 'h' not in ops
+   63      assert 'measure' not in ops
+=====================================================================================
+tests/test_custom_instructions.py:66-84 (function test_reset_becomes_initialize_zero)
+  BC 33: line 72 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 72 col 17 call high via import [pylocate]  call qiskit.transpile
+   66  @pytest.mark.parametrize('optimization_level', OPTIMIZATION_LEVELS)
+   67  def test_reset_becomes_initialize_zero(optimization_level: int) -> None:
+   68      circ = QuantumCircuit(1, 1)
+   69      circ.x(0)
+   70      circ.reset(0)
+   71      circ.measure(0, 0)
+   72      transpiled = transpile(
+   73          circ, _physical_cats_backend(), optimization_level=optimization_level
+   74      )
+   75      ops = [
+   76          inst.operation
+   77          for inst in transpiled.data
+   78          if inst.operation.name != 'delay'
+   79      ]
+   80      names = [op.name for op in ops]
+   81      assert 'reset' not in names
+   82      after_x = ops[names.index('x') + 1]
+   83      assert after_x.name == 'initialize'
+   84      assert list(after_x.params) == ['0']

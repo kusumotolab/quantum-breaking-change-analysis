@@ -1,0 +1,214 @@
+## releasenotes/notes/1.4/prepare-1.4.0-aee22d10333374c8.yaml [deprecations_circuits]
+  - |
+    Subclassing :class:`.Register` or :class:`.Bit`, or any subclass of them
+    (for example, :class:`.QuantumRegister` or :class:`~.circuit.Qubit`) is deprecated as of Qiskit v1.4.
+    Subclassing these types was never explicitly supported by Qiskit, and its meaning was never defined.
+    In Qiskit v2.0, the subclassing may become impossible due to technical limitations,
+    and will certainly not be stored in a circuit.  This is due to the move of the data model 
+    to the Rust space to improve performance.
+  - |
+    The ``dag`` optional parameter in the constructor of :class:`DAGNode`
+    subclasses (namely :class:`DAGOpNode`), 
+    which has been unused and ignored since Qiskit v1.2, is now deprecated as of
+    Qiskit v1.4 and will be removed in Qiskit v2.0.
+  - |
+    The Multiple-Control-Multiple-Target (MCMT) class in 
+    :class:`~qiskit.circuit.library.generalized_gates.MCMT` is now deprecated
+    and replaced by :class:`.MCMTGate`, which is a proper :class:`.Gate` subclass. Using
+    a gate instead of a circuit allows the compiler to reason about the object at a higher
+    level of abstraction and unlocks the use of multiple synthesis plugins.
+  - |
+    The :mod:`qiskit.circuit.classicalfunction` module, and with it the
+    :class:`.ClassicalFunction` class and its related :func:`.classical_function`
+    and :class:`.BooleanExpression` utilities, have been deprecated as of 
+    Qiskit v1.4 and will be removed in Qiskit v2.0.
+    
+    This change is performed to avoid a 
+    dependency on the external library ``tweedledum``, which is no longer 
+    compatible with all of Qiskit's supported platforms and Python versions.
+    For a similar functionality please use the :class:`.PhaseOracle` which
+    is going to have an implementation that doesn't use ``tweedledum``, and
+    the ``BitFlipOracle`` which will be added in Qiskit v2.0.
+
+    Until ``BitFlipOracle`` is added, a phase-flip oracle can be converted
+    to a bit-flip oracle by conditioning it on the result qubit, and applying
+    Hadamard gates before and after the application of the oracle, as in the
+    following example (where the oracle is on ``qr_x`` and the result is on ``qr_y``):
+
+    .. code-block:: python
+    
+      from qiskit import QuantumRegister, QuantumCircuit
+      from qiskit.circuit.library.phase_oracle import PhaseOracle
+
+      bool_expr = "(x0 & x1 | ~x2) & x4"
+      qr_x = QuantumRegister(4, "x")
+      qr_y = QuantumRegister(1, "y")
+
+      bit_flip_oracle = QuantumCircuit(qr_x, qr_y)
+      phase_flip_oracle = PhaseOracle(bool_expr)
+      controlled_phase_flip_oracle = phase_flip_oracle.control(1)
+      bit_flip_oracle.h(qr_y)
+      bit_flip_oracle.compose(controlled_phase_flip_oracle, qubits=[*qr_y, *qr_x], inplace=True)
+      bit_flip_oracle.h(qr_y)
+
+      print(bit_flip_oracle)
+    
+    Which results in
+
+    .. code-block:: text
+    
+                ┌───────────────┐     
+      x_0: ─────┤0              ├─────
+                │               │     
+      x_1: ─────┤1              ├─────
+                │  Phase Oracle │     
+      x_2: ─────┤2              ├─────
+                │               │     
+      x_3: ─────┤3              ├─────
+           ┌───┐└───────┬───────┘┌───┐
+        y: ┤ H ├────────■────────┤ H ├
+           └───┘                 └───┘
+
+
+## releasenotes/notes/1.4/prepare-1.4.0-aee22d10333374c8.yaml [deprecations_providers]
+  - |
+    The :class:`.BackendV2Converter` class and  :func:`.convert_to_target` functions 
+    have been deprecated in Qiskit v1.4 following the deprecation of :class:`.BackendV1`.
+    The :func:`.convert_to_target` function is used to build a :class:`.Target` instance 
+    from a series of objects from the deprecated :class:`.BackendV1` workflow: 
+    :class:`.BackendConfiguration`, :class:`.BackendProperties` and :class:`.PulseDefaults`.
+    :class:`.BackendV2Converter` is used for converting :class:`.BackendV1` 
+    to :class:`.BackendV2`, and cannot be maintained once :class:`.BackendV1` is removed.
+  - |
+    The :meth:`.BasicSimulator.run_experiment` method has been deprecated 
+    and will be removed in Qiskit v2.0.
+    The method takes a :class:`.QasmQobjExperiment` as input argument, 
+    which has been deprecated together
+    with the :class:`.Qobj` class and other related functionality. 
+    You can call :meth:`.BasicSimulator.run` 
+    with a :class:`.QuantumCircuit` input instead.
+
+
+## releasenotes/notes/1.4/prepare-1.4.0-aee22d10333374c8.yaml [deprecations_synthesis]
+  - |
+    The signature of the argument ``atomic_evolution`` in the constructor of the classes
+    :class:`.LieTrotter`, :class:`.ProductFormula`, and 
+    :class:`.SuzukiTrotter` was modified in Qiskit v1.2 to improve the visualization
+    of the output circuit. The older signature has now been deprecated in favor of the 
+    new alternative. From Qiskit v2.0, only the new alternative will be valid.
+
+    To migrate, please modify the callable from
+    ``Callable[[Pauli | SparsePauliOp, float], QuantumCircuit]`` to
+    ``Callable[[QuantumCircuit, Pauli | SparsePauliOp, float], None]``.
+
+
+## releasenotes/notes/1.4/prepare-1.4.0-aee22d10333374c8.yaml [deprecations_transpiler]
+  - |
+    The :attr:`.DAGOpNode.sort_key`, :attr:`.DAGOutNode.sort_key`, and
+    :attr:`.DAGInNode.sort_key` attributes have been deprecated and will be
+    removed in the Qiskit v2.0 release. These attributes were originally used
+    as a lexicographical key for topological sorting nodes in a 
+    :class:`.DAGCircuit`. However, the key is no longer used for this
+    as the sorting is done internally in Rust code now. If you're using this
+    attribute, you can recreate the key from the other attributes
+    of a node. For example, you can use a function like::
+
+        def get_sort_key(node: DAGNode):
+            if isinstance(node, (DAGInNode, DAGOutNode)):
+                return str(node.wire)
+            return ",".join(
+                f"{dag.find_bit(q).index:04d}" for q in itertools.chain(node.qargs, node.cargs)
+            )
+
+    which will generate a string like the sort key does.
+  - |
+    The following uses of the :class:`.BackendProperties` object in the transpilation pipeline
+    have been deprecated as of Qiskit v1.4 and will be removed in Qiskit v2.0:
+
+    * ``backend_prop`` input argument in :class:`.DenseLayout`
+    * ``properties`` input argument in :class:`.VF2Layout`
+    * ``properties`` and ``coupling_map`` input arguments in :class:`.VF2PostLayout`. Note that ``coupling_map`` was only used in the presence of ``properties``.
+    * ``backend_props`` input argument in :class:`.UnitarySynthesis`
+    * ``backend_properties`` input argument in :class:`.PassManagerConfig`
+    * ``backend_properties`` in  :meth:`.Target.from_configuration`
+    * ``backend_properties`` in :func:`.generate_routing_passmanager`
+    * ``backend_properties`` in :func:`.generate_translation_passmanager`
+
+    The :class:`.BackendProperties` class has been deprecated since Qiskit v1.2, together with
+    other elements from the :class:`.BackendV1` workflow, and will be removed in Qiskit v2.0.
+    The alternative path for communicating hardware information to the transpilation argument is the
+    :class:`.Target` class, which can be set using the ``target`` input argument.
+    Specific instruction properties such as gate errors or durations can be added to a :class:`.Target` upon 
+    construction through the :meth:`.Target.add_instruction` method.
+
+    In the case of :func:`.generate_routing_passmanager` and :func:`.generate_translation_passmanager`,
+    the ``backend_properties`` argument is optional and is superseded when the required ``target`` 
+    argument is populated. Usage of the argument can safely be removed in 1.x as long as you were 
+    passing in a target, which was the recommended use.
+
+  - |
+    The Pulse deprecation in Qiskit v1.3, included calibration builder passes
+    such as :class:`.RXCalibrationBuilder`. The
+    :class:`.NormalizeRXAngle` pass is a requirement of :class:`.RXCalibrationBuilder`;
+    hence, it is being deprecated in Qiskit v1.4. The :func:`.rzx_templates`
+    function in the calibration module is also being deprecated as it is not used in our codebase.
+
+
+## releasenotes/notes/1.4/prepare-1.4.0-aee22d10333374c8.yaml [deprecations_visualization]
+  - |
+    The parameters ``show_idle`` and ``show_barrier`` in the timeline drawers are 
+    deprecated as of Qiskit v1.4. The alternatives are, respectively, the
+    ``idle_wires`` and ``plot_barriers`` parameters, introduced in Qiskit v1.1,
+    which are fully equivalent.
+    The legacy parameter names will be removed in Qiskit v2.0.
+  - |
+    In Qiskit v1.4, the timeline drawer :func:`~qiskit.visualization.timeline_drawer` function
+    will issue a deprecation warning if a ``target`` is not specified to get the duration
+    of instructions. From Qiskit v2.0 on, ``target`` will be required and
+    :func:`~qiskit.visualization.timeline_drawer` will fail if it is not specified.
+
+
+## releasenotes/notes/deprecate-backend-v1-followup-5b51d00ce512bd24.yaml [deprecations_primitives]
+  - |
+    Providing inputs of type :class:`.BackendV1` to the ``backend`` argument of 
+    :class:`.BackendSamplerV2` and :class:`.BackendEstimatorV2` is deprecated as of
+    Qiskit 1.4 and will be removed in Qiskit 2.0. Use an instance of :class:`.BackendV2`
+    instead.
+
+## releasenotes/notes/deprecate-backend-v1-followup-5b51d00ce512bd24.yaml [deprecations_providers]
+  - |
+    The error types :class:`.BackendPropertyError` and :class:`.BackendConfigurationError`
+    have been deprecated in Qiskit 1.4 and will be removed in Qiskit 2.0. These errors are
+    only used when retrieving items from the deprecated :class:`.BackendProperties` and
+    :class:`.BackendConfiguration` objects. 
+  - |
+    The classes :class:`.GateProperties`, :class:`.BackendStatus`, and :class:`qiskit.providers.models.JobStatus`,
+    which are part of the legacy :class:`.BackendV1` workflow, are now deprecated. 
+    These should have been deprecated in Qiskit 1.2 together with the related elements in :mod:`qiskit.providers.models`.
+
+## releasenotes/notes/deprecate-backend-v1-followup-5b51d00ce512bd24.yaml [deprecations_visualization]
+  - |
+    Providing inputs of type :class:`.BackendV1` to the ``backend`` argument of 
+    :func:`.plot_gate_map`, :func:`.plot_circuit_layout`, and :func:`.plot_error_map`
+    are deprecated as of  Qiskit 1.4 and will be removed in Qiskit 2.0. 
+    Use an instance of :class:`.BackendV2` instead.
+
+## releasenotes/notes/deprecate-backend-v1-followup-5b51d00ce512bd24.yaml [deprecations_misc]
+  - |
+    The use of positional arguments in the constructor of :class:`.Result`
+    is deprecated as of Qiskit 1.4, and will be disabled in Qiskit 2.0.
+    Please set all arguments using kwarg syntax, i.e: ``Result(backend_name="name", ....)``.
+    In addition to this, the ``qobj_id`` argument is deprecated and will no longer
+    be used in Qiskit 2.0. It will, however, still be possible to set ``qobj_id`` as a
+    generic kwarg, which will land in the metadata field with the other generic kwargs.
+
+## releasenotes/notes/fix-ace-qpyv1-609551d84531e016.yaml [upgrade]
+  - |
+    By default, :class:`.qpy.load` will now raise a :class:`.QpyError` when
+    called with a QPY payload that contains a :class:`.ScheduleBlock` object (either standalone or as part of
+    :attr:`.QuantumCircuit.calibrations`) which is using ``sympy`` for encoding
+    symbolic expressions. This
+    is because the payload is potentially vulnerable and should only be loaded
+    if you trust the contents. If you are certain that the payload is not malicious,
+    you can set the new ``trust_payload`` argument of :class:`.qpy.load` to
+    ``True``, and this will enable loading the payload.

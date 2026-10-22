@@ -1,0 +1,216 @@
+.....F.................................................................. [ 30%]
+.........................................F.............................. [ 61%]
+........................................................................ [ 92%]
+.................                                                        [100%]
+=================================== FAILURES ===================================
+________________________________ test_all_gates ________________________________
+
+    def test_all_gates():
+        """Test transpilation for all basis gates"""
+        provider = AliceBobLocalProvider()
+        backend = provider.get_backend('EMU:40Q:LOGICAL_TARGET')
+    
+        qiskit_gates = get_standard_gate_name_mapping()
+        skip_gates = [
+            # Trying to access this gates from the circuit attributes returns an
+            # error "'QuantumCircuit' object has no attribute '...'"
+            'c3sx',
+            'cu1',
+            'cu3',
+            'xx_minus_yy',
+            'xx_plus_yy',
+            'u1',
+            'u2',
+            'u3',
+            # This one is not a gate, just a float.
+            'global_phase',
+        ]
+        if sys.platform == 'darwin':
+            # For some reason, on macOS we have numerical instabilities with the
+            # Solovay Kitaev synthesis, with specific angles.
+            # For instance, a simple 1Q circuit with a RZ(5pi/4) gate fails to
+            # transpile with our logical backends, and typically raises :
+            #   ValueError('Input matrix is not orthogonal.')
+            # As a result, the synthesis currently fails for the gates below (this
+            # needs to be fixed).
+            skip_gates += [
+                'cry',
+                'rccx',
+                'rcccx',
+            ]
+    
+        def create_circuit_with_gate(instruction: Instruction):
+            if instruction.params:
+                # Most parameters are angles -> use pi/5.
+                # Except for the delay instruction, which expects an integer for
+                # param 't' -> use 10.
+                params = [
+                    10 if p.name == 't' else np.pi / 5 for p in instruction.params
+                ]
+            else:
+                params = []
+            circuit = QuantumCircuit(
+                instruction.num_qubits, instruction.num_clbits
+            )
+            args = (
+                params
+                + list(range(instruction.num_qubits))
+                + list(range(instruction.num_clbits))
+            )
+            # apply the gate
+            getattr(circuit, instruction.name)(*args)
+            return circuit
+    
+        errors = []
+        for name, i in qiskit_gates.items():
+            if name in skip_gates:
+                continue
+            try:
+                circ = create_circuit_with_gate(i)
+                _ = transpile(circ, backend=backend)
+            except Exception as e:
+                errors.append((name, e))
+>       assert not errors
+E       AssertionError: assert not [('dcx', QiskitError('Failed to decompose unitary')), ('ch', QiskitError('Failed to decompose unitary')), ('cp', Qiski...tary')), ('cry', QiskitError('Failed to decompose unitary')), ('crz', QiskitError('Failed to decompose unitary')), ...]
+
+tests/local/test_backend.py:193: AssertionError
+_________________________ test_conditional_instruction _________________________
+
+    def test_conditional_instruction() -> None:
+        # Noiseless backend, except the X gate that has a 100% Z-flip error
+        backend = ProcessorSimulator(_ConditioningProcessor())
+    
+        circ = QuantumCircuit(2, 2)
+        circ.initialize('++')
+        circ.measure_x(0, 0)
+        with circ.if_test((circ.clbits[0], 0)):
+            circ.x(1)
+        circ.measure_x(1, 1)
+>       assert backend.run(
+            transpile(circ, backend), shots=1
+        ).result().get_counts() == {'10': 1}
+E       AssertionError: assert {'00': 1} == {'10': 1}
+E         
+E         Left contains 1 more item:
+E         {'00': 1}
+E         Right contains 1 more item:
+E         {'10': 1}
+E         Use -v to get more diff
+
+tests/local/test_simulation.py:290: AssertionError
+=============================== warnings summary ===============================
+../venv/lib/python3.12/site-packages/_pytest/python.py:124
+  /venv/lib/python3.12/site-packages/_pytest/python.py:124: PytestRemovedIn10Warning: Passing a non-Collection iterable to parametrize is deprecated.
+  Test: tests/local/test_simulation.py::test_circuit, argvalues type: generator
+  Please convert to a list or tuple.
+  See https://docs.pytest.org/en/stable/deprecations.html#parametrize-iterators
+    metafunc.parametrize(*marker.args, **marker.kwargs, _param_mark=marker)
+
+../venv/lib/python3.12/site-packages/_pytest/python.py:124
+  /venv/lib/python3.12/site-packages/_pytest/python.py:124: PytestRemovedIn10Warning: Passing a non-Collection iterable to parametrize is deprecated.
+  Test: tests/local/test_simulation.py::test_qubit_ordering, argvalues type: generator
+  Please convert to a list or tuple.
+  See https://docs.pytest.org/en/stable/deprecations.html#parametrize-iterators
+    metafunc.parametrize(*marker.args, **marker.kwargs, _param_mark=marker)
+
+tests/local/test_backend.py::test_synthesize_rz
+tests/local/test_backend.py::test_all_gates
+tests/local/test_backend.py::test_do_nothing_on_mx
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_TARGET-generate_basic_circuit]
+tests/local/test_simulation.py::test_circuit[tup1-backend1]
+  /w/qiskit_alice_bob_provider/plugins/sk_synthesis.py:41: DeprecationWarning: The function ``qiskit.synthesis.discrete_basis.generate_basis_approximations.generate_basic_approximations()`` is deprecated as of Qiskit 2.3. It will be removed no earlier than 3 months after the release date. Use the SolovayKitaevDecomposition class directly, to generate, store, and load the basic approximations.
+    return generate_basic_approximations(basis_gates=basis_gates, depth=depth)
+
+tests/local/test_backend.py::test_synthesize_rz
+  /venv/lib/python3.12/site-packages/qiskit/synthesis/discrete_basis/solovay_kitaev.py:148: DeprecationWarning: It is suggested to pass basic_approximations in the binary format produced by SolovayKitaevDecomposition.save_basic_approximations, which is more performant than other formats. Passing a .npy format is deprecated since Qiskit 2.3 and support will be removed no sooner than 3 months after the release date.
+    warnings.warn(
+
+tests/local/test_control_flow_operators.py: 10 warnings
+tests/test_custom_instructions.py: 8 warnings
+  /venv/lib/python3.12/site-packages/qiskit/circuit/duration.py:37: UserWarning: Duration is rounded to 1 [dt] = 1.000000e-09 [s] from 6.250000e-10 [s]
+    warnings.warn(
+
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_basic_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_if_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_while_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_basic_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_if_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_while_circuit]
+  /venv/lib/python3.12/site-packages/qiskit/circuit/duration.py:37: UserWarning: Duration is rounded to 388 [dt] = 3.880000e-07 [s] from 3.880699e-07 [s]
+    warnings.warn(
+
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_if_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_if_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_TARGET-generate_if_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_NOISELESS-generate_if_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:15Q:LOGICAL_EARLY-generate_if_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_if_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:CUSTOM_LOGICAL-generate_if_circuit]
+  /w/tests/local/test_control_flow_operators.py:114: DeprecationWarning: Treating CircuitInstruction as an iterable is deprecated legacy behavior since Qiskit 1.2, and will be removed in Qiskit 3.0. Instead, use the `operation`, `qubits` and `clbits` named attributes.
+    assert any(instr for instr in circuit.data if instr.name == 'if_else')
+
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_while_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_while_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_TARGET-generate_while_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_NOISELESS-generate_while_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:15Q:LOGICAL_EARLY-generate_while_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_while_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:CUSTOM_LOGICAL-generate_while_circuit]
+  /w/tests/local/test_control_flow_operators.py:116: DeprecationWarning: Treating CircuitInstruction as an iterable is deprecated legacy behavior since Qiskit 1.2, and will be removed in Qiskit 3.0. Instead, use the `operation`, `qubits` and `clbits` named attributes.
+    assert any(
+
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_for_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_for_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_TARGET-generate_for_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_NOISELESS-generate_for_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:15Q:LOGICAL_EARLY-generate_for_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_for_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:CUSTOM_LOGICAL-generate_for_circuit]
+  /w/tests/local/test_control_flow_operators.py:120: DeprecationWarning: Treating CircuitInstruction as an iterable is deprecated legacy behavior since Qiskit 1.2, and will be removed in Qiskit 3.0. Instead, use the `operation`, `qubits` and `clbits` named attributes.
+    assert any(instr for instr in circuit.data if instr.name == 'for_loop')
+
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:6Q:PHYSICAL_CATS-generate_switch_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:PHYSICAL_CATS-generate_switch_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_TARGET-generate_switch_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:40Q:LOGICAL_NOISELESS-generate_switch_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:15Q:LOGICAL_EARLY-generate_switch_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_switch_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:CUSTOM_LOGICAL-generate_switch_circuit]
+  /w/tests/local/test_control_flow_operators.py:122: DeprecationWarning: Treating CircuitInstruction as an iterable is deprecated legacy behavior since Qiskit 1.2, and will be removed in Qiskit 3.0. Instead, use the `operation`, `qubits` and `clbits` named attributes.
+    assert any(
+
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_basic_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_if_circuit]
+tests/local/test_control_flow_operators.py::test_circuit_runs_on_simulators[EMU:1Q:LESCANNE_2020-generate_while_circuit]
+  /venv/lib/python3.12/site-packages/qiskit/circuit/duration.py:37: UserWarning: Duration is rounded to 339 [dt] = 3.390000e-07 [s] from 3.393533e-07 [s]
+    warnings.warn(
+
+tests/local/test_scheduling.py::test_circuit[tup0-proc0]
+tests/local/test_scheduling.py::test_circuit[tup1-proc1]
+tests/local/test_scheduling.py::test_circuit[tup2-proc2]
+tests/local/test_scheduling.py::test_circuit[tup3-proc3]
+  /w/tests/local/test_scheduling.py:79: DeprecationWarning: The property ``qiskit.circuit.quantumcircuit.QuantumCircuit.duration`` is deprecated as of Qiskit 1.3.0. It will be removed in Qiskit 3.0.0.
+    assert transpiled.duration == expected_duration
+
+tests/local/test_simulation.py::test_memory_experiment
+tests/local/test_simulation.py::test_memory_without_parameter
+  /venv/lib/python3.12/site-packages/qiskit/circuit/duration.py:37: UserWarning: Duration is rounded to 0 [dt] = 0.000000e+00 [s] from 2.000000e-06 [s]
+    warnings.warn(
+
+tests/local/test_simulation.py: 12 warnings
+  /usr/local/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=308) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+tests/local/test_simulation.py::test_interpolated_cat
+  /w/qiskit_alice_bob_provider/local/readout_errors.py:71: UserWarning: Qubit(s) (0,) already contain a readout error, cannot add another one. The readout error of instruction mz will be ignored.
+    warnings.warn(
+
+tests/local/test_simulation.py::test_interpolated_cat
+  /w/qiskit_alice_bob_provider/local/readout_errors.py:71: UserWarning: Qubit(s) (1,) already contain a readout error, cannot add another one. The readout error of instruction mz will be ignored.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/local/test_backend.py::test_all_gates - AssertionError: assert n...
+FAILED tests/local/test_simulation.py::test_conditional_instruction - Asserti...
+2 failed, 231 passed, 83 warnings in 2.76s

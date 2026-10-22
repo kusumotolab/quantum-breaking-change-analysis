@@ -1,0 +1,1979 @@
+................FFFFF...FF.............................................. [ 41%]
+..................................................FFF...FFFF.F.......... [ 83%]
+..FFF....FFF......FFF....FFF                                             [100%]
+=================================== FAILURES ===================================
+_____________ TestINEQR.test_number_pixels[img_dims0-pixel_vals0] ______________
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7aa21db9ee10>
+img_dims = (4, 2), pixel_vals = [[[250, 251, 252, 253, 254], [251, 252]]]
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals",
+        [((4, 2), [[list(range(250, 255)), list(range(251, 253))]])],
+    )
+    def test_number_pixels(self, img_dims, pixel_vals):
+        """Tests if the number of pixels is the same as the image dimension."""
+        with raises(
+            ValueError,
+            match=r"No. of pixels \(\[\d+\]\) "
+            r"in each pixel_lists in pixel_vals must be equal to the "
+            r"product of image dimensions \d.",
+        ):
+>           _ = INEQR(img_dims, pixel_vals)
+
+tests/data_encoder/image_representations/test_ineqr.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+piqture/data_encoder/image_representations/ineqr.py:40: in __init__
+    NEQR.__init__(self, img_dims, pixel_vals, max_color_intensity)
+piqture/data_encoder/image_representations/neqr.py:32: in __init__
+    ImageEmbedding.__init__(self, img_dims, pixel_vals, colored=False)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <piqture.data_encoder.image_representations.ineqr.INEQR object at 0x7aa21da611d0>
+img_dims = (4, 2), pixel_vals = [[[250, 251, 252, 253, 254], [251, 252]]]
+colored = False
+
+    def __init__(
+        self, img_dims: tuple[int, ...], pixel_vals: list[list], colored: bool = False
+    ):
+        if not all((isinstance(dims, int) for dims in img_dims)) or not isinstance(
+            img_dims, tuple
+        ):
+            raise TypeError("Input img_dims must be of the type tuple[int, ...].")
+        self.validate_image_dimensions(img_dims)
+    
+        if not all(isinstance(pixels, list) for pixels in pixel_vals) or not isinstance(
+            pixel_vals, list
+        ):
+            raise TypeError("Input pixel_vals must be of the type list[list].")
+>       pixel_vals = np.array(pixel_vals)
+E       ValueError: setting an array element with a sequence. The requested array has an inhomogeneous shape after 2 dimensions. The detected shape was (1, 2) + inhomogeneous part.
+
+piqture/data_encoder/image_representations/image_embedding.py:40: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7aa21db9ee10>
+img_dims = (4, 2), pixel_vals = [[[250, 251, 252, 253, 254], [251, 252]]]
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals",
+        [((4, 2), [[list(range(250, 255)), list(range(251, 253))]])],
+    )
+    def test_number_pixels(self, img_dims, pixel_vals):
+        """Tests if the number of pixels is the same as the image dimension."""
+>       with raises(
+            ValueError,
+            match=r"No. of pixels \(\[\d+\]\) "
+            r"in each pixel_lists in pixel_vals must be equal to the "
+            r"product of image dimensions \d.",
+        ):
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'No. of pixels \\(\\[\\d+\\]\\) in each pixel_lists in pixel_vals must be equal to the product of image dimensions \\d.'
+E        Input: 'setting an array element with a sequence. The requested array has an inhomogeneous shape after 2 dimensions. The detected shape was (1, 2) + inhomogeneous part.'
+
+tests/data_encoder/image_representations/test_ineqr.py:127: AssertionError
+______________ TestINEQR.test_pixel_value[img_dims0-pixel_vals0] _______________
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7aa21db9e490>
+img_dims = (4, 2), pixel_vals = [[[128, 64, 1, 2], [0, 0, 0, 1]]]
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals",
+        [((4, 2), [[[128, 64, 1, 2], [0, 0, 0, 1]]])],
+    )
+    def test_pixel_value(
+        self,
+        img_dims,
+        pixel_vals,
+    ):
+        """Tests the circuit received after pixel value embedding."""
+        ineqr_object = INEQR(img_dims, pixel_vals)
+        feature_dims = int(math.log(img_dims[1], 2)) + int(math.log(img_dims[0], 2))
+    
+        mock_circuit = QuantumCircuit(feature_dims + COLOR_QUBITS)
+        test_circuit = QuantumCircuit(feature_dims + COLOR_QUBITS)
+    
+        for _, y_val in enumerate(pixel_vals[0]):
+            for _, x_val in enumerate(y_val):
+                mock_circuit.clear()
+                test_circuit.clear()
+    
+                pixel_val_bin = f"{int(x_val):0>8b}"
+                for index, val in enumerate(pixel_val_bin):
+                    if val == "1":
+>                       test_circuit.mct(
+                            control_qubits=list(range(3)), target_qubit=3 + index
+                        )
+E                       AttributeError: 'QuantumCircuit' object has no attribute 'mct'
+
+tests/data_encoder/image_representations/test_ineqr.py:159: AttributeError
+___________ TestINEQR.test_ineqr[img_dims0-pixel_vals0-circuit_4_2] ____________
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7aa21db9fed0>
+request = <FixtureRequest for <Function test_ineqr[img_dims0-pixel_vals0-circuit_4_2]>>
+img_dims = (4, 2), pixel_vals = [[[128, 64, 1, 2], [0, 0, 0, 1]]]
+resulting_circuit = 'circuit_4_2'
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals, resulting_circuit",
+        [
+            ((4, 2), [[[128, 64, 1, 2], [0, 0, 0, 1]]], "circuit_4_2"),
+            ((2, 4), [[[128, 64], [1, 2], [0, 0], [0, 1]]], "circuit_4_2"),
+            ((2, 2), [[[40, 128], [65, 2]]], "circuit_2_2"),
+        ],
+    )
+    def test_ineqr(self, request, img_dims, pixel_vals, resulting_circuit):
+        """Tests the final INEQR circuit."""
+        ineqr_object = INEQR(img_dims, pixel_vals)
+        feature_dims = int(math.log(img_dims[1], 2)) + int(math.log(img_dims[0], 2))
+        mock_circuit = QuantumCircuit(feature_dims + COLOR_QUBITS)
+    
+>       resulting_circuit = request.getfixturevalue(resulting_circuit)
+
+tests/data_encoder/image_representations/test_ineqr.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:547: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:566: in _get_active_fixturedef
+    self._compute_fixture_value(fixturedef)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:652: in _compute_fixture_value
+    fixturedef.execute(request=subrequest)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:1095: in execute
+    result = ihook.pytest_fixture_setup(fixturedef=self, request=request)
+/venv/lib/python3.11/site-packages/pluggy/_hooks.py:513: in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+/venv/lib/python3.11/site-packages/pluggy/_manager.py:120: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+/venv/lib/python3.11/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:1149: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:923: in call_fixture_func
+    fixture_result = fixturefunc(**kwargs)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @pytest.fixture
+    def circuit_4_2():
+        """Circuit fixture for img_dims (4, 2)"""
+        circuit = QuantumCircuit(3 + COLOR_QUBITS)
+        circuit.h(range(3))
+        # Pixel vals = [[128, 64, 1, 2], [0, 0, 0, 1]]
+        # Pixel-000
+        circuit.x([0, 1, 2])
+>       circuit.mct(control_qubits=list(range(3)), target_qubit=3)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'mct'
+
+tests/data_encoder/image_representations/test_ineqr.py:60: AttributeError
+___________ TestINEQR.test_ineqr[img_dims1-pixel_vals1-circuit_4_2] ____________
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7aa21dbe3c10>
+request = <FixtureRequest for <Function test_ineqr[img_dims1-pixel_vals1-circuit_4_2]>>
+img_dims = (2, 4), pixel_vals = [[[128, 64], [1, 2], [0, 0], [0, 1]]]
+resulting_circuit = 'circuit_4_2'
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals, resulting_circuit",
+        [
+            ((4, 2), [[[128, 64, 1, 2], [0, 0, 0, 1]]], "circuit_4_2"),
+            ((2, 4), [[[128, 64], [1, 2], [0, 0], [0, 1]]], "circuit_4_2"),
+            ((2, 2), [[[40, 128], [65, 2]]], "circuit_2_2"),
+        ],
+    )
+    def test_ineqr(self, request, img_dims, pixel_vals, resulting_circuit):
+        """Tests the final INEQR circuit."""
+        ineqr_object = INEQR(img_dims, pixel_vals)
+        feature_dims = int(math.log(img_dims[1], 2)) + int(math.log(img_dims[0], 2))
+        mock_circuit = QuantumCircuit(feature_dims + COLOR_QUBITS)
+    
+>       resulting_circuit = request.getfixturevalue(resulting_circuit)
+
+tests/data_encoder/image_representations/test_ineqr.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:547: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:566: in _get_active_fixturedef
+    self._compute_fixture_value(fixturedef)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:652: in _compute_fixture_value
+    fixturedef.execute(request=subrequest)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:1095: in execute
+    result = ihook.pytest_fixture_setup(fixturedef=self, request=request)
+/venv/lib/python3.11/site-packages/pluggy/_hooks.py:513: in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+/venv/lib/python3.11/site-packages/pluggy/_manager.py:120: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+/venv/lib/python3.11/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:1149: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:923: in call_fixture_func
+    fixture_result = fixturefunc(**kwargs)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @pytest.fixture
+    def circuit_4_2():
+        """Circuit fixture for img_dims (4, 2)"""
+        circuit = QuantumCircuit(3 + COLOR_QUBITS)
+        circuit.h(range(3))
+        # Pixel vals = [[128, 64, 1, 2], [0, 0, 0, 1]]
+        # Pixel-000
+        circuit.x([0, 1, 2])
+>       circuit.mct(control_qubits=list(range(3)), target_qubit=3)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'mct'
+
+tests/data_encoder/image_representations/test_ineqr.py:60: AttributeError
+___________ TestINEQR.test_ineqr[img_dims2-pixel_vals2-circuit_2_2] ____________
+
+self = <tests.data_encoder.image_representations.test_ineqr.TestINEQR object at 0x7aa21db902d0>
+request = <FixtureRequest for <Function test_ineqr[img_dims2-pixel_vals2-circuit_2_2]>>
+img_dims = (2, 2), pixel_vals = [[[40, 128], [65, 2]]]
+resulting_circuit = 'circuit_2_2'
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals, resulting_circuit",
+        [
+            ((4, 2), [[[128, 64, 1, 2], [0, 0, 0, 1]]], "circuit_4_2"),
+            ((2, 4), [[[128, 64], [1, 2], [0, 0], [0, 1]]], "circuit_4_2"),
+            ((2, 2), [[[40, 128], [65, 2]]], "circuit_2_2"),
+        ],
+    )
+    def test_ineqr(self, request, img_dims, pixel_vals, resulting_circuit):
+        """Tests the final INEQR circuit."""
+        ineqr_object = INEQR(img_dims, pixel_vals)
+        feature_dims = int(math.log(img_dims[1], 2)) + int(math.log(img_dims[0], 2))
+        mock_circuit = QuantumCircuit(feature_dims + COLOR_QUBITS)
+    
+>       resulting_circuit = request.getfixturevalue(resulting_circuit)
+
+tests/data_encoder/image_representations/test_ineqr.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:547: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:566: in _get_active_fixturedef
+    self._compute_fixture_value(fixturedef)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:652: in _compute_fixture_value
+    fixturedef.execute(request=subrequest)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:1095: in execute
+    result = ihook.pytest_fixture_setup(fixturedef=self, request=request)
+/venv/lib/python3.11/site-packages/pluggy/_hooks.py:513: in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+/venv/lib/python3.11/site-packages/pluggy/_manager.py:120: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+/venv/lib/python3.11/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:1149: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+/venv/lib/python3.11/site-packages/_pytest/fixtures.py:923: in call_fixture_func
+    fixture_result = fixturefunc(**kwargs)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @pytest.fixture
+    def circuit_2_2():
+        """Circuit fixture for img_dims (2, 2)"""
+        circuit = QuantumCircuit(2 + COLOR_QUBITS)
+        circuit.h(range(2))
+        # Pixel vals = [[40, 128], [65, 2]]
+        # Pixel-00
+        circuit.x([0, 1])
+>       circuit.mct(control_qubits=list(range(2)), target_qubit=2 + 2)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'mct'
+
+tests/data_encoder/image_representations/test_ineqr.py:34: AttributeError
+_____________ TestNEQR.test_pixel_value[img_dims0-pixel_vals0-255] _____________
+
+self = <tests.data_encoder.image_representations.test_neqr.TestNEQR object at 0x7aa21dbc50d0>
+img_dims = (2, 2), pixel_vals = [[235, 236, 237, 238]]
+max_color_intensity = 255
+neqr_pixel_value = <function neqr_pixel_value_fixture.<locals>._circuit at 0x7aa21daceb60>
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals, max_color_intensity",
+        [((2, 2), [list(range(235, 239))], MAX_COLOR_INTENSITY)],
+    )
+    def test_pixel_value(
+        self, img_dims, pixel_vals, max_color_intensity, neqr_pixel_value
+    ):
+        """Tests the circuit received after pixel value embedding."""
+        neqr_object = NEQR(img_dims, pixel_vals, max_color_intensity)
+        color_qubits = int(np.ceil(math.log(max_color_intensity, 2)))
+        mock_circuit = QuantumCircuit(int(math.prod(img_dims)) + color_qubits)
+    
+        for _, pixel_val in enumerate(pixel_vals[0]):
+            mock_circuit.clear()
+>           test_circuit = neqr_pixel_value(img_dims, pixel_val, color_qubits)
+
+tests/data_encoder/image_representations/test_neqr.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+img_dims = (2, 2), pixel_val = 235, color_qubits = 8
+
+    def _circuit(img_dims, pixel_val, color_qubits):
+        feature_dim = int(np.sqrt(math.prod(img_dims)))
+        pixel_val_bin = f"{int(pixel_val):0>8b}"
+        test_circuit = QuantumCircuit(int(math.prod(img_dims)) + color_qubits)
+    
+        # Add gates to test_circuit
+        for index, color in enumerate(pixel_val_bin):
+            if color == "1":
+>               test_circuit.mct(list(range(feature_dim)), feature_dim + index)
+E               AttributeError: 'QuantumCircuit' object has no attribute 'mct'
+
+tests/data_encoder/image_representations/test_neqr.py:37: AttributeError
+________________ TestNEQR.test_neqr[img_dims0-pixel_vals0-255] _________________
+
+self = <tests.data_encoder.image_representations.test_neqr.TestNEQR object at 0x7aa21dbc5a10>
+img_dims = (2, 2), pixel_vals = [[1, 2, 3, 4]], max_color_intensity = 255
+circuit_pixel_position = <function circuit_pixel_position_fixture.<locals>._circuit at 0x7aa21dacf100>
+neqr_pixel_value = <function neqr_pixel_value_fixture.<locals>._circuit at 0x7aa21dacc040>
+
+    @pytest.mark.parametrize(
+        "img_dims, pixel_vals, max_color_intensity",
+        [((2, 2), [list(range(1, 5))], MAX_COLOR_INTENSITY)],
+    )
+    def test_neqr(
+        self,
+        img_dims,
+        pixel_vals,
+        max_color_intensity,
+        circuit_pixel_position,
+        neqr_pixel_value,
+    ):
+        """Tests the final NEQR circuit."""
+        neqr_object = NEQR(img_dims, pixel_vals, max_color_intensity)
+        color_qubits = int(np.ceil(math.log(max_color_intensity, 2)))
+        mock_circuit = QuantumCircuit(int(math.prod(img_dims)) + color_qubits)
+    
+        test_circuit = QuantumCircuit(int(math.prod(img_dims)) + color_qubits)
+        test_circuit.h(list(range(int(np.sqrt(math.prod(img_dims))))))
+        for index, pixel_val in enumerate(pixel_vals[0]):
+            pixel_pos_binary = f"{index:0>2b}"
+            mock_circuit.clear()
+            test_circuit.compose(
+                circuit_pixel_position(img_dims, pixel_pos_binary), inplace=True
+            )
+            test_circuit.compose(
+>               neqr_pixel_value(img_dims, pixel_val, color_qubits), inplace=True
+            )
+
+tests/data_encoder/image_representations/test_neqr.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+img_dims = (2, 2), pixel_val = 1, color_qubits = 8
+
+    def _circuit(img_dims, pixel_val, color_qubits):
+        feature_dim = int(np.sqrt(math.prod(img_dims)))
+        pixel_val_bin = f"{int(pixel_val):0>8b}"
+        test_circuit = QuantumCircuit(int(math.prod(img_dims)) + color_qubits)
+    
+        # Add gates to test_circuit
+        for index, color in enumerate(pixel_val_bin):
+            if color == "1":
+>               test_circuit.mct(list(range(feature_dim)), feature_dim + index)
+E               AttributeError: 'QuantumCircuit' object has no attribute 'mct'
+
+tests/data_encoder/image_representations/test_neqr.py:37: AttributeError
+____________ TestMERA.test_mera_backbone[2-None-False-real_general] ____________
+
+self = <tests.tensor_networks.test_mera.TestMERA object at 0x7aa21da8b050>
+num_qubits = 2, layer_depth = None, complex_structure = False
+parameterization = 'real_general'
+mera_circuit = <function mera_circuit_fixture.<locals>._mera_circuit at 0x7aa21d969760>
+
+    @pytest.mark.parametrize(
+        "num_qubits, layer_depth, complex_structure, parameterization",
+        [
+            (2, None, False, "real_general"),
+            (3, None, False, "real_general"),
+            (4, None, False, "real_general"),
+            (2, None, False, "real_simple"),
+            (3, None, False, "real_simple"),
+            (4, None, False, "real_simple"),
+            (2, None, True, "complex_general"),
+            (3, None, True, "complex_general"),
+            (4, None, True, "complex_general"),
+            (5, None, False, "real_general"),
+            (5, None, False, "real_simple"),
+            (5, None, True, "complex_general"),
+            (5, None, True, "complex_simple"),
+        ],
+    )
+    def test_mera_backbone(
+        self, num_qubits, layer_depth, complex_structure, parameterization, mera_circuit
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mera_backbone circuit with real and complex parameterization."""
+        # Add test cases when layer_depth is not None.
+        parameterization_mapper = {
+            "real_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "complex_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "real_general": [
+                ParameterVector("test", 20 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+            "complex_general": [
+                ParameterVector("test", 15 * 10 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+        }
+    
+>       test_circuit = mera_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mera.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mera.py:42: in _mera_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5])]
+
+    @staticmethod
+    def real_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of real gates only, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(np.pi / 2, 0)
+        block.rz(np.pi / 2, 1)
+        block.ry(np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:154: AttributeError
+____________ TestMERA.test_mera_backbone[3-None-False-real_general] ____________
+
+self = <tests.tensor_networks.test_mera.TestMERA object at 0x7aa21da8ae90>
+num_qubits = 3, layer_depth = None, complex_structure = False
+parameterization = 'real_general'
+mera_circuit = <function mera_circuit_fixture.<locals>._mera_circuit at 0x7aa21d7c6480>
+
+    @pytest.mark.parametrize(
+        "num_qubits, layer_depth, complex_structure, parameterization",
+        [
+            (2, None, False, "real_general"),
+            (3, None, False, "real_general"),
+            (4, None, False, "real_general"),
+            (2, None, False, "real_simple"),
+            (3, None, False, "real_simple"),
+            (4, None, False, "real_simple"),
+            (2, None, True, "complex_general"),
+            (3, None, True, "complex_general"),
+            (4, None, True, "complex_general"),
+            (5, None, False, "real_general"),
+            (5, None, False, "real_simple"),
+            (5, None, True, "complex_general"),
+            (5, None, True, "complex_simple"),
+        ],
+    )
+    def test_mera_backbone(
+        self, num_qubits, layer_depth, complex_structure, parameterization, mera_circuit
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mera_backbone circuit with real and complex parameterization."""
+        # Add test cases when layer_depth is not None.
+        parameterization_mapper = {
+            "real_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "complex_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "real_general": [
+                ParameterVector("test", 20 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+            "complex_general": [
+                ParameterVector("test", 15 * 10 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+        }
+    
+>       test_circuit = mera_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mera.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mera.py:50: in _mera_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5])]
+
+    @staticmethod
+    def real_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of real gates only, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(np.pi / 2, 0)
+        block.rz(np.pi / 2, 1)
+        block.ry(np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:154: AttributeError
+____________ TestMERA.test_mera_backbone[4-None-False-real_general] ____________
+
+self = <tests.tensor_networks.test_mera.TestMERA object at 0x7aa21da8b7d0>
+num_qubits = 4, layer_depth = None, complex_structure = False
+parameterization = 'real_general'
+mera_circuit = <function mera_circuit_fixture.<locals>._mera_circuit at 0x7aa21d757880>
+
+    @pytest.mark.parametrize(
+        "num_qubits, layer_depth, complex_structure, parameterization",
+        [
+            (2, None, False, "real_general"),
+            (3, None, False, "real_general"),
+            (4, None, False, "real_general"),
+            (2, None, False, "real_simple"),
+            (3, None, False, "real_simple"),
+            (4, None, False, "real_simple"),
+            (2, None, True, "complex_general"),
+            (3, None, True, "complex_general"),
+            (4, None, True, "complex_general"),
+            (5, None, False, "real_general"),
+            (5, None, False, "real_simple"),
+            (5, None, True, "complex_general"),
+            (5, None, True, "complex_simple"),
+        ],
+    )
+    def test_mera_backbone(
+        self, num_qubits, layer_depth, complex_structure, parameterization, mera_circuit
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mera_backbone circuit with real and complex parameterization."""
+        # Add test cases when layer_depth is not None.
+        parameterization_mapper = {
+            "real_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "complex_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "real_general": [
+                ParameterVector("test", 20 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+            "complex_general": [
+                ParameterVector("test", 15 * 10 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+        }
+    
+>       test_circuit = mera_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mera.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mera.py:72: in _mera_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5])]
+
+    @staticmethod
+    def real_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of real gates only, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(np.pi / 2, 0)
+        block.rz(np.pi / 2, 1)
+        block.ry(np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:154: AttributeError
+___________ TestMERA.test_mera_backbone[2-None-True-complex_general] ___________
+
+self = <tests.tensor_networks.test_mera.TestMERA object at 0x7aa21da990d0>
+num_qubits = 2, layer_depth = None, complex_structure = True
+parameterization = 'complex_general'
+mera_circuit = <function mera_circuit_fixture.<locals>._mera_circuit at 0x7aa21d65e700>
+
+    @pytest.mark.parametrize(
+        "num_qubits, layer_depth, complex_structure, parameterization",
+        [
+            (2, None, False, "real_general"),
+            (3, None, False, "real_general"),
+            (4, None, False, "real_general"),
+            (2, None, False, "real_simple"),
+            (3, None, False, "real_simple"),
+            (4, None, False, "real_simple"),
+            (2, None, True, "complex_general"),
+            (3, None, True, "complex_general"),
+            (4, None, True, "complex_general"),
+            (5, None, False, "real_general"),
+            (5, None, False, "real_simple"),
+            (5, None, True, "complex_general"),
+            (5, None, True, "complex_simple"),
+        ],
+    )
+    def test_mera_backbone(
+        self, num_qubits, layer_depth, complex_structure, parameterization, mera_circuit
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mera_backbone circuit with real and complex parameterization."""
+        # Add test cases when layer_depth is not None.
+        parameterization_mapper = {
+            "real_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "complex_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "real_general": [
+                ParameterVector("test", 20 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+            "complex_general": [
+                ParameterVector("test", 15 * 10 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+        }
+    
+>       test_circuit = mera_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mera.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mera.py:42: in _mera_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+___________ TestMERA.test_mera_backbone[3-None-True-complex_general] ___________
+
+self = <tests.tensor_networks.test_mera.TestMERA object at 0x7aa21da98050>
+num_qubits = 3, layer_depth = None, complex_structure = True
+parameterization = 'complex_general'
+mera_circuit = <function mera_circuit_fixture.<locals>._mera_circuit at 0x7aa21d649800>
+
+    @pytest.mark.parametrize(
+        "num_qubits, layer_depth, complex_structure, parameterization",
+        [
+            (2, None, False, "real_general"),
+            (3, None, False, "real_general"),
+            (4, None, False, "real_general"),
+            (2, None, False, "real_simple"),
+            (3, None, False, "real_simple"),
+            (4, None, False, "real_simple"),
+            (2, None, True, "complex_general"),
+            (3, None, True, "complex_general"),
+            (4, None, True, "complex_general"),
+            (5, None, False, "real_general"),
+            (5, None, False, "real_simple"),
+            (5, None, True, "complex_general"),
+            (5, None, True, "complex_simple"),
+        ],
+    )
+    def test_mera_backbone(
+        self, num_qubits, layer_depth, complex_structure, parameterization, mera_circuit
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mera_backbone circuit with real and complex parameterization."""
+        # Add test cases when layer_depth is not None.
+        parameterization_mapper = {
+            "real_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "complex_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "real_general": [
+                ParameterVector("test", 20 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+            "complex_general": [
+                ParameterVector("test", 15 * 10 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+        }
+    
+>       test_circuit = mera_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mera.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mera.py:50: in _mera_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+___________ TestMERA.test_mera_backbone[4-None-True-complex_general] ___________
+
+self = <tests.tensor_networks.test_mera.TestMERA object at 0x7aa21da98510>
+num_qubits = 4, layer_depth = None, complex_structure = True
+parameterization = 'complex_general'
+mera_circuit = <function mera_circuit_fixture.<locals>._mera_circuit at 0x7aa21d649c60>
+
+    @pytest.mark.parametrize(
+        "num_qubits, layer_depth, complex_structure, parameterization",
+        [
+            (2, None, False, "real_general"),
+            (3, None, False, "real_general"),
+            (4, None, False, "real_general"),
+            (2, None, False, "real_simple"),
+            (3, None, False, "real_simple"),
+            (4, None, False, "real_simple"),
+            (2, None, True, "complex_general"),
+            (3, None, True, "complex_general"),
+            (4, None, True, "complex_general"),
+            (5, None, False, "real_general"),
+            (5, None, False, "real_simple"),
+            (5, None, True, "complex_general"),
+            (5, None, True, "complex_simple"),
+        ],
+    )
+    def test_mera_backbone(
+        self, num_qubits, layer_depth, complex_structure, parameterization, mera_circuit
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mera_backbone circuit with real and complex parameterization."""
+        # Add test cases when layer_depth is not None.
+        parameterization_mapper = {
+            "real_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "complex_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "real_general": [
+                ParameterVector("test", 20 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+            "complex_general": [
+                ParameterVector("test", 15 * 10 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+        }
+    
+>       test_circuit = mera_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mera.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mera.py:72: in _mera_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+____________ TestMERA.test_mera_backbone[5-None-False-real_general] ____________
+
+self = <tests.tensor_networks.test_mera.TestMERA object at 0x7aa21da98810>
+num_qubits = 5, layer_depth = None, complex_structure = False
+parameterization = 'real_general'
+mera_circuit = <function mera_circuit_fixture.<locals>._mera_circuit at 0x7aa21d6da3e0>
+
+    @pytest.mark.parametrize(
+        "num_qubits, layer_depth, complex_structure, parameterization",
+        [
+            (2, None, False, "real_general"),
+            (3, None, False, "real_general"),
+            (4, None, False, "real_general"),
+            (2, None, False, "real_simple"),
+            (3, None, False, "real_simple"),
+            (4, None, False, "real_simple"),
+            (2, None, True, "complex_general"),
+            (3, None, True, "complex_general"),
+            (4, None, True, "complex_general"),
+            (5, None, False, "real_general"),
+            (5, None, False, "real_simple"),
+            (5, None, True, "complex_general"),
+            (5, None, True, "complex_simple"),
+        ],
+    )
+    def test_mera_backbone(
+        self, num_qubits, layer_depth, complex_structure, parameterization, mera_circuit
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mera_backbone circuit with real and complex parameterization."""
+        # Add test cases when layer_depth is not None.
+        parameterization_mapper = {
+            "real_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "complex_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "real_general": [
+                ParameterVector("test", 20 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+            "complex_general": [
+                ParameterVector("test", 15 * 10 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+        }
+    
+>       test_circuit = mera_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mera.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mera.py:99: in _mera_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5])]
+
+    @staticmethod
+    def real_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of real gates only, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(np.pi / 2, 0)
+        block.rz(np.pi / 2, 1)
+        block.ry(np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:154: AttributeError
+___________ TestMERA.test_mera_backbone[5-None-True-complex_general] ___________
+
+self = <tests.tensor_networks.test_mera.TestMERA object at 0x7aa21da9b050>
+num_qubits = 5, layer_depth = None, complex_structure = True
+parameterization = 'complex_general'
+mera_circuit = <function mera_circuit_fixture.<locals>._mera_circuit at 0x7aa21d599a80>
+
+    @pytest.mark.parametrize(
+        "num_qubits, layer_depth, complex_structure, parameterization",
+        [
+            (2, None, False, "real_general"),
+            (3, None, False, "real_general"),
+            (4, None, False, "real_general"),
+            (2, None, False, "real_simple"),
+            (3, None, False, "real_simple"),
+            (4, None, False, "real_simple"),
+            (2, None, True, "complex_general"),
+            (3, None, True, "complex_general"),
+            (4, None, True, "complex_general"),
+            (5, None, False, "real_general"),
+            (5, None, False, "real_simple"),
+            (5, None, True, "complex_general"),
+            (5, None, True, "complex_simple"),
+        ],
+    )
+    def test_mera_backbone(
+        self, num_qubits, layer_depth, complex_structure, parameterization, mera_circuit
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mera_backbone circuit with real and complex parameterization."""
+        # Add test cases when layer_depth is not None.
+        parameterization_mapper = {
+            "real_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "complex_simple": [
+                ParameterVector("test", 10 * num_qubits - 1),
+                TwoQubitUnitary().simple_parameterization,
+            ],
+            "real_general": [
+                ParameterVector("test", 20 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+            "complex_general": [
+                ParameterVector("test", 15 * 10 * num_qubits - 1),
+                TwoQubitUnitary().general_parameterization,
+            ],
+        }
+    
+>       test_circuit = mera_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mera.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mera.py:99: in _mera_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+_______________ TestMPS.test_mps_backbone[2-False-real_general] ________________
+
+self = <tests.tensor_networks.test_mps.TestMPS object at 0x7aa21da612d0>
+num_qubits = 2, complex_structure = False, parameterization = 'real_general'
+mps_circuit = <function mps_circuit_fixture.<locals>._mps_circuit at 0x7aa21d35e660>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=29), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d3bda10>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_mps_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        mps_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mps_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = mps_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mps.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mps.py:68: in _mps_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5])]
+
+    @staticmethod
+    def real_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of real gates only, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(np.pi / 2, 0)
+        block.rz(np.pi / 2, 1)
+        block.ry(np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:154: AttributeError
+_______________ TestMPS.test_mps_backbone[3-False-real_general] ________________
+
+self = <tests.tensor_networks.test_mps.TestMPS object at 0x7aa21da61710>
+num_qubits = 3, complex_structure = False, parameterization = 'real_general'
+mps_circuit = <function mps_circuit_fixture.<locals>._mps_circuit at 0x7aa21d3cc540>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=44), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d3e8190>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_mps_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        mps_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mps_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = mps_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mps.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mps.py:68: in _mps_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5])]
+
+    @staticmethod
+    def real_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of real gates only, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(np.pi / 2, 0)
+        block.rz(np.pi / 2, 1)
+        block.ry(np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:154: AttributeError
+_______________ TestMPS.test_mps_backbone[4-False-real_general] ________________
+
+self = <tests.tensor_networks.test_mps.TestMPS object at 0x7aa21da61b10>
+num_qubits = 4, complex_structure = False, parameterization = 'real_general'
+mps_circuit = <function mps_circuit_fixture.<locals>._mps_circuit at 0x7aa21d35e660>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=59), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d3c8bd0>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_mps_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        mps_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mps_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = mps_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mps.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mps.py:68: in _mps_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5])]
+
+    @staticmethod
+    def real_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of real gates only, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(np.pi / 2, 0)
+        block.rz(np.pi / 2, 1)
+        block.ry(np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:154: AttributeError
+______________ TestMPS.test_mps_backbone[2-True-complex_general] _______________
+
+self = <tests.tensor_networks.test_mps.TestMPS object at 0x7aa21da63610>
+num_qubits = 2, complex_structure = True, parameterization = 'complex_general'
+mps_circuit = <function mps_circuit_fixture.<locals>._mps_circuit at 0x7aa21d3b4e00>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=29), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d3fb090>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_mps_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        mps_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mps_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = mps_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mps.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mps.py:68: in _mps_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+______________ TestMPS.test_mps_backbone[3-True-complex_general] _______________
+
+self = <tests.tensor_networks.test_mps.TestMPS object at 0x7aa21da63ad0>
+num_qubits = 3, complex_structure = True, parameterization = 'complex_general'
+mps_circuit = <function mps_circuit_fixture.<locals>._mps_circuit at 0x7aa21d3fee80>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=44), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d353090>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_mps_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        mps_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mps_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = mps_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mps.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mps.py:68: in _mps_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+______________ TestMPS.test_mps_backbone[4-True-complex_general] _______________
+
+self = <tests.tensor_networks.test_mps.TestMPS object at 0x7aa21da63dd0>
+num_qubits = 4, complex_structure = True, parameterization = 'complex_general'
+mps_circuit = <function mps_circuit_fixture.<locals>._mps_circuit at 0x7aa21d340180>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=59), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d489cd0>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_mps_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        mps_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the mps_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = mps_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_mps.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_mps.py:68: in _mps_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+_______________ TestTTN.test_ttn_backbone[2-False-real_general] ________________
+
+self = <tests.tensor_networks.test_ttn.TestTTN object at 0x7aa21dabc4d0>
+num_qubits = 2, complex_structure = False, parameterization = 'real_general'
+ttn_circuit = <function ttn_circuit_fixture.<locals>._ttn_circuit at 0x7aa21d598680>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=29), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d57e510>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_ttn_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        ttn_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the ttn_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = ttn_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_ttn.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_ttn.py:39: in _ttn_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5])]
+
+    @staticmethod
+    def real_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of real gates only, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(np.pi / 2, 0)
+        block.rz(np.pi / 2, 1)
+        block.ry(np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:154: AttributeError
+_______________ TestTTN.test_ttn_backbone[3-False-real_general] ________________
+
+self = <tests.tensor_networks.test_ttn.TestTTN object at 0x7aa21dabc1d0>
+num_qubits = 3, complex_structure = False, parameterization = 'real_general'
+ttn_circuit = <function ttn_circuit_fixture.<locals>._ttn_circuit at 0x7aa21db56160>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=44), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d947210>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_ttn_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        ttn_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the ttn_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = ttn_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_ttn.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_ttn.py:46: in _ttn_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5])]
+
+    @staticmethod
+    def real_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of real gates only, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(np.pi / 2, 0)
+        block.rz(np.pi / 2, 1)
+        block.ry(np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:154: AttributeError
+_______________ TestTTN.test_ttn_backbone[4-False-real_general] ________________
+
+self = <tests.tensor_networks.test_ttn.TestTTN object at 0x7aa21dabce90>
+num_qubits = 4, complex_structure = False, parameterization = 'real_general'
+ttn_circuit = <function ttn_circuit_fixture.<locals>._ttn_circuit at 0x7aa21d7cd940>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=59), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d352490>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_ttn_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        ttn_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the ttn_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = ttn_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_ttn.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_ttn.py:60: in _ttn_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5])]
+
+    @staticmethod
+    def real_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of real gates only, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(np.pi / 2, 0)
+        block.rz(np.pi / 2, 1)
+        block.ry(np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:154: AttributeError
+______________ TestTTN.test_ttn_backbone[2-True-complex_general] _______________
+
+self = <tests.tensor_networks.test_ttn.TestTTN object at 0x7aa21dabda90>
+num_qubits = 2, complex_structure = True, parameterization = 'complex_general'
+ttn_circuit = <function ttn_circuit_fixture.<locals>._ttn_circuit at 0x7aa21d59b4c0>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=29), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d5ff6d0>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_ttn_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        ttn_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the ttn_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = ttn_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_ttn.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_ttn.py:39: in _ttn_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+______________ TestTTN.test_ttn_backbone[3-True-complex_general] _______________
+
+self = <tests.tensor_networks.test_ttn.TestTTN object at 0x7aa21dabde90>
+num_qubits = 3, complex_structure = True, parameterization = 'complex_general'
+ttn_circuit = <function ttn_circuit_fixture.<locals>._ttn_circuit at 0x7aa21d7ce340>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=44), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d5af990>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_ttn_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        ttn_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the ttn_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = ttn_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_ttn.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_ttn.py:46: in _ttn_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+______________ TestTTN.test_ttn_backbone[4-True-complex_general] _______________
+
+self = <tests.tensor_networks.test_ttn.TestTTN object at 0x7aa21dabfd50>
+num_qubits = 4, complex_structure = True, parameterization = 'complex_general'
+ttn_circuit = <function ttn_circuit_fixture.<locals>._ttn_circuit at 0x7aa21d343060>
+parameterization_mapper = {'complex_general': [ParameterVector(name=test, length=59), <bound method TwoQubitUnitary.general_parameterization of ...woQubitUnitary.simple_parameterization of <piqture.gates.two_qubit_unitary.TwoQubitUnitary object at 0x7aa21d55a9d0>>]}
+
+    @pytest.mark.parametrize(
+        "num_qubits, complex_structure, parameterization",
+        [
+            (2, False, "real_general"),
+            (3, False, "real_general"),
+            (4, False, "real_general"),
+            (2, False, "real_simple"),
+            (3, False, "real_simple"),
+            (4, False, "real_simple"),
+            (2, True, "complex_simple"),
+            (2, True, "complex_general"),
+            (3, True, "complex_general"),
+            (4, True, "complex_general"),
+        ],
+    )
+    def test_ttn_backbone(
+        self,
+        num_qubits,
+        complex_structure,
+        parameterization,
+        ttn_circuit,
+        parameterization_mapper,
+    ):
+        # pylint: disable=too-many-arguments
+        """Tests the ttn_backbone circuit with real and complex parameterization."""
+        parameterization_mapper = parameterization_mapper(num_qubits)
+>       test_circuit = ttn_circuit(
+            num_qubits, parameterization_mapper[parameterization][0], parameterization
+        )
+
+tests/tensor_networks/test_ttn.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/tensor_networks/test_ttn.py:60: in _ttn_circuit
+    mapper[0](parameter_vector[: mapper[1]])[0],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+parameter_vector = [ParameterVectorElement(test[0]), ParameterVectorElement(test[1]), ParameterVectorElement(test[2]), ParameterVectorElement(test[3]), ParameterVectorElement(test[4]), ParameterVectorElement(test[5]), ...]
+
+    @staticmethod
+    def complex_general_block(
+        parameter_vector: ParameterVector,
+    ) -> tuple[QuantumCircuit, ParameterVector]:
+        """
+        Builds a two-qubit unitary gate with a general parameterization,
+        consisting of complex gates, as given in the following reference paper.
+    
+        Reference:
+            [1] F. Vatan and C. Williams, “Optimal quantum circuits for
+            general two-qubit gates,” Physical Review A, vol. 69, no. 3,
+            Mar. 2004, doi: https://doi.org/10.1103/physreva.69.032315.
+    
+        Args:
+            parameter_vector (ParameterVector): list of parameters
+            of the unitary gates.
+        """
+        block = QuantumCircuit(2)
+        block.rz(parameter_vector[0], 0)
+        block.ry(parameter_vector[1], 0)
+        block.rz(parameter_vector[2], 0)
+    
+        block.rz(parameter_vector[3], 1)
+        block.ry(parameter_vector[4], 1)
+        block.rz(parameter_vector[5] + np.pi / 2, 1)
+>       block.cnot(1, 0)
+E       AttributeError: 'QuantumCircuit' object has no attribute 'cnot'
+
+piqture/gates/two_qubit_unitary.py:198: AttributeError
+=========================== short test summary info ============================
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_number_pixels[img_dims0-pixel_vals0]
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_pixel_value[img_dims0-pixel_vals0]
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_ineqr[img_dims0-pixel_vals0-circuit_4_2]
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_ineqr[img_dims1-pixel_vals1-circuit_4_2]
+FAILED tests/data_encoder/image_representations/test_ineqr.py::TestINEQR::test_ineqr[img_dims2-pixel_vals2-circuit_2_2]
+FAILED tests/data_encoder/image_representations/test_neqr.py::TestNEQR::test_pixel_value[img_dims0-pixel_vals0-255]
+FAILED tests/data_encoder/image_representations/test_neqr.py::TestNEQR::test_neqr[img_dims0-pixel_vals0-255]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[2-None-False-real_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[3-None-False-real_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[4-None-False-real_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[2-None-True-complex_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[3-None-True-complex_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[4-None-True-complex_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[5-None-False-real_general]
+FAILED tests/tensor_networks/test_mera.py::TestMERA::test_mera_backbone[5-None-True-complex_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[2-False-real_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[3-False-real_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[4-False-real_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[2-True-complex_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[3-True-complex_general]
+FAILED tests/tensor_networks/test_mps.py::TestMPS::test_mps_backbone[4-True-complex_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[2-False-real_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[3-False-real_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[4-False-real_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[2-True-complex_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[3-True-complex_general]
+FAILED tests/tensor_networks/test_ttn.py::TestTTN::test_ttn_backbone[4-True-complex_general]
+27 failed, 145 passed in 0.49s

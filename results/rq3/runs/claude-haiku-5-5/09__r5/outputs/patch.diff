@@ -1,0 +1,133 @@
+diff --git a/archived-work/trailhead_IV_A1.py b/archived-work/trailhead_IV_A1.py
+index ebde0f8..5030379 100644
+--- a/archived-work/trailhead_IV_A1.py
++++ b/archived-work/trailhead_IV_A1.py
+@@ -10,7 +10,6 @@ from qiskit.circuit import QuantumCircuit, Parameter
+ from qiskit.quantum_info import Operator
+ 
+ from qiskit_aer.primitives import Sampler#, Estimator
+-from qiskit.primitives import Estimator
+ 
+ from decompose_pauli import to_pauli_vec, from_pauli_vec, remove_zero_entries
+ from Trotter_evol import Trotter_evol2
+diff --git a/requirements.txt b/requirements.txt
+index 7ec824c..81134de 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -4,8 +4,8 @@ numpy~=2.1
+ pandas~=2.2
+ pytest~=8.3
+ pylatexenc~=2.10
+-qiskit~=1.2
+-qiskit-aer~=0.15
++qiskit~=2.2
++qiskit-aer~=0.17
+ qiskit-qasm3-import~=0.6
+ scipy~=1.14
+ typing_extensions~=4.12
+diff --git a/run/functions.py b/run/functions.py
+index c6fad93..695fd95 100644
+--- a/run/functions.py
++++ b/run/functions.py
+@@ -337,14 +337,15 @@ def save_circuit(circuit: QuantumCircuit, simulation_identifier: str, script_opt
+         qpy_circuit_filename = simulation_identifier + ".qpy"
+         qpy_file_path = circuits_dir / qpy_circuit_filename
+         with open(qpy_file_path, "wb") as qpy_file:
+-            qpy.dump(circuit, qpy_file)
++            qpy.dump(circuit, qpy_file, version=13, use_symengine=True)
+     if script_options["save_circuit_diagrams"] is True and circuit_diagram_dir is not None:
+         diagram_filename = simulation_identifier + ".pdf"
+         diagram_file_path = circuit_diagram_dir / diagram_filename
+         circuit.draw(
+             output="mpl",
+             filename=diagram_file_path,
+-            fold=False
++            fold=False,
++            idle_wires=True
+         )
+ 
+ 
+diff --git a/ymcirc/givens.py b/ymcirc/givens.py
+index 3e38a42..f34563e 100644
+--- a/ymcirc/givens.py
++++ b/ymcirc/givens.py
+@@ -14,6 +14,7 @@ from qiskit import QuantumCircuit, QuantumRegister, AncillaRegister
+ from qiskit.circuit import ControlledGate, Parameter, ParameterExpression
+ from qiskit.circuit.library.standard_gates import RXGate, RZGate, RYGate
+ from qiskit.quantum_info import Operator, Statevector
++from qiskit.synthesis.multi_controlled import synth_mcx_n_clean_m15
+ from random import random
+ from math import isclose
+ import numpy as np
+@@ -219,7 +220,7 @@ def givens_fused_controls(
+                 lp_bin, ctrls, ctrl_state, encoded_physical_states
+             )
+             crxcircuit = _CRXCircuit_with_MCX([pruned_ctrl_state, pruned_ctrls], 
+-        angle, target, num_qubits, num_ancillas)
++        angle, target, num_qubits, num_ancillas, decompose_mcx=True)
+             givens_circuit.compose(crxcircuit, inplace=True)
+ 
+     # Assemble the final circuit.
+@@ -634,7 +635,8 @@ def _CRXCircuit_with_MCX(
+         angle: float | Parameter | ParameterExpression,
+         target: int,
+         num_qubits: int,
+-        num_ancillas: int = 0) -> QuantumCircuit:
++        num_ancillas: int = 0,
++        decompose_mcx: bool = False) -> QuantumCircuit:
+     """
+     Input:
+         - ctrl_List: [ctrls_state, ctrls], where ctrl_list corresponds to the control qubit indices and 
+@@ -664,19 +666,48 @@ def _CRXCircuit_with_MCX(
+             raise ValueError(f"Too few ancillas for givens rotation. Require at least {ancillas_needed}")
+         plaquette_ancilla_qubits = AncillaRegister(num_ancillas)
+         circ_with_mcx.add_register(plaquette_ancilla_qubits)
+-        mode = 'v-chain'
+     else:
+         plaquette_ancilla_qubits = None
+-        mode = 'noancilla'
+     circ_with_mcx.append(RZGate(-1.0*np.pi/2.0), [target])
+     circ_with_mcx.append(RYGate(-2.0*angle/2.0), [target])
+-    circ_with_mcx.mcx(ctrls, target, ancilla_qubits=plaquette_ancilla_qubits, ctrl_state = ctrl_state[::-1], mode=mode)
++    _append_mcx(circ_with_mcx, ctrls, target, plaquette_ancilla_qubits, ctrl_state, decompose_mcx)
+     circ_with_mcx.append(RYGate(2.0*angle/2.0), [target])
+-    circ_with_mcx.mcx(ctrls, target, ancilla_qubits=plaquette_ancilla_qubits, ctrl_state = ctrl_state[::-1], mode=mode)
++    _append_mcx(circ_with_mcx, ctrls, target, plaquette_ancilla_qubits, ctrl_state, decompose_mcx)
+     circ_with_mcx.append(RZGate(1.0*np.pi/2.0), [target])
+     return circ_with_mcx
+ 
+ 
++def _append_mcx(
++        circuit: QuantumCircuit,
++        ctrls: List[int],
++        target: int,
++        ancillas: AncillaRegister | None,
++        ctrl_state: str,
++        decompose: bool) -> None:
++    """
++    Append an MCX on target, controlled on ctrls, where ctrl_state[i] is the state of ctrls[i].
++
++    With decompose=False this is QuantumCircuit.mcx; with ancillas that appends an MCXVChain gate.
++    With decompose=True and ancillas, the clean-ancilla v-chain is written out as basic gates,
++    so no named mcx gate is left in the circuit. (mode='v-chain' is deprecated as of Qiskit 2.1.)
++    """
++    num_ctrls = len(ctrls)
++    if not decompose or ancillas is None or num_ctrls <= 2:
++        mode = 'noancilla' if ancillas is None else 'v-chain'
++        circuit.mcx(ctrls, target, ancilla_qubits=ancillas, ctrl_state=ctrl_state[::-1], mode=mode)
++        return
++    flipped_ctrls = [ctrls[i] for i, bit in enumerate(ctrl_state) if bit == "0"]
++    for ctrl in flipped_ctrls:
++        circuit.x(ctrl)
++    circuit.compose(
++        synth_mcx_n_clean_m15(num_ctrls),
++        qubits=list(ctrls) + [target] + list(ancillas[:num_ctrls - 2]),
++        inplace=True,
++    )
++    for ctrl in flipped_ctrls:
++        circuit.x(ctrl)
++
++
+ # FIX: type hint of lp_fam
+ def bitstring_value_of_LP_family(lp_fam: List[str] | LPFamily) -> str:
+     """Validates form of lp_fam with LPFamily class if List[str]."""

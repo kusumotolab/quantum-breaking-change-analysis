@@ -1,0 +1,38 @@
+==========================
+perf/perf.py:125-158 (for)
+  BC 10: line 132 col 18 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 132 col 18 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  125      for path in problems:
+  126          problem = os.path.splitext(os.path.basename(path))[0]
+  127  
+  128          target_energy = targets.get(problem)
+  129          results[problem] = OrderedDict()
+  130  
+  131          with open(path) as fp:
+  132              bqm = dimod.BinaryQuadraticModel.from_coo(fp)
+  133  
+  134          for runner, solvers in [(workflow_runner, workflows),
+  135                                  (sampler_runner, samplers)]:
+  136              for solver_name, factory in solvers:
+  137                  run_results = []
+  138  
+  139                  for run in range(n_runs):
+  140                      case = '{!r} with {!r}, run={!r}, target={!r}'.format(
+  141                          problem, solver_name, run, target_energy)
+  142  
+  143                      try:
+  144                          samples, timer = runner(bqm, factory, qpu=qpu,
+  145                                                  energy_threshold=target_energy)
+  146  
+  147                      except Exception as exc:
+  148                          print("FAILED {case}: {exc!r}".format(**locals()))
+  149                          run_results.append(dict(error=repr(exc)))
+  150  
+  151                      else:
+  152                          print("case={case!r}"
+  153                                " energy={samples.first.energy!r},"
+  154                                " wallclock={timer.dt!r}".format(**locals()))
+  155                          run_results.append(dict(energy=samples.first.energy,
+  156                                                  wallclock=timer.dt))
+  157  
+  158                  results[problem][solver_name] = run_results

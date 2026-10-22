@@ -1,0 +1,281 @@
+## 0.21/add-serializable-parametric-pulse-31490c4d2cc49ec6.yaml
+upgrade:
+  - |
+    The pulse classes in :mod:`qiskit.pulse.library` are now subclasses of
+    :class:`.SymbolicPulse` rather than :class:`.ParametricPulse`.  The available
+    classes remain unchanged as
+    :class:`~qiskit.pulse.library.Gaussian`,
+    :class:`~qiskit.pulse.library.GaussianSquare`,
+    :class:`~qiskit.pulse.library.Drag`, and
+    :class:`~qiskit.pulse.library.Constant`.
+    :class:`.SymbolicPulse` has full backward compatibility, and there should be
+    no loss of functionality.
+
+## 0.21/change-instruction-data-scalar-81f2066ca2435933.yaml
+upgrade:
+  - |
+    The data type of each element in :attr:`.QuantumCircuit.data` has changed.
+    It used to be a simple 3-tuple of an :class:`~.circuit.Instruction`, a list
+    of :class:`.Qubit`\ s, and a list of :class:`.Clbit`\ s, whereas it is now
+    an instance of :class:`.CircuitInstruction`.
+    The attributes of this new class are :attr:`~.CircuitInstruction.operation`,
+    :attr:`~.CircuitInstruction.qubits` and :attr:`~.CircuitInstruction.clbits`,
+    corresponding to the elements of the previous tuple.  However,
+    :attr:`~.CircuitInstruction.qubits` and :attr:`~.CircuitInstruction.clbits`
+    are now ``tuple`` instances, not ``list``\ s.
+    This new class will behave exactly like the old 3-tuple if one attempts to
+    access its index its elements, or iterate through it.  This includes casting
+    the :attr:`~.CircuitInstruction.qubits` and :attr:`~.CircuitInstruction.clbits`
+    elements to lists.  This is to assist backwards compatibility.  Starting from
+    Qiskit Terra 0.21, this is no longer the preferred way to access these elements.
+    Instead, you should use the attribute-access form described above.
+    This has been done to allow further developments of the :class:`.QuantumCircuit`
+    data structure in Terra, without constantly breaking backwards compatibility.
+    Planned developments include dynamic parameterized circuits, and an overall
+    reduction in memory usage of deep circuits.
+
+## 0.21/cleanup-timeline-drawer-a6287bdab4459e6e.yaml
+deprecations:
+  - |
+    Calling :func:`.timeline_drawer` with an unscheduled circuit has been deprecated.
+    All circuits, even one consisting only of delay instructions,
+    must be transpiled with the ``scheduling_method`` keyword argument of
+    :func:`.transpile` set, to generate schedule information being stored in
+    :attr:`.QuantumCircuit.op_start_times`.
+
+## 0.21/constraint-optional-b6a2b2ee21211ccd.yaml
+upgrade:
+  - |
+    The ``python-constraint`` dependency, which is used solely by the
+    :class:`~.CSPLayout` transpiler pass, is no longer in the requirements list
+    for the Qiskit Terra package. This is because the :class:`~.CSPLayout` pass
+    is no longer used by default in any of the preset pass managers for
+    :func:`~.transpile`. While the pass is still available, if you're using it
+    you will need to manually install ``python-contraint`` or when you
+    install ``qiskit-terra`` you can use the ``csp-layout`` extra, for example::
+        pip install "qiskit-terra[csp-layout]"
+
+## 0.21/deprecate-nx-dag-f8a8d947186222c2.yaml
+deprecations:
+  - |
+    The `NetworkX <https://networkx.org/>`__  converter functions for the
+    :meth:`.DAGCircuit.to_networkx` and
+    :meth:`~.DAGCircuit.from_networkx`, along with the
+    :meth:`.DAGDependency.to_networkx` method have been deprecated and will be
+    removed in a future release. Qiskit has been using
+    `retworkx <https://qiskit.org/documentation/retworkx/>`__ as its graph
+    library since the qiskit-terra 0.12.0 release, and since then the networkx
+    converter functions have been lossy. They were originally added so
+    that users could leverage functionality in NetworkX's algorithms library
+    not present in retworkx.  Since that time, retworkx has matured
+    and offers more functionality, and the :class:`~.DAGCircuit` is tightly
+    coupled to retworkx for its operation. Having these converter methods
+    provides limited value moving forward and are therefore going to be
+    removed in a future release.
+
+## 0.21/deprecate-old-optional-paths-982466a6336e4794.yaml
+deprecations:
+  - |
+    Accessing several old toggles (``HAS_MATPLOTLIB``, ``HAS_PDFTOCAIRO``,
+    ``HAS_PYLATEX`` and ``HAS_PIL``) from the :mod:`qiskit.visualization` module
+    is now deprecated, and these import paths will be removed in a future
+    version of Qiskit Terra.  The same objects should instead be accessed
+    through :mod:`qiskit.utils.optionals`, which contains testers for almost all
+    of Terra's optional dependencies.
+
+## 0.21/fix-qpy-controlled-gates-e653cbeee067f90b.yaml
+upgrade:
+  - |
+    The QPY version format version emitted by :func:`.qpy.dump` has been
+    increased to version 5. This new format version is incompatible with the
+    previous versions and will result in an error when trying to load it with
+    a deserializer that isn't able to handle QPY version 5. This change was
+    necessary to fix support for representing controlled gates properly and
+    representing non-default control states.
+
+## 0.21/move-qiskit.test.mock-to-qiskit.providers.fake_provider-7f36ff80a05f9a9a.yaml
+deprecations:
+  - |
+    The ``qiskit.test.mock`` module is now deprecated. The fake backend and fake provider classes
+    which were previously available in ``qiskit.test.mock`` have been accessible in
+    :mod:`qiskit.providers.fake_provider` since Terra 0.20.0. This change represents a proper
+    commitment to support the fake backend classes as part of Qiskit, whereas previously they were
+    just part of the internal testing suite, and were exposed to users as a side effect.
+
+## 0.21/msrv-0b626e1cfb415abf.yaml
+upgrade:
+  - |
+    Qiskit Terra's compiled Rust extensions now have a minimum supported Rust
+    version (MSRV) of 1.56.1. This means when building Qiskit Terra from source
+    the oldest version of the Rust compiler supported is 1.56.1. If you are using
+    an older version of the Rust compiler you will need to update to a newer
+    version to continue to build Qiskit from source. This change was necessary
+    as a number of upstream dependencies have updated their minimum supported
+    versions too.
+
+## 0.21/parallelize-circuit-scheduling-972d4616eabb2ccb.yaml
+upgrade:
+  - |
+    Circuit scheduling now executes in parallel when more than one
+    circuit is provided to :func:`~.compiler.schedule`. Refer to
+    `#2695 <https://github.com/Qiskit/qiskit-terra/issues/2695>`__
+    for more details.
+
+## 0.21/primitive-interface-408b91ed338a5bc4.yaml
+deprecations:
+  - |
+    The arguments' names when calling an :class:`~.primitives.Estimator` or
+    :class:`~.primitives.Sampler` object as a function are renamed from
+    ``circuit_indices`` and ``observable_indices`` to ``circuits`` and
+    ``observables``.
+
+## 0.21/remove-basebackend-7beac0abd17144fe.yaml
+upgrade:
+  - |
+    The previously deprecated ``BaseBackend``, ``BaseJob``, and ``BaseProvider``
+    classes have all been removed. They were originally deprecated in the
+    0.18.0 release. Instead of these classes you should be using the versioned
+    providers interface classes, the latest being :class:`~.BackendV2`,
+    :class:`~.JobV1`, and :class:`~.ProviderV1`.
+  - |
+    The previously deprecated ``backend`` argument for the constructor of the
+    :class:`~.RZXCalibrationBuilder` transpiler pass has been removed. It was
+    originally deprecated in the 0.19.0 release. Instead you should query
+    the :class:`~.Backend` object for the ``instruction_schedule_map`` and
+    ``qubit_channel_mapping`` and pass that directly to the constructor. For
+    example, with a :class:`~.BackendV1` backend::
+        from qiskit.transpiler.passes import RZXCalibrationBuilder
+        from qiskit.providers.fake_provider import FakeMumbai
+        backend = FakeMumbai()
+        inst_map = backend.defaults().instruction_schedule_map
+        channel_map = backend.configuration().qubit_channel_mapping
+        cal_pass = RZXCalibrationBuilder(
+            instruction_schedule_map=inst_map,
+            qubit_channel_mapping=channel_map,
+        )
+    or with a :class:`~.BackendV2` backend::
+        from qiskit.transpiler.passes import RZXCalibrationBuilder
+        from qiskit.providers.fake_provider import FakeMumbaiV2
+        backend = FakeMumbaiV2()
+        inst_map = backend.instruction_schedule_map
+        channel_map = {bit: backend.drive_channel(bit) for bit in range(backend.num_qubits)}
+        cal_pass = RZXCalibrationBuilder(
+            instruction_schedule_map=inst_map,
+            qubit_channel_mapping=channel_map,
+        )
+deprecations:
+  - |
+    The ``qobj_id`` and ``qobj_header`` keyword arguments for the
+    :func:`~.execute` function have been deprecated and will be removed in a
+    future release. Since the removal of the ``BaseBackend`` class these
+    arguments don't have any effect as no backend supports execution with a
+    :class:`~.Qobj` object directly and instead only work with
+    :class:`~.QuantumCircuit` objects directly.
+
+## 0.21/remove-basicaer-shot-limit-b7cd4e6f6739885c.yaml
+upgrade:
+  - |
+    The measurement shot limit for the :class:`.BasicAer` backend has been removed.
+
+## 0.21/remove-dagnode-deprecations-30703a2156d52b8a.yaml
+upgrade:
+  - |
+    For the :class:`~DAGNode`, the previously deprecated ``type``, ``op``,
+    ``qargs``, ``cargs``, and ``wire`` kwargs and attributes have been removed.
+    These were originally deprecated in the 0.19.0 release. The ``op``,
+    ``qargs``, and ``cargs`` kwargs and attributes can be accessed only on
+    instances of :class:`~DAGOpNode`, and the ``wire`` kwarg and attribute are
+    only on instances of :class:`~DAGInNode` or :class:`~DAGOutNode`.
+
+## 0.21/remove-deprecate-calsses-methods-7bd69606cc4ad61f.yaml
+upgrade:
+  - |
+    The deprecated function :func:`.pauli_group` has been removed.
+    It was originally deprecated in Qiskit Terra 0.17.
+  - |
+    Several deprecated methods on :class:`.Pauli` have been removed, which were
+    originally deprecated in Qiskit Terra 0.17.  These were:
+    ``sgn_prod``
+      Use :meth:`.Pauli.compose` or :meth:`.Pauli.dot` instead.
+    ``to_spmatrix``
+      Use :meth:`.Pauli.to_matrix` with argument ``sparse=True`` instead.
+    ``kron``
+      Use :meth:`.Pauli.expand`, but beware that this returns a new object, rather
+      than mutating the existing one.
+    ``update_z`` and ``update_x``
+      Set the ``z`` and ``x`` attributes of the object directly.
+    ``insert_paulis``
+      Use :meth:`.Pauli.insert`.
+    ``append_paulis``
+      Use :meth:`.Pauli.expand`.
+    ``delete_qubits``
+      Use :meth:`.Pauli.delete`.
+    ``pauli_single``
+      Construct the label manually and pass directly to the initializer, such as::
+        Pauli("I" * index + pauli_label + "I" * (num_qubits - index - len(pauli_label)))
+    ``random``
+      Use :func:`.quantum_info.random_pauli` instead.
+deprecations:
+  - |
+    The arguments ``x``, ``z`` and ``label`` to the initializer of
+    :class:`.Pauli` were documented as deprecated in Qiskit Terra 0.17, but a bug
+    prevented the expected warning from being shown at runtime.  The warning will
+    now correctly show, and the arguments will be removed in Qiskit Terra 0.23 or
+    later.  A pair of ``x`` and ``z`` should be passed positionally as a single
+    tuple (``Pauli((z, x))``).  A string ``label`` should be passed positionally
+    in the first argument (``Pauli("XYZ")``).
+
+## 0.21/remove-deprecated-optimizer-methods-d580a07112ccaa2d.yaml
+upgrade:
+  - |
+    Removed the ``optimize`` method from the :class:`~qiskit.algorithms.optimizers.Optimizer`
+    classes, which is superseded by the :meth:`~.algorithms.optimizers.Optimizer.minimize` method as direct replacement.
+    The one exception is :class:`~qiskit.algorithms.optimizers.SPSA`, where the
+    deprecation warning was not triggered so the method there is still kept.
+deprecations:
+  - |
+    The :meth:`.SPSA.optimize` method is deprecated in
+    favor of :meth:`.SPSA.minimize`, which can be used
+    as direct replacement. Note that this method returns a complete result
+    object with more information than before available.
+
+## 0.21/result-fix-e4eaa021f49b5f99.yaml
+upgrade:
+  - |
+    :class:`.Result` was modified so that it always contains ``date``, ``status``,
+    and ``header`` attributes (set to ``None`` if not specified).
+
+## 0.21/shared-memory-dependency-1e32e1c55902216f.yaml
+upgrade:
+  - |
+    For Python 3.7 `shared-memory38 <https://pypi.org/project/shared-memory38/>`__
+    is now a dependency. This was added as a dependency for Python 3.7 to enable
+    leveraging the shared memory constructs in the standard library of newer
+    versions of Python. If you're running on Python >= 3.8 there is no extra
+    dependency required.
+
+## 0.21/type-check-instruction-labels-on-creation-8399dd8b5d72f272.yaml
+upgrade:
+  - |
+    :class:`~.circuit.Instruction` labels are now type-checked on instruction creation.
+
+## 0.21/upgrade-qpy-schedule-f28f6a48a3abb4de.yaml
+upgrade:
+  - |
+    QPY serialization has been upgraded to serialize :class:`.QuantumCircuit`
+    with :attr:`.QuantumCircuit.calibrations`. As of QPY Version 5, only calibration
+    entries of :class:`.ScheduleBlock` type can be serialized.
+deprecations:
+  - |
+    The ``circuits`` argument of :func:`.qpy.dump` has been deprecated and
+    replaced with ``programs`` since now QPY supports multiple data types other than circuits.
+  - |
+    :meth:`.AlignmentKind.to_dict` method has been deprecated and will be removed.
+
+## 0.21/xxplusyy-convention-e181e74271a9e9e1.yaml
+upgrade:
+  - |
+    The definition of :class:`.XXPlusYYGate` has been changed.
+    See `#7969 <https://github.com/Qiskit/qiskit-terra/pull/7949>`__
+    for details.
+

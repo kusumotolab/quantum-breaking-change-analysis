@@ -1,0 +1,31 @@
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:51:    def _resolve_parameters_(self: T, resolver: 'cirq.ParamResolver', recursive: bool) -> T:
+    # Ensure it is a dictionary wrapped in a ParamResolver.
+    param_resolver = study.ParamResolver(param_resolver)
+
+    # Handle special cases for sympy expressions and sequences.
+    # These may not in fact preserve types, but we pretend they do by casting.
+    if isinstance(val, sympy.Basic):
+        return cast(T, param_resolver.value_of(val, recursive))
+    if isinstance(val, (list, tuple)):
+        return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+
+    getter = getattr(val, '_resolve_parameters_', None)
+    if getter is None:
+        result = NotImplemented
+    else:
+        result = getter(param_resolver, recursive)
+
+    if result is not NotImplemented:
+        return result
+    else:
+        return val
+
+
+def resolve_parameters_once(val: Any, param_resolver: 'cirq.ParamResolverOrSimilarType'):
+    """Performs a single parameter resolution step using the param resolver."""
+    return resolve_parameters(val, param_resolver, False)
+106:            trial_result.final_state_vector[bitstrings] for trial_result in trial_result_iter
+151:        final_state_vector: The final state vector for the system.
+166:        self._final_state_vector: Optional[np.ndarray] = None
+169:    def final_state_vector(self):
+170:        if self._final_state_vector is None:

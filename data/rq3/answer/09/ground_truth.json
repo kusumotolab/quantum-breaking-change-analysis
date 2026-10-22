@@ -1,0 +1,64 @@
+{
+  "task_id": "09",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "1.4.4",
+  "new_version": "2.2.0",
+  "break_observed": "No exception; the output changes: in `Circuit ops count` of run/state_prep.py, cx goes from 1296 to 144, and mcx_vchain* gates remain undecomposed",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "ymcirc/givens.py",
+      "before_lines": [673],
+      "before": "circ_with_mcx.mcx(ctrls, target, ancilla_qubits=plaquette_ancilla_qubits, ctrl_state = ctrl_state[::-1], mode=mode)",
+      "after": "if mode == 'v-chain':\n    mcx_vchain = QuantumCircuit(len(circ_with_mcx.qubits) - num_ancillas)\n    mcx_vchain.add_register(plaquette_ancilla_qubits)\n    mcx_vchain.mcx(ctrls, target, ancilla_qubits=plaquette_ancilla_qubits, ctrl_state = ctrl_state[::-1], mode=mode)\n    mcx_vchain = mcx_vchain.decompose(reps=3)\n    circ_with_mcx.compose(mcx_vchain, inplace=True)\nelse:\n    circ_with_mcx.mcx(ctrls, target, ctrl_state=ctrl_state[::-1])",
+      "api": "qiskit.compiler.transpile (a call given neither target nor basis_gates), and the MCXVChain gate that qiskit.circuit.QuantumCircuit.mcx(mode='v-chain') inserts",
+      "change": "In Qiskit 1.4.4, the MCXVChain gates that mcx(mode='v-chain') inserts were decomposed into basis gates (cx, u1, u2, t, tdg and so on) by transpile(circuit, optimization_level=3) at run/state_prep.py:62 (no target or basis_gates), giving 1,296 cx. In Qiskit 2.2.0, the same transpile leaves mcx_vchain (mcx_vchain_o<k> with a control state) undecomposed, giving 144 cx. The release notes do not mention it. An earlier review of the benchmark attributes it to transpile without a target using _FakeTarget (an empty Target with no basis gates) internally from 2.0 on (#12850). That _FakeTarget is used by generate_preset_pass_manager in 2.2.0 was confirmed in the library's source, but the path by which decomposition stops was not",
+      "required": true,
+      "is_test": false,
+      "behavioral": true
+    },
+    {
+      "id": "S2",
+      "file": "ymcirc/givens.py",
+      "before_lines": [675],
+      "before": "circ_with_mcx.mcx(ctrls, target, ancilla_qubits=plaquette_ancilla_qubits, ctrl_state = ctrl_state[::-1], mode=mode)",
+      "after": "if mode == 'v-chain':\n    mcx_vchain = QuantumCircuit(len(circ_with_mcx.qubits) - num_ancillas)\n    mcx_vchain.add_register(plaquette_ancilla_qubits)\n    mcx_vchain.mcx(ctrls, target, ancilla_qubits=plaquette_ancilla_qubits, ctrl_state = ctrl_state[::-1], mode=mode)\n    mcx_vchain = mcx_vchain.decompose(reps=3)\n    circ_with_mcx.compose(mcx_vchain, inplace=True)\nelse:\n    circ_with_mcx.mcx(ctrls, target, ctrl_state=ctrl_state[::-1])",
+      "api": "qiskit.compiler.transpile (a call given neither target nor basis_gates), and the MCXVChain gate that qiskit.circuit.QuantumCircuit.mcx(mode='v-chain') inserts",
+      "change": "As S1 (transpile without a target in Qiskit 2.x no longer decomposes mcx_vchain)",
+      "required": true,
+      "is_test": false,
+      "behavioral": true
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "requirements.txt",
+      "before": "qiskit~=1.2\nqiskit-aer~=0.15",
+      "after": "qiskit~=2.1\nqiskit-aer~=0.17"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [],
+  "developer_fix_issues": [
+    {
+      "site": null,
+      "summary": "The developers rebuilt the circuit expected in tests/test_circuit.py to follow the new construction in givens.py, then commented out the assert of logical equivalence and weakened it to a match of count_ops. A change that weakens a check cannot serve as the answer, and an agent that does the same fails by the rules of the judgement (excluded_hunks)."
+    }
+  ],
+  "excluded_hunks": [
+    {
+      "file": "run/functions.py",
+      "summary": "Replaces the simulation with qiskit_aer.primitives.SamplerV2 by AerSimulator(method=...), adds a method option, passes the simulator to transpile, prints the number of gates, and takes the results from get_counts(). The validation command (state_prep.py) does not pass through run_circuit_simulations. SamplerV2 should still work with qiskit-aer 0.17 (the new lock has qiskit-aer==0.17.2; not confirmed), so this is excluded as a new feature (a choice of simulation method)."
+    },
+    {
+      "file": "run/time_evol.py",
+      "summary": "Adds a comment warning that reading and writing QASM/QPY is broken, and method='matrix_product_state'. Only uses the new option of functions.py; not a migration."
+    },
+    {
+      "file": "tests/test_circuit.py",
+      "summary": "Rebuilds the circuit expected by test_apply_magnetic_trotter_step_d_3_2_small_lattice_with_ancillas to follow the new construction in givens.py (the v-chain MCX decomposed with decompose(reps=3) in a separate circuit and composed), and comments out the assert of logical equivalence, weakening it to a match of count_ops. The test does not fail on a broken API itself; it is matched to a change in the code under test, and weakened (by the rules of the judgement, removing an assert fails), so it is excluded."
+    }
+  ]
+}

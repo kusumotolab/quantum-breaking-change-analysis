@@ -1,0 +1,137 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 67
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "4453a635-d5bb-482f-8d6a-c91d50b72590",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is finished and `handoff.py validate` passed (exit 0). The handoff records 36 BCs and 213 patterns, with `--old-commit` and `--new-commit` set to the two commits you gave.\n\nThe deliverables are in `work_dir`: `bc_final_list.json`, `locator.json`, `locator1.json` and `handoff.json`. `locator1.json` is the precision-reviewed file, and the handoff is marked `--precision-reviewed`.\n\n**What the BCs cover**\n- **Removed or renamed top-level names:**\n  - **Wavefunction/state-vector renames:** the `wavefunction` → `state_vector` renames, with `QFT` and the fsim decomposition.\n  - **`channel` → `kraus`:** `channel`, `has_channel` and `SupportsChannel` became the `kraus` equivalents.\n  - **Other removals:** `TrialResult` and `measurement_key`. The 0.13.0 notes missed that `measurement_key` was only actually removed in 0.13.1.\n  - **Moves and aliases:** `plot_state_histogram` moved to `cirq.vis`, and the 0.9-deadline aliases in `cirq.sim` are gone.\n- **Signature changes:**\n  - **Keyword removals:** the `func=` keyword on `transform_qubits`, `density_matrix=` on `von_neumann_entropy`, and `operations=` on `Moment`.\n  - **Constructor and default changes:** the `Engine` constructor order, and the `two_qubit_op_factory` default (`SYC` → `CZPowGate()`).\n  - **Filters:** these four call patterns carry argument filters (`kw:` or `omits:`), and the source supports each one.\n- **Removed members and moved modules:** the `Heatmap` setters, plus `CliffordState` and `StabilizerStateChForm` methods. `CliffordState` and `Heatmap` are not pure removals: two parts of the `CliffordState` fix are unresolved (below), and no `Heatmap` kwarg mapping is recorded. `pack_results` and the other removed `cirq.google` names are in the list, along with `cirq.google`, `cirq.aqt`, `cirq.ionq` and `cirq.pasqal`, which still resolve at 0.13.1 with a deprecation warning.\n- **Behaviour changes:** `cirq.rx`/`ry`/`rz` return types, and `approx_eq` raising `AttributeError`.\n\n**Where evidence was missing, recorded with `RequireInfoFlag: true`**\n- The 0.11.0 notes attribute `stabilizers`/`destabilizers` to `CliffordSimulator`. In the source they are `CliffordState` methods, so I used the source. There is no documented way to get a tableau from `CliffordState` at 0.13.1, and the `apply_measurement` signature differs from `perform_measurement`.\n- The replacement hook for `_simulator_iterator` was not worked out.\n- No upstream note maps `ThreeDGridQubit` to `ThreeDQubit`. The class exists, but I did not compare signatures.\n- The `Heatmap` setter-to-kwarg mapping and the redesign PR number are unconfirmed.\n- Several replacements were not compared parameter by parameter: the `_via_b` fsim function, `Circuit.final_state_vector`, `get_engine`, and the `Engine` default `gate_set`.\n- The `_channel_` → `_kraus_` magic-method rename can't be located by these patterns.\n- `RESOLVER_CACHE` has no stated replacement.\n- `approx_eq`: the trigger conditions come from the release note, not traced in source.\n\n**Gaps and omissions**\n- I left `Circuit + gate`, `resolve_parameters`, and the controlled-gate and diagram changes out of the list. They have no clean locatable target.\n- I did not record a Python-version BC, because `python_requires` is still `>=3.6` in the main packages at 0.13.1.\n\n**Precision pass:** I removed `?` from 14 patterns whose member names are generic, such as `run`, `run_sweep`, `set_colormap` and `stabilizers`. `stabilizers`/`destabilizers` also still exist on `CliffordTableau`. 32 `?` patterns remain on specific names.\n\nNo API diff directory was given, so I confirmed everything from `git show` and `git grep` at the two tags.",
+  "cost": {
+    "total_cost_usd": 0.9962874,
+    "input_tokens": 66,
+    "output_tokens": 36893,
+    "cache_read_input_tokens": 1877428,
+    "cache_creation_input_tokens": 100618
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1783,
+      "outputTokens": 33,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00019480000000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 66,
+      "outputTokens": 36893,
+      "cacheReadInputTokens": 1877428,
+      "cacheCreationInputTokens": 100618,
+      "webSearchRequests": 0,
+      "costUSD": 0.9960926,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 9729,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 277.717,
+  "api_duration_s": 271.981,
+  "turns": 34,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 32
+  },
+  "script_calls": {
+    "transform_targets": 2,
+    "handoff": 2
+  },
+  "bash_commands": 32,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 152,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__cirq-0.8.2-0.13.1__r4/library; N=v0.13.1; O=v0.8.2; C=cirq-core/cirq\nsig(){ git show $1:$2 | awk -v f=\"$3\" '$0 ~ \"^(def|    def) \"f\"\\\\(\" {p=1} p{print} p&&/\\)( ->.*)?:$/{exit}'; }\nfor p in \"cirq/linalg/transformations.py:$C/linal",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 190
+  },
+  "launch": {
+    "started": "2026-10-16T06:41:01",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T06:45:40",
+    "wall_s": 279.1,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"cirq\",\n  \"import_roots\": [\n    \"cirq\"\n  ],\n  \"old_version\": \"0.8.2\",\n  \"new_version\": \"0.13.1\",\n  \"bc_count\": 36,\n  \"pattern_count\": 213,\n  \"handoff_sha256\": \"fc07ea53b7cb4e418e6704d6c56df394e57ae80a21f64a48822f35c1239f2856\",\n  \"bc_list_sha256\": \"c51a63e80ad632f3097698bf1b34d5a8eb4f2eaaa1b148c17f15abf12cc2b624\",\n  \"pattern_file_sha256\": \"73d958aa6cd9a65f5ff74e56457fcea1d4372c5a103e5f7494e42e4461d79ee9\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__cirq-0.8.2-0.13.1__r4/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__cirq-0.8.2-0.13.1__r4/work/locator1.json\"\n}\n"
+  }
+}

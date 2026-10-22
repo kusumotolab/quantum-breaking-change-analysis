@@ -1,0 +1,36 @@
+    def apply_operation_back(self, op, qargs=(), cargs=()):
+        """Apply an operation to the output of the circuit.
+
+        Args:
+            op (qiskit.circuit.Instruction): the operation associated with the DAG node
+            qargs (tuple[Qubit]): qubits that op will be applied to
+            cargs (tuple[Clbit]): cbits that op will be applied to
+        Returns:
+            DAGOpNode: the node for the op that was added to the dag
+
+        Raises:
+            DAGCircuitError: if a leaf node is connected to multiple outputs
+
+        """
+        qargs = tuple(qargs) if qargs is not None else ()
+        cargs = tuple(cargs) if cargs is not None else ()
+
+        all_cbits = self._bits_in_condition(op.condition)
+        all_cbits = set(all_cbits).union(cargs)
+
+        self._check_condition(op.name, op.condition)
+        self._check_bits(qargs, self.output_map)
+        self._check_bits(all_cbits, self.output_map)
+
+        node_index = self._add_op_node(op, qargs, cargs)
+
+        # Add new in-edges from predecessors of the output nodes to the
+        # operation node while deleting the old in-edges of the output nodes
+        # and adding new edges from the operation node to each output node
+
+        al = [qargs, all_cbits]
+        self._multi_graph.insert_node_on_in_edges_multiple(
+            node_index, [self.output_map[q]._node_id for q in itertools.chain(*al)]
+        )
+        return self._multi_graph[node_index]
+

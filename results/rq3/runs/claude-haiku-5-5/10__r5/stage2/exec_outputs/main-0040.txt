@@ -1,0 +1,94 @@
+solovay_kitaev_synthesis.py-121-
+solovay_kitaev_synthesis.py-122-        To generate and store basic approximations in between different instances, the
+solovay_kitaev_synthesis.py-123-        :class:`.SolovayKitaevDecomposition` and its
+solovay_kitaev_synthesis.py-124-        :meth:`~.SolovayKitaevDecomposition.save_basic_approximations` method can be used.
+solovay_kitaev_synthesis.py-125-
+solovay_kitaev_synthesis.py-126-        .. code-block:: python
+solovay_kitaev_synthesis.py-127-
+solovay_kitaev_synthesis.py-128-            from qiskit.transpiler.passes import SolovayKitaev
+solovay_kitaev_synthesis.py-129-            from qiskit.synthesis import SolovayKitaevDecomposition
+solovay_kitaev_synthesis.py-130-
+solovay_kitaev_synthesis.py-131-            # generate basic approximations
+solovay_kitaev_synthesis.py-132-            basis = ["s", "sdg", "t", "tdg", "z", "h"]
+solovay_kitaev_synthesis.py:133:            decomp = SolovayKitaevDecomposition(basis_gates=basis, depth=5)
+solovay_kitaev_synthesis.py-134-
+solovay_kitaev_synthesis.py-135-            # store them in a local file
+solovay_kitaev_synthesis.py-136-            fname = "sk_approx.bin"
+solovay_kitaev_synthesis.py-137-            decomp.save_basic_approximations(fname)
+--
+solovay_kitaev_synthesis.py-170-                ``{label: SO(3)-matrix}`` pairs. If ``None``, a default based on the :math:`H`,
+solovay_kitaev_synthesis.py-171-                :math:`T` and :math:`T^\dagger` gates up to depth 16 is generated.
+solovay_kitaev_synthesis.py-172-                Note that if ``basic_approximations`` is passed, ``basis_gates`` and
+solovay_kitaev_synthesis.py-173-                ``depth`` cannot be set.
+solovay_kitaev_synthesis.py-174-            basis_gates: The basis gates used to build the net of basic approximations.
+solovay_kitaev_synthesis.py-175-                Defaults to ``["h", "t", "tdg"]``. This argument cannot be set if
+solovay_kitaev_synthesis.py-176-                ``basic_approximations`` is provided.
+solovay_kitaev_synthesis.py-177-            depth: The maximal gate depth used in basic approximations. This argument cannot be
+solovay_kitaev_synthesis.py-178-                set if ``basic_approximations`` is provided.
+solovay_kitaev_synthesis.py-179-        """
+solovay_kitaev_synthesis.py-180-        super().__init__()
+solovay_kitaev_synthesis.py-181-        self.recursion_degree = recursion_degree
+solovay_kitaev_synthesis.py:182:        self._sk = SolovayKitaevDecomposition(
+solovay_kitaev_synthesis.py-183-            basic_approximations, basis_gates=basis_gates, depth=depth
+solovay_kitaev_synthesis.py-184-        )
+solovay_kitaev_synthesis.py-185-
+solovay_kitaev_synthesis.py-186-    @trivial_recurse
+--
+solovay_kitaev_synthesis.py-321-        depth = config.get("depth", 12)
+solovay_kitaev_synthesis.py-322-        basic_approximations = config.get("basic_approximations", None)
+solovay_kitaev_synthesis.py-323-        recursion_degree = config.get("recursion_degree", 5)
+solovay_kitaev_synthesis.py-324-
+solovay_kitaev_synthesis.py-325-        # Check if we didn't yet construct the Solovay-Kitaev instance (which contains the basic
+solovay_kitaev_synthesis.py-326-        # approximations) or if the basic approximations need to be recomputed.
+solovay_kitaev_synthesis.py-327-        if (SolovayKitaevSynthesis._sk is None) or (
+solovay_kitaev_synthesis.py-328-            (basis_gates != SolovayKitaevSynthesis._basis_gates)
+solovay_kitaev_synthesis.py-329-            or (depth != SolovayKitaevSynthesis._depth)
+solovay_kitaev_synthesis.py-330-        ):
+solovay_kitaev_synthesis.py-331-            SolovayKitaevSynthesis._basis_gates = basis_gates
+solovay_kitaev_synthesis.py-332-            SolovayKitaevSynthesis._depth = depth
+solovay_kitaev_synthesis.py:333:            SolovayKitaevSynthesis._sk = SolovayKitaevDecomposition(
+solovay_kitaev_synthesis.py-334-                basic_approximations, basis_gates=basis_gates, depth=depth
+solovay_kitaev_synthesis.py-335-            )
+solovay_kitaev_synthesis.py-336-        approximate_circuit = SolovayKitaevSynthesis._sk.run(unitary, recursion_degree)
+solovay_kitaev_synthesis.py-337-        return circuit_to_dag(approximate_circuit)
+                self._approximation_degree,
+                self._natural_direction,
+                self._pulse_optimize,
+            )
+            if out is None:
+                return dag
+            else:
+                return out
+
+        if self.plugins:
+            plugin_method = self.plugins.ext_plugins[self.method].obj
+        else:
+            from qiskit.transpiler.passes.synthesis.default_unitary_synth_plugin import (
+                DefaultUnitarySynthesis,
+            )
+
+            plugin_method = DefaultUnitarySynthesis()
+        plugin_kwargs: dict[str, Any] = {"config": self._plugin_config}
+        _gate_lengths = _gate_errors = None
+        _gate_lengths_by_qubit = _gate_errors_by_qubit = None
+
+        # If the method is not the default, we still need to initialise the default plugin's
+        # keyword arguments in case we have to fall back on it during the actual run.
+        default_method = self.plugins.ext_plugins["default"].obj
+        default_kwargs = {}
+        method_list = [(plugin_method, plugin_kwargs), (default_method, default_kwargs)]
+
+        # Handle approximation degree as a special case for backwards compatibility, it's
+        # not part of the plugin interface and only something needed for the default
+        # pass.
+
+        default_method._approximation_degree = self._approximation_degree
+
+        qubit_indices = (
+            {bit: i for i, bit in enumerate(dag.qubits)}
+            if plugin_method.supports_coupling_map or default_method.supports_coupling_map
+            else {}
+        )
+
+        for method, kwargs in method_list:
+            if method.supports_basis_gates:

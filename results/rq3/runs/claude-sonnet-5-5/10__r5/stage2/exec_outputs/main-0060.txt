@@ -1,0 +1,45 @@
+85-                f"Invalid ops: '{op_types}', expecting single or list of operation types (or None)"
+86-            )
+87-
+88:    def run(self, dag: DAGCircuit) -> DAGCircuit:
+89-        """Run the LocalNoisePass pass on `dag`.
+90-        Args:
+91-            dag: DAG to be changed.
+92-        Returns:
+93-            A changed DAG.
+94-        Raises:
+95-            TranspilerError: if generated operation is not valid.
+96-        """
+97-        qubit_indices = {qubit: idx for idx, qubit in enumerate(dag.qubits)}
+98-        for node in dag.topological_op_nodes():
+99-            if self._ops and not isinstance(node.op, self._ops):
+100-                continue
+101-
+102-            qubits = [qubit_indices[q] for q in node.qargs]
+103-            new_op = self._func(node.op, qubits)
+104-
+105-            if new_op is None:
+106-                # Edge case where we are replacing a node with nothing (removing node)
+107-                if self._method == "replace":
+108-                    dag.remove_op_node(node)
+109-                continue
+110-
+111-            if isinstance(new_op, ReadoutError):
+112-                raise TranspilerError("Insertions of ReadoutError is not yet supported.")
+113-
+114-            # Initialize new node dag
+115-            new_dag = DAGCircuit()
+116-            new_dag.add_qubits(node.qargs)
+117-            new_dag.add_clbits(node.cargs)
+118-
+119-            # If appending re-apply original op node first
+120-            if self._method == "append":
+121-                new_dag.apply_operation_back(node.op, qargs=node.qargs, cargs=node.cargs)
+122-
+123-            # If the new op is not a QuantumCircuit or Instruction, attempt
+124-            # to conver to an Instruction
+125-            if not isinstance(new_op, (QuantumCircuit, Instruction)):
+126-                try:
+127-                    new_op = new_op.to_instruction()
+128-                except AttributeError as att_err:
+0.17.2

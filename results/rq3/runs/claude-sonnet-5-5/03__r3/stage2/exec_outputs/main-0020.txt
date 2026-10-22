@@ -1,0 +1,80 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________________ test_interpolated_cat _____________________________
+
+    def test_interpolated_cat() -> None:
+        with open(
+            'tests/processor/serialization/data/all_types.json',
+            encoding='utf-8',
+        ) as f:
+            ser = SerializedProcessor.model_validate_json(f.read())
+        proc = InterpolatedCatProcessor(ser, alpha=np.sqrt(5))
+        backend = ProcessorSimulator(proc)
+    
+        circ = QuantumCircuit(2, 2)
+        circ.initialize('+', 0)
+        circ.initialize('0', 1)
+        circ.x(0)
+        circ.delay(800, 0, unit='s')
+        circ.y(0)
+        circ.rz(1.57, 0)
+        circ.cx(0, 1)
+        circ.measure_x(0, 0)
+        circ.measure(0, 1)
+    
+>       job = backend.run(transpile(circ, backend))
+
+tests/local/test_simulation.py:180: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/utils/deprecation.py:184: in wrapper
+    return func(*args, **kwargs)
+/venv/lib/python3.12/site-packages/qiskit/utils/deprecation.py:184: in wrapper
+    return func(*args, **kwargs)
+/venv/lib/python3.12/site-packages/qiskit/utils/deprecation.py:184: in wrapper
+    return func(*args, **kwargs)
+/venv/lib/python3.12/site-packages/qiskit/utils/deprecation.py:184: in wrapper
+    return func(*args, **kwargs)
+/venv/lib/python3.12/site-packages/qiskit/compiler/transpiler.py:449: in transpile
+    out_circuits = pm.run(circuits, callback=callback, num_processes=num_processes)
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:441: in run
+    return super().run(circuits, output_name, callback, num_processes=num_processes)
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:464: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:226: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:232: in run
+    _run_workflow(program=program, pass_manager=self, callback=callback, **kwargs)
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:292: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:195: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <qiskit.transpiler.passes.basis.unroll_custom_definitions.UnrollCustomDefinitions object at 0x7d3cc93ad520>
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x617a914b39f0>
+
+    def run(self, dag):
+        """Run the UnrollCustomDefinitions pass on `dag`.
+    
+        Args:
+            dag (DAGCircuit): input dag
+    
+        Raises:
+            QiskitError: if unable to unroll given the basis due to undefined
+            decomposition rules (such as a bad basis) or excessive recursion.
+    
+        Returns:
+            DAGCircuit: output unrolled dag
+        """
+    
+        if self._basis_gates is None and self._target is None:
+            return dag
+    
+        device_insts = {"measure", "reset", "barrier", "snapshot", "delay", "store"}
+        if self._target is None:
+            device_insts |= set(self._basis_gates)
+    

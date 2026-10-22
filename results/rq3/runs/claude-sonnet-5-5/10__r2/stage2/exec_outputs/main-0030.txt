@@ -1,0 +1,189 @@
+            self._synth_gates = synth_gates
+        elif pulse_optimize:
+            self._synth_gates = ["unitary", "swap"]
+        else:
+            self._synth_gates = ["unitary"]
+
+        self._synth_gates = set(self._synth_gates) - self._basis_gates
+
+        if self.method != "default" and self.method not in self.plugins.ext_plugins:
+            raise TranspilerError(f"Specified method '{self.method}' not found in plugin list")
+
+    def run(self, dag: DAGCircuit) -> DAGCircuit:
+        """Run the UnitarySynthesis pass on ``dag``.
+
+        Args:
+            dag: input dag.
+
+        Returns:
+            Output dag with UnitaryGates synthesized to target basis.
+        """
+
+        # If there aren't any gates to synthesize in the circuit we can skip all the iteration
+        # and just return.
+        if not set(self._synth_gates).intersection(dag.count_ops()):
+            return dag
+
+        # Special flow for the "default" method
+        if self.method == "default":
+            _coupling_edges = (
+                set(self._coupling_map.get_edges()) if self._coupling_map is not None else set()
+            )
+            qubit_indices = {bit: i for i, bit in enumerate(dag.qubits)}
+            out = run_main_loop(
+                dag,
+                list(qubit_indices.values()),
+                self._min_qubits,
+                self._target,
+                self._basis_gates,
+                self._synth_gates,
+                _coupling_edges,
+                self._approximation_degree,
+        # not part of the plugin interface and only something needed for the default
+        # pass.
+
+        default_method._approximation_degree = self._approximation_degree
+
+        qubit_indices = (
+            {bit: i for i, bit in enumerate(dag.qubits)}
+            if plugin_method.supports_coupling_map or default_method.supports_coupling_map
+            else {}
+        )
+
+        for method, kwargs in method_list:
+            if method.supports_basis_gates:
+                kwargs["basis_gates"] = self._basis_gates
+            if method.supports_natural_direction:
+                kwargs["natural_direction"] = self._natural_direction
+            if method.supports_pulse_optimize:
+                kwargs["pulse_optimize"] = self._pulse_optimize
+            if method.supports_gate_lengths:
+                _gate_lengths = _gate_lengths or _build_gate_lengths(self._target)
+                kwargs["gate_lengths"] = _gate_lengths
+            if method.supports_gate_errors:
+                _gate_errors = _gate_errors or _build_gate_errors(self._target)
+                kwargs["gate_errors"] = _gate_errors
+            if method.supports_gate_lengths_by_qubit:
+                _gate_lengths_by_qubit = _gate_lengths_by_qubit or _build_gate_lengths_by_qubit(
+                    self._target
+                )
+                kwargs["gate_lengths_by_qubit"] = _gate_lengths_by_qubit
+            if method.supports_gate_errors_by_qubit:
+                _gate_errors_by_qubit = _gate_errors_by_qubit or _build_gate_errors_by_qubit(
+                    self._target
+                )
+                kwargs["gate_errors_by_qubit"] = _gate_errors_by_qubit
+            supported_bases = method.supported_bases
+            if supported_bases is not None:
+                kwargs["matched_basis"] = _choose_bases(self._basis_gates, supported_bases)
+            if method.supports_target:
+                kwargs["target"] = self._target
+
+        out = self._run_main_loop(
+            dag, qubit_indices, plugin_method, plugin_kwargs, default_method, default_kwargs
+        )
+        return out
+
+    def _run_plugin_synthesis(self, method, kwargs, unitary, qubit_indices, qargs):
+        """Helper to run the synthesis plugin."""
+        if method.supports_coupling_map:
+            kwargs["coupling_map"] = (
+                self._coupling_map,
+                [qubit_indices[x] for x in qargs],
+            )
+        return method.run(unitary, **kwargs)
+
+    def _run_main_loop(
+        self, dag, qubit_indices, plugin_method, plugin_kwargs, default_method, default_kwargs
+    ):
+        """Inner loop for the optimizer, after all DAG-independent set-up has been completed."""
+        for node in dag.op_nodes():
+            if node.name not in CONTROL_FLOW_OP_NAMES:
+                continue
+            new_op = node.op.replace_blocks(
+                [
+                    dag_to_circuit(
+                        self._run_main_loop(
+                            circuit_to_dag(block),
+                            {
+                                inner: qubit_indices[outer]
+                                for inner, outer in zip(block.qubits, node.qargs)
+                            },
+                            plugin_method,
+                            plugin_kwargs,
+                            default_method,
+                            default_kwargs,
+                        ),
+                        copy_operations=False,
+                    )
+                    for block in node.op.blocks
+                ]
+            )
+            dag.substitute_node(node, new_op)
+
+        out_dag = dag.copy_empty_like()
+        for node in dag.topological_op_nodes():
+            if node.name in self._synth_gates and len(node.qargs) >= self._min_qubits:
+                synth_dag = None
+                unitary = node.matrix
+                n_qubits = len(node.qargs)
+                use_default_method = (
+                    plugin_method.max_qubits is not None and n_qubits > plugin_method.max_qubits
+                ) or (plugin_method.min_qubits is not None and n_qubits < plugin_method.min_qubits)
+
+                if use_default_method:
+                    method, kwargs = default_method, default_kwargs
+                else:
+                    method, kwargs = plugin_method, plugin_kwargs
+
+                synth_dag = self._run_plugin_synthesis(
+                    method, kwargs, unitary, qubit_indices, node.qargs
+                )
+
+                # In the case that a non-default method was used and the option fallback_on_default
+                # is set, check whether the unitary was successfully synthesized: the returned
+                # circuit is not ``None``. If not, we fall back on running the default plugin.
+                if (not use_default_method) and self._fallback_on_default and (synth_dag is None):
+                    synth_dag = self._run_plugin_synthesis(
+                        default_method, default_kwargs, unitary, qubit_indices, node.qargs
+                    )
+
+                if synth_dag is None:
+                    out_dag._apply_op_node_back(node)
+                    continue
+                if isinstance(synth_dag, DAGCircuit):
+                    qubit_map = dict(zip(synth_dag.qubits, node.qargs))
+                    for node in synth_dag.topological_op_nodes():
+                        node.qargs = tuple(qubit_map[x] for x in node.qargs)
+                        out_dag._apply_op_node_back(node)
+                    out_dag.global_phase += synth_dag.global_phase
+                else:
+                    node_list, global_phase, gate = synth_dag
+                    qubits = node.qargs
+                    user_gate_node = DAGOpNode(gate)
+                    for (
+                        gate,
+                        params,
+                        qargs,
+                    ) in node_list:
+                        if gate is None:
+                            node = DAGOpNode.from_instruction(
+                                user_gate_node._to_circuit_instruction().replace(
+                                    params=user_gate_node.params,
+                                    qubits=tuple(qubits[x] for x in qargs),
+                                )
+                            )
+                        else:
+                            node = DAGOpNode.from_instruction(
+                                CircuitInstruction.from_standard(
+                                    gate, tuple(qubits[x] for x in qargs), params
+                                )
+                            )
+                        out_dag._apply_op_node_back(node)
+                    out_dag.global_phase += global_phase
+            else:
+                out_dag._apply_op_node_back(node)
+        return out_dag
+
+
+def _build_gate_lengths(target=None):

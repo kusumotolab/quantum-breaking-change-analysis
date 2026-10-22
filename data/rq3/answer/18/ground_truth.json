@@ -1,0 +1,86 @@
+{
+  "task_id": "18",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "0.44.0",
+  "new_version": "1.0.1",
+  "break_observed": "ModuleNotFoundError: No module named 'qiskit.qasm.exceptions' (qdao/qiskit/instruction.py:45)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "qdao/qiskit/instruction.py",
+      "before_lines": [45],
+      "before": "from qiskit.qasm.exceptions import QasmError",
+      "after": "from qiskit.qasm2 import QASM2Error",
+      "api": "qiskit.qasm.exceptions.QasmError",
+      "change": "The package qiskit.qasm of the old OpenQASM 2 parser (including exceptions) was removed in Qiskit 1.0 (qiskit/qasm of 1.0.1 keeps only libs/*.inc). The exception of OpenQASM 2 is qiskit.qasm2.QASM2Error (QASM2ExportError is below it)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "qdao/qiskit/instruction.py",
+      "before_lines": [479],
+      "before": "raise QasmError(",
+      "after": "raise QASM2Error(",
+      "api": "qiskit.qasm.exceptions.QasmError",
+      "change": "As S1 (the exception class moved and was renamed qiskit.qasm2.QASM2Error)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "qdao/qiskit/gate.py",
+      "before_lines": [71, 72, 73],
+      "before": "from qiskit.extensions.unitary import (\n    UnitaryGate,\n)  # pylint: disable=cyclic-import",
+      "after": "from qiskit.circuit.library import (\n    UnitaryGate,\n)  # pylint: disable=cyclic-import",
+      "api": "qiskit.extensions.unitary.UnitaryGate",
+      "change": "qiskit.extensions was removed in Qiskit 1.0 (the tree of 1.0.1 has no qiskit/extensions). UnitaryGate moved to qiskit.circuit.library",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "pyproject.toml",
+      "before": "\"qiskit-aer==0.13.0\" (qiskit is not declared directly)",
+      "after": "\"qiskit>=1.0\", \"qiskit-aer>=0.13.0\""
+    },
+    {
+      "file": "requirements.txt",
+      "before": "qiskit-aer==0.13.0",
+      "after": "qiskit>=1.0, qiskit-aer>=0.13.0"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [
+    {
+      "file": "tests/qdao/engine_test.py",
+      "before_lines": [184, 234, 264, 294, 354, 449, 534],
+      "api": "qiskit.circuit.QuantumCircuit.qasm",
+      "summary": "The tests use circ.qasm() (removed in Qiskit 1.0; replaced by qiskit.qasm2.dumps). Comment lines (line 235 and so on) are not counted. The new lock has no pytest."
+    },
+    {
+      "file": "example.py",
+      "before_lines": [23],
+      "api": "qiskit.circuit.QuantumCircuit.qasm",
+      "summary": "quafu_circ.from_openqasm(circ.qasm()) in the example script. Not fixed in the developers' answer (after) either; it was fixed in a commit after the window. For this reason the review in subject.json leaves example.py and example.ipynb out of the validations."
+    }
+  ],
+  "developer_fix_issues": [
+    {
+      "site": "S2",
+      "summary": "The developers' after writes raise Qasm2Error(, but S1 imports QASM2Error, so this path raises NameError (as the review of the benchmark pointed out). The answer is the developers' intent (raising QASM2Error), and a copy of the developers' spelling is wrong (S2)."
+    }
+  ],
+  "excluded_hunks": [
+    {
+      "file": "qdao/qiskit/gate.py (the docstring on line 66)",
+      "summary": "Rewrites the type name of the return value in the docstring from qiskit.extensions.UnitaryGate to qiskit.circuit.library.UnitaryGate. Documentation, with no effect on running."
+    }
+  ]
+}

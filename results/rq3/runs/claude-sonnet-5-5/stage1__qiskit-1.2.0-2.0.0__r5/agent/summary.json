@@ -1,0 +1,128 @@
+{
+  "model": "claude-sonnet-5-5",
+  "models_seen": {
+    "claude-sonnet-5-5": 75
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "63a07d35-a5d2-4518-bf55-030834d3ca0b",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is finished and `handoff.py validate` passed on `handoff.json`. It reports 55 BCs and 368 patterns, with `--old-commit` and `--new-commit` set to the two commits you gave.\n\nAll of it is in `work_dir`:\n- `bc_final_list.json`\n- `locator.json`\n- `locator1.json` (the precision-reviewed file)\n- `handoff.json`\n\nScratch files (the extractor scripts, `notes_upgrade.txt`, and a `src/` copy of both source trees) are also there. No `api_diff_dir` was given, so I checked everything against the library clone and the release notes. Both tags resolved to the commits you gave.\n\n**What I covered:**\n- **Release notes:** the reno notes added between the tags, in the upgrade, deprecation and critical sections. Notes only in other sections (for example features) were not read.\n- **Commit history:** the `Remove …` commit subjects between the tags. I did not read full commit bodies.\n- **Source checks:** each BC was compared at both tags. For removals I checked that the module or name is present at 1.2.0 and gone at 2.0.0. For signature or default changes I read the definitions at both tags.\n- **Findings not in the notes:** I added the `qpy.dump` default `use_symengine` change (`True` to `False`), the removed modules `qiskit.utils.multiprocessing`, `qiskit.synthesis.two_qubit.weyl` and `multi_control_rotation_gates`, and the `qiskit.primitives.base` module renames.\n\n**Precision pass:** I removed `?` from the generic member names `condition`, `duration`, `unit`, `calibration`, `calibrations`, `cast`, `configuration` and `draw` (28 patterns). I kept it on the library-specific names such as `c_if`, `sort_key`, `has_calibration_for` and `copy_empty_like`.\n\n**Where evidence was missing or contradicted:**\n- **Dropped:**\n  - `DAGCircuit.control_flow_op_nodes` returning a list: the method does not exist at 1.2.0, so it is not a break from that version.\n  - `Target.variable_class_operations`: the name does not appear at 1.2.0.\n- **Recorded as non-locatable (`environment`, `RequireInfoFlag: true`):**\n  - \"Bit and Register can no longer be subclassed\": the Rust `pyclass` still has the `subclass` flag and I found no test for it. The base classes not being instantiable is confirmed and is a separate locatable BC.\n  - \"sympy and symengine become optional\": `requirements.txt` at 2.0.0 still lists both. The Python 3.8 drop is confirmed in `pyproject.toml`; the 64-bit-only claim comes from the release note alone.\n- **Flagged for missing migration:**\n  - The pulse removals, the removed `QuantumCircuit` helper methods, the mitigators, `weyl_coordinates`, and the `use_symengine` default change. `RequireInfoFlag` is set for these. For the `use_symengine` change I found no release note or PR in range.\n  - `scheduler`/`schedule`/`sequence` are also flagged: upstream says \"no proposed alternative\".\n- **Not turned into BCs:** several behaviour-only notes. These are DAG node and `UnitaryGate` reference semantics, `HighLevelSynthesis` wrapping, and the `SolovayKitaev`, commutation and identity-threshold changes. They have no locatable API and I could not confirm the effect from source.\n- **Limits of the argument filters:**\n  - I used `omits` filters only for the default changes (`optimization_level`, `seed_transpiler`, `use_symengine`, `idle_wires`, `target`).\n  - `kw:dag` is used only for the `DAGOpNode` change, because `DAGInNode` and `DAGOutNode` never had that argument.\n  - Where a break depends on a positional argument, I left the filter off.\n- **Transpiler coverage gap:** string-valued options such as `routing_method=\"stochastic\"` and the \"default\" plugin names cannot be found by name, so they are only described in the BC text.",
+  "cost": {
+    "total_cost_usd": 1.7577963,
+    "input_tokens": 80,
+    "output_tokens": 62576,
+    "cache_read_input_tokens": 3578476,
+    "cache_creation_input_tokens": 166394
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1791,
+      "outputTokens": 34,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.00019610000000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 80,
+      "outputTokens": 62576,
+      "cacheReadInputTokens": 3578476,
+      "cacheCreationInputTokens": 166394,
+      "webSearchRequests": 0,
+      "costUSD": 1.7576002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 23431,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 452.083,
+  "api_duration_s": 449.706,
+  "turns": 41,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 37
+  },
+  "script_calls": {
+    "transform_targets": 2,
+    "handoff": 2
+  },
+  "bash_commands": 37,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 279
+  },
+  "launch": {
+    "started": "2026-10-16T09:49:25",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T09:56:58",
+    "wall_s": 453.0,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"1.2.0\",\n  \"new_version\": \"2.0.0\",\n  \"bc_count\": 55,\n  \"pattern_count\": 368,\n  \"handoff_sha256\": \"780b9beb52a61a409c2961131e62e85e2f53613ae1e1aee37aec4d267676b692\",\n  \"bc_list_sha256\": \"61d3110a0122153776bedc756930a9d285fc1279f4dfe2f06965e737abd3ddfe\",\n  \"pattern_file_sha256\": \"55a750a39b99db70493a983725b9b7c060adee40f79229612676f74ee517b281\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.0-2.0.0__r5/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-sonnet-5-5/stage1__qiskit-1.2.0-2.0.0__r5/work/locator1.json\"\n}\n"
+  }
+}

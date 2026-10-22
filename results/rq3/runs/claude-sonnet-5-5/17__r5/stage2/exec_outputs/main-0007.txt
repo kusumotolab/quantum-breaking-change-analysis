@@ -1,0 +1,33 @@
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**req.view_args)
+/venv/lib/python3.10/site-packages/webargs/core.py:649: in wrapper
+    return func(*args, **kwargs)
+/venv/lib/python3.10/site-packages/flask_smorest/arguments.py:82: in wrapper
+    return func(*f_args, **f_kwargs)
+/venv/lib/python3.10/site-packages/flask_smorest/response.py:90: in wrapper
+    func(*args, **kwargs)
+app/routes_wire_cutting.py:59: in cut_circuit
+    result = wire_cutter.cut_circuit(CutCircuitsRequest(**json))
+app/wire_cutter.py:108: in cut_circuit
+    circuit = _get_circuit(cutting_request)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cutting_request = <app.model.request_cut_circuits.CutCircuitsRequest object at 0x75e2a4173520>
+
+    def _get_circuit(cutting_request):
+        if cutting_request.circuit_format == "openqasm2":
+            try:
+                circuit = QuantumCircuit.from_qasm_str(cutting_request.circuit)
+            except Exception as e:
+                return "Provided invalid OpenQASM 2.0 string"
+        elif cutting_request.circuit_format == "openqasm3":
+            try:
+                circuit = qasm3.loads(cutting_request.circuit)
+            except Exception as e:
+                return "Provided invalid OpenQASM 3.0 string"
+        elif cutting_request.circuit_format == "qiskit":
+>           circuit = pickle.loads(
+                codecs.decode(cutting_request.circuit.encode(), "base64")
+            )
+E           TypeError: CircuitInstruction.__new__() missing 1 required positional argument: 'operation'
+
+app/wire_cutter.py:93: TypeError

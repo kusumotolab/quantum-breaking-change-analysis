@@ -1,0 +1,46 @@
+============================================================
+tests/local/test_scheduling.py:67-85 (function test_circuit)
+  BC 33: line 77 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 77 col 17 call high via import [pylocate]  call qiskit.transpile
+   67  @pytest.mark.parametrize(
+   68      'tup,proc',
+   69      [(tup, SimpleAllToAllProcessor(1)) for tup in gen_all_to_all_circuits()]
+   70      + [(tup, SimpleProcessor(1)) for tup in gen_circuits()],
+   71  )
+   72  def test_circuit(
+   73      tup: Tuple[str, QuantumCircuit, int], proc: ProcessorDescription
+   74  ) -> None:
+   75      _, circ, expected_duration = tup
+   76      backend = ProcessorSimulator(proc)
+   77      transpiled = transpile(circ, backend)
+   78      try:
+   79          assert transpiled.duration == expected_duration
+   80      except AssertionError:
+   81          print('==== Original circuit ====')
+   82          print(circ)
+   83          print('==== Transpiled circuit ====')
+   84          print(transpiled)
+   85          raise
+=========================================================================
+tests/local/test_scheduling.py:88-106 (function test_reset_to_initialize)
+  BC 33: line 99 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 99 col 17 call high via import [pylocate]  call qiskit.transpile
+   88  @pytest.mark.parametrize(
+   89      'proc',
+   90      [
+   91          SimpleProcessor(1),
+   92          SimpleAllToAllProcessor(1),
+   93      ],
+   94  )
+   95  def test_reset_to_initialize(proc: ProcessorDescription) -> None:
+   96      circ = QuantumCircuit(1, 0)
+   97      circ.reset(0)
+   98      backend = ProcessorSimulator(proc)
+   99      transpiled = transpile(circ, backend)
+  100      initializes = transpiled.get_instructions('initialize')
+  101      print(circ)
+  102      print(transpiled)
+  103      assert len(initializes) == 1
+  104      assert isinstance(initializes[0].operation, Initialize)
+  105      assert initializes[0].operation.params[0] == '0'
+  106      assert len(transpiled.get_instructions('reset')) == 0

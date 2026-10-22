@@ -1,0 +1,127 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 161
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "53abd3ac-c483-44ff-a6ca-294da1a08505",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "WebFetch",
+    "WebSearch",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "Stage 1 is done, and `handoff.py validate handoff.json` passed. The handoff records both commits and `precision_reviewed: true`. The deliverables are in `work/`: `bc_final_list.json`, `locator.json`, `locator2.json` (the refined pattern file), and `handoff.json`.\n\n**Output**\n- 75 breaking changes, all verified against the library clone at 0.46.0 and 1.0.0. Most come from the 1.0 release-note fragments; I checked each against the tags, and the notes were wrong in a few places.\n- 443 patterns from `transform_targets.py`. The precision pass removed `?` on 26 generic names (`append`, `replace`, `passes`, `run`, `draw`, `metadata`, `header`, `index`, `register`, `submit`, and others) and kept it on 69 specific ones.\n- 34 BCs are flagged `RequireInfoFlag: true` (no migration in the sources, external package, or unverified). Four are environment records with no pattern.\n\n**Choices I made**\n- `bc_final_list.json` is identical to `bc_candidate_list.json`. The verification happened before the candidate was written, so no refinement pass followed.\n- `locatorN.json` is named `locator2.json`.\n- Fake-provider removals are enumerated from the 0.46.0 and 1.0.0 export sets (100 names), not from the notes.\n- Two `convert_to_target` default changes (`add_delay`, `filter_faulty`) are separate BCs. `omits` requires every listed parameter to be absent, so combining them would miss calls that rely on only one default.\n\n**Where the release notes disagreed with source**\n- `isometry` was never a 0.46 method (only `iso`), so it is excluded.\n- `BooleanFunction` was not a top-level export at 0.46, so it is excluded.\n- `SymbolicPulse.disable_validation` — the note says `False` disables validation, but the code does the opposite. I followed the code.\n- `Target.aquire_alignment` is a misspelled alias that is gone at 1.0. The real attribute `acquire_alignment` remains.\n- `num_ancilla_qubits` was replaced by `num_ancillas` (the 0.46 source names it; the note says `num_ancilla`).\n- `plot_histogram` no longer redirects distribution data. `_is_deprecated_data_format` is dead code, so such data is now drawn as counts.\n- The default drawing style moved from `clifford` (0.46) to `iqp` (1.0). Passing `style='clifford'` restores the old look.\n\n**Not recorded**\n- Removal of the external namespace-extension hooks.\n- Fake backends no longer support pulse jobs.\n- The 2^32 bit limit.\n- Two commit-body mentions of \"breaking\" (rustworkx-core, and `Var` immutability): not confirmed as Python-visible.\n- Dropping `qiskit.namespace` extension support.\n\n**Evidence still missing**\n- The migration guides for IBMQ, Opflow and QuantumInstance were not fetched.\n- The `qiskit_algorithms` and `qiskit_ibm_provider` packages are outside these sources, so their replacement names are unverified.",
+  "cost": {
+    "total_cost_usd": 1.2229557300000002,
+    "input_tokens": 116,
+    "output_tokens": 218395,
+    "cache_read_input_tokens": 11422160,
+    "cache_creation_input_tokens": 343910
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1906,
+      "outputTokens": 218429,
+      "cacheReadInputTokens": 11422160,
+      "cacheCreationInputTokens": 343910,
+      "webSearchRequests": 0,
+      "costUSD": 1.2229557300000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 144014,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 949.272,
+  "api_duration_s": 932.125,
+  "turns": 64,
+  "tool_calls": {
+    "Read": 3,
+    "Bash": 49,
+    "Write": 1,
+    "Edit": 9,
+    "Grep": 1
+  },
+  "script_calls": {
+    "transform_targets": 5,
+    "py_locate": 2,
+    "handoff": 4
+  },
+  "bash_commands": 49,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 50,
+        "tool": "Bash",
+        "input": "for f in $(git ls-tree -r --name-only 1.0.0 -- releasenotes/notes/1.0); do git show 1.0.0:$f | awk -v F=\"$f\" '\n/^[A-Za-z_]+:/ { sec=$0; sub(/:.*/,\"\",sec); on=(sec ~ /^(upgrade|deprecat)/); if (on && !hdr) {print \"=== \" F; hdr=1}; if(on) print \"[\" sec \"]\"; next }\non && NF { print }\nEND { }' ; done > ",
+        "places": [
+          "~"
+        ]
+      }
+    ],
+    "transcript_lines": 756
+  },
+  "launch": {
+    "started": "2026-10-15T23:56:35",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 25.0,
+    "max_turns": 300,
+    "timeout_s": 10800,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T00:12:25",
+    "wall_s": 950.2,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "handoff.json",
+    "present": true,
+    "valid": true,
+    "output": "{\n  \"package_name\": \"qiskit\",\n  \"import_roots\": [\n    \"qiskit\"\n  ],\n  \"old_version\": \"0.46.0\",\n  \"new_version\": \"1.0.0\",\n  \"bc_count\": 75,\n  \"pattern_count\": 443,\n  \"handoff_sha256\": \"bf1e98e6a9b035722a4f11584ddfc536e87e731d1baf626aadd9be1de6d5acdb\",\n  \"bc_list_sha256\": \"f2239423466afc8cf4f83eb4dca88621b8a3a9d1909f995da0311537cf067bc3\",\n  \"pattern_file_sha256\": \"99fdfc5a9ea51a53aed354ba4d16e527cc70843ecfbe0683f425f0c15cc15272\",\n  \"bc_list\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.46.0-1.0.0__r1/work/bc_final_list.json\",\n  \"pattern_file\": \"/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/stage1__qiskit-0.46.0-1.0.0__r1/work/locator2.json\"\n}\n"
+  }
+}

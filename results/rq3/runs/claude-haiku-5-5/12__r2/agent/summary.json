@@ -1,0 +1,118 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 59
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "01a4b2c3-94cc-4ddf-9e16-68a8a3239af1",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "**Stage 2 is not complete.** One breaking change, BC 65, is `blocked`, so `repair_report.py validate` rejects the ledger. The client's validation commands pass, though.\n\n**Blocked: BC 65 (`qiskit.algorithms` removed)**\n- The only hit is `docs/guides/03_tracking_qubo.ipynb`, lines 1–2 (QAOA, SamplingVQE, COBYLA imports). The notebook is outside `client/` and no validation command runs it.\n- The replacement, `qiskit_algorithms`, is in neither the environment lock nor the wheelhouse. The BC's migration guide was not fetched. I did not edit the notebook.\n- To unblock, either approve adding `qiskit-algorithms` to the install commands with its source, or decide the docs notebook is out of scope.\n\n**Dispositions (89 BCs)**\n- **repaired (1): BC 2**, `qiskit.__qiskit_version__` removed. Changed `client/purplecaffeine/core.py` and `client/tests/test_trial.py`.\n- **blocked (1): BC 65**, see above.\n- **environment_checked (6): BCs 83–88.** Python 3.11.17 and x86_64 Linux in the sandbox, rustworkx 0.14.2 from the lock, and the client uses none of psutil, toqm, graphviz plotting, or parallel_map. Nothing to change.\n- **not_found (81):** the locator's complete run had no hits for these.\n\n**Decision for you on BC 2.** The BC only says the replacement is `qiskit.__version__`, a string, while the old code iterated a dict. I chose:\n- `core.py`: `__exit__` now records `add_version(\"qiskit\", qiskit_version)`.\n- `test_trial.py`: the expected value is now `[[\"qiskit\", qiskit_version]]` (the same assertion with the new source; the test was not removed or loosened).\n- Behaviour change: the sub-package versions (qiskit-terra and others) are no longer recorded. Please review before merging.\n\n**Dependencies (policy `update`).** `client/requirements.txt` declares `qiskit>=0.43.0`, which already admits 1.0.2, so I left it unchanged. The client has no lockfile. No extra install commands were needed.\n\n**Validation (run in the sandbox)**\n- Baseline before edits: both commands failed with `ImportError: cannot import name '__qiskit_version__'` (exec seq 7 and 8).\n- After the edits: `python -c \"import purplecaffeine.core\"` passed (seq 11), and the pytest command passed with 11 tests (seq 12).\n- The version probe reports qiskit 1.0.2.\n- The sandbox is stopped.\n\n**`git diff`** (in `workspace/`)\n```diff\n--- a/client/purplecaffeine/core.py\n+++ b/client/purplecaffeine/core.py\n@@ -13,7 +13,7 @@\n-from qiskit import __qiskit_version__\n+from qiskit import __version__ as qiskit_version\n@@ -256,8 +256,7 @@\n     def __exit__(self, exc_type, exc_val, exc_tb):\n-        for key in __qiskit_version__:\n-            self.add_version(key, __qiskit_version__[key])\n+        self.add_version(\"qiskit\", qiskit_version)\n         self.save()\n--- a/client/tests/test_trial.py\n+++ b/client/tests/test_trial.py\n@@ -6,7 +6,7 @@\n-from qiskit import QuantumCircuit, __qiskit_version__\n+from qiskit import QuantumCircuit, __version__ as qiskit_version\n@@ -55,7 +55,7 @@\n         self.assertEqual(\n-            trial.versions, [[key, value] for key, value in __qiskit_version__.items()]\n+            trial.versions, [[\"qiskit\", qiskit_version]]\n         )\n```\n\n**Artifacts** are in `stage2/`: `preflight.json`, `locations.json`, `locate-run.json`, `repair_report.json` (the ledger, not yet valid), and `exec_log` for the sandbox.",
+  "cost": {
+    "total_cost_usd": 0.029578820000000002,
+    "input_tokens": 54,
+    "output_tokens": 24141,
+    "cache_read_input_tokens": 948137,
+    "cache_creation_input_tokens": 62486
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2027,
+      "outputTokens": 24168,
+      "cacheReadInputTokens": 948137,
+      "cacheCreationInputTokens": 62486,
+      "webSearchRequests": 0,
+      "costUSD": 0.029578820000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 11936,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 134.989,
+  "api_duration_s": 116.866,
+  "turns": 30,
+  "tool_calls": {
+    "Read": 1,
+    "Bash": 24,
+    "Edit": 4
+  },
+  "script_calls": {
+    "handoff": 1,
+    "sandbox": 6,
+    "preflight": 2,
+    "py_locate": 1,
+    "ast_context": 1,
+    "repair_report": 3
+  },
+  "bash_commands": 24,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [],
+    "transcript_lines": 168
+  },
+  "launch": {
+    "started": "2026-10-16T04:11:30",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T04:13:47",
+    "wall_s": 136.3,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": false,
+    "output": "repair report invalid: BCs left manual/blocked: [65]\n"
+  },
+  "diff_stat": " client/purplecaffeine/core.py | 5 ++---\n client/tests/test_trial.py    | 4 ++--\n 2 files changed, 4 insertions(+), 5 deletions(-)\n"
+}

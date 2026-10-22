@@ -1,0 +1,171 @@
+## releasenotes/notes/2.3/add-name-field-targetentry-1643769a9bf3554d.yaml: upgrade_c:
+  - |
+    The :c:func:`qk_target_entry_new_fixed` functions have a new parameter ``name`` to set the name of the target entry.
+## releasenotes/notes/2.3/add-sparseobservable-qpy-efe8ce85401b04c0.yaml: upgrade:
+  - |
+    QPY has been upgraded to version 17 to support :class:`.SparseObservable` serialization
+    by introducing the ``SPARSE_OBSERVABLE`` format.
+    In particular, this allows to serialize :class:`.PauliEvolutionGate` objects that internally 
+    use this operator and the payload of the evolution gate is updated. 
+    See :mod:`qiskit.qpy` for more details on the updated payloads.
+## releasenotes/notes/2.3/bump-setuptools-6e1d2c92924b4e61.yaml: other:
+  - |
+    When building or packaging Qiskit from source, the version of `setuptools` required is now at
+    least version 77.0 (released in March 2025).  This is to support the new license-metadata
+    specifications of `PEP 639 <https://peps.python.org/pep-0639/>`__.  This dependency is specified
+    in the build requirements, and so no manual action should be needed.
+## releasenotes/notes/2.3/clib-definition-noname-75d0daf1355f4038.yaml: upgrade_circuits:
+  - |
+    The names of the circuits produced as definitions of standard circuit library gates are now set to ``None``.
+    Previously, these circuits had the same name as the gate, making it very easy to construct
+    opaque gates with names matching a standard gate. This violates a common assumption in Qiskit,
+    where standard gate names should be unique.
+## releasenotes/notes/2.3/control-flow-rs-639506776f571c86.yaml: upgrade_circuits:
+  - |
+    The internal representation of :class:`.ControlFlowOp`\ s has changed when
+    they're added to a :class:`.QuantumCircuit`. The object stored in the circuit 
+    and returned on future access will not necessarily be the same instance added
+    to the circuit. This was never guaranteed to be the case and mutating control
+    flow operation objects directly or by reference was unsound and always
+    likely to corrupt the circuit.
+
+    As with all in-place mutations to Python objects stored within a :class:`.QuantumCircuit` or
+    :class:`.DAGCircuit`, you must re-assign the instruction to the circuit in order for Rust space
+    to pick up the modifications.  For example, when adding annotations to a :class:`.BoxOp` that is
+    already on a circuit, a transpiler pass should make sure to use :meth:`.DAGCircuit.substitute_node`
+    to update the Rust-space object::
+
+      from qiskit.circuit import QuantumCircuit, Annotation
+
+      class MyAnnotation(Annotation):
+          namespace = "my"
+
+      qc = QuantumCircuit(2)
+      with qc.box():
+          qc.cx(0, 1)
+      dag = qc.to_dag()
+
+      # Modifications to the box's annotations in-place require
+      # writing back the information to Rust space.
+      box_node = next(dag.topological_op_nodes())
+      box_node.op.annotations.append(MyAnnotation())
+
+      # Write back the operation.
+      dag.substitute_node(box_node, box_node.op)
+  - |
+    Transpiler performance in the presence of :class:`.ControlFlowOp` instructions, including
+    :class:`.BoxOp`, is expected to be temporarily worse in Qiskit 2.3, as we transition the internal
+    representation of control flow from its previously Python-centred version to a Rust-native one.
+    We expect the performance to improve again in Qiskit 2.4, and to enable us to resolve
+    long-standing API deficiencies in transpiler passes acting on control-flow operations.
+  - |
+    The blocks of :class:`.ControlFlowOp` instances will no longer track :attr:`~.QuantumCircuit.name`
+    or :attr:`~.QuantumCircuit.metadata` fields.  These were already unsettable with the control-flow
+    builder interface, and their existence was an unintended implementation detail rather than an
+    intentional API.
+## releasenotes/notes/2.3/deprecate-control-annotated-none-223bda4f23ce74e9.yaml: deprecations_circuits:
+  - |
+    Since Qiskit 1.0, the methods :meth:`.Gate.control` and :meth:`.QuantumCircuit.control`
+    accept the argument ``annotated`` which can be either ``False``, ``True`` or ``None``.
+    Presently, a controlled gate is represented using a dedicated controlled-gate class
+    when it exists, regardless of the value of ``annotated``, for instance a two-controlled
+    version of an  :class:`.XGate` is a :class:`.CCXGate`. If a dedicated controlled-gate
+    class does not exist, the controlled gate is represented as a :class:`.ControlledGate`
+    when ``annotated=False`` and as an :class:`.AnnotatedOperation` when ``annotated=True``.
+    The default value ``annotated=None`` is treated exactly the same as ``False``. 
+    
+    In Qiskit 3.0, we will no longer allow setting ``annotated=None`` and instead change
+    set the default to ``annotated=True``. This is recommended, as it defers the
+    construction of the controlled circuit from the circuit construction to the transpiler,
+    and enables additional controlled-gate optimizations, typically leading to higher-quality
+    circuits (especially for hierarhical circuits).
+
+    However, you will still be able to explicitly set ``annotated=False`` to preserve the
+    previous behavior.
+## releasenotes/notes/2.3/deprecate-sk-legacy-format-7e2770aa302ce6d3.yaml: deprecations_transpiler:
+  - |
+    Deprecated the legacy serialization format used in :class:`.SolovayKitaevDecomposition`,
+    which was based on pickling the basic approximations in form of a Python dictionary.
+    The loading process is a potential security vulnerability and should only be used with trusted files.
+    The new serialization format avoids this vulnerability.
+    The functions to generate the legacy format, :func:`.generate_basic_approximations`, and load it,
+    :meth:`.SolovayKitaevDecomposition.load_basic_approximations` and in the initializer
+    of :class:`.SolovayKitaevDecomposition`, have been deprecated.
+    Instead, use :meth:`.SolovayKitaevDecomposition.save_basic_approximations` to generate a format
+    that can safely be loaded in the class initializer.
+## releasenotes/notes/2.3/drop-python3.9-6aedf82b4aa9ad54.yaml: upgrade_misc:
+  - |
+    The minimum supported version of Python is now 3.10, following the end of life of Python 3.9
+    and deprecation warnings in Qiskit since version 2.1.
+## releasenotes/notes/2.3/fix-consolidate-blocks-reuse-a18828999cef56ee.yaml: upgrade:
+  - |
+    :class:`.ConsolidateBlocks` now reads a :class:`.PropertySet` key ``ConsolidateBlocks_qubit_map``
+    on entry.  This key and its value are not public and should not be read or written to by other
+    passes.
+## releasenotes/notes/2.3/macos-x86_64-tier-2-023a00d34984665f.yaml: upgrade:
+  - |
+    Support for macOS x86_64 has been downgraded from tier 1 to tier 2. This means that
+    tests are no longer run on the platform for every proposed change to Qiskit and that
+    the platform is only tested when building the wheels for publishing at release time.
+    This change was due to Apple marking the platform support as deprecated and will no
+    longer continue supporting the CPU architecture on their platform. Subsequently
+    Github decreasing their support for using the platform in Github actions which Qiskit
+    relies on for CI resources to run tests.
+
+    While platform support hasn't been removed yet it is worth pointing out that this
+    will likely happen in the lead up to Fall 2027 when Github has documented that they
+    will retire the only images with support for running on x86_64 macOS. [#]_
+
+    .. [#] https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/
+## releasenotes/notes/2.3/move-wrap-angles-registry-7fa4f1eb8dd6cdc0.yaml: upgrade_transpiler:
+  - |
+    The preferred location for the default registry for the :class:`.WrapAngles` transpiler pass is
+    now :attr:`.WrapAngles.DEFAULT_REGISTRY`.  The previous deeply nested
+    :data:`.WRAP_ANGLES_REGISTRY` path will continue to work for backwards compatibility, but we
+    encourage downstream packages to use the new location.  The previous path was an oversight in
+    Qiskit 2.2, and traverse modules that were never intended to be part of the public API.
+## releasenotes/notes/2.3/reduce-vf2post-limits-6a6ff25491f8ac4f.yaml: upgrade_transpiler:
+  - |
+    The maximum call and trial limits for the exact-matching run of :class:`.VF2PostLayout` at
+    ``optimization_level=3`` have been reduced to avoid excessive runtimes for highly symmetric
+    trial circuits being mapped to large coupling maps.
+## releasenotes/notes/2.3/update-gate-control-methods-3d6ea2619fab86fe.yaml: upgrade_circuits:
+  - |
+    The method ``gate.control`` no longer returns an :class:`.AnnotatedOperation` when
+    the argument ``annotated`` is set to ``True`` when a native controlled-gate class
+    is available. This change is consistent with how the argument ``annotated``
+    is used across the standard circuit library, and enables more efficient decompositions
+    of control-annotated gates. The affected gates are:
+
+    * Single-controlled ``H``, ``S``, ``Sdg``, ``U3``, ``Y``, ``Z``, ``SX``, ``RX``, ``RY``,
+      ``RZ``, ``Swap`` and ``CZ`` gates;
+
+    * Double-controlled ``Z``-gate;
+
+    * arbitrarily-controlled ``Phase``, ``CPhase``, ``MCPhase``, ``U1``, ``CU1``, ``MCU1``
+      and ``MCMT`` gates.
+
+  - |
+    The default value of the argument ``annotated`` in :meth:`QuantumCircuit.control` is now
+    ``None`` instead of ``False``. This does not affect the actual circuits, but is consistent
+    with the default value of ``annotated`` used across the circuit library.
+## releasenotes/notes/2.3/vf2-updates-51c215bb041f2c0f.yaml: upgrade_transpiler:
+  - |
+    While the interface to :class:`.VF2Layout` and :class:`.VF2PostLayout` remain logically the
+    same, the ``max_trials`` argument now has much less effect as a runtime limiter, other than when
+    set to the value ``1``.  This is because, with the new on-the-fly score-and-prune algorithm used
+    internally by the class, "complete" layouts are encountered far more rarely, and the count of
+    "trials" only increments when a new layout is encountered that is better in error rate than a
+    previous one.  You should instead use ``call_limit`` as the deterministic runtime limiter; where
+    ``max_trials`` measures complete layouts encountered, ``call_limit`` measures partial-layout
+    extensions.
+## releasenotes/notes/2.3/vf2-updates-51c215bb041f2c0f.yaml: deprecations_c:
+  - |
+    The function :c:func:`qk_transpiler_pass_standalone_vf2_layout` is deprecated, as callers should
+    now use :c:func:`qk_transpiler_pass_standalone_vf2_layout_average`.  The new function name is
+    more descriptive of the scoring heuristic, and the API allows encapsulated access to the whole
+    new configuration object, including the two-limit form of ``call_limit``.
+
+    This deprecation is not entirely necessary for users, but with the C API still explicitly
+    unstable, we are using this as a trial of managing deprecations and compiler-specific warnings
+    in the C API, before we reach stability guarantees.

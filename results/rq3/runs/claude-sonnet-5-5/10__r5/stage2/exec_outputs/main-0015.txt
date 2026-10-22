@@ -1,0 +1,138 @@
+class UnitarySynthesis(TransformationPass):
+    """Synthesize gates according to their basis gates."""
+
+    def __init__(
+        self,
+        basis_gates: list[str] | None = None,
+        approximation_degree: float | None = 1.0,
+        coupling_map: CouplingMap | None = None,
+        pulse_optimize: bool | None = None,
+        natural_direction: bool | None = None,
+        synth_gates: list[str] | None = None,
+        method: str = "default",
+        min_qubits: int = 0,
+        plugin_config: dict | None = None,
+        target: Target | None = None,
+        fallback_on_default: bool = False,
+    ):
+        """Synthesize unitaries over some basis gates.
+
+        This pass can approximate unitaries given some
+        gate fidelities (via ``target``).
+        More approximation can be forced by setting a heuristic dial
+        ``approximation_degree``.
+
+        This pass is multithreaded when the default synthesis plugin is used
+        and will potentially launch a thread pool with threads equal to the
+        number of CPUs by default. You can tune the number of threads with
+        the ``RAYON_NUM_THREADS`` environment variable. For example, setting
+        ``RAYON_NUM_THREADS=4`` would limit the thread pool to 4 threads.
+
+        Args:
+            basis_gates: List of gate names to target. If this is
+                not specified the ``target`` argument must be used. If both this
+                and the ``target`` are specified the value of ``target`` will
+                be used and this will be ignored.
+            approximation_degree: Heuristic dial used for circuit approximation
+                (1.0=no approximation, 0.0=maximal approximation). Approximation can
+                make the synthesized circuit cheaper at the cost of straying from
+                the original unitary. If ``None``, approximation is done based on gate fidelities.
+            coupling_map: The coupling map of the target
+                in case synthesis is done on a physical circuit. The
+                directionality of the coupling_map will be taken into
+                account if ``pulse_optimize`` is ``True``/``None`` and ``natural_direction``
+                is ``True``/``None``.
+            pulse_optimize: Whether to optimize pulses during
+                synthesis. A value of ``None`` will attempt it but fall
+                back if it does not succeed. A value of ``True`` will raise
+                an error if pulse-optimized synthesis does not succeed.
+            natural_direction: Whether to apply synthesis considering
+                directionality of 2-qubit gates. Only applies when
+                ``pulse_optimize`` is ``True`` or ``None``. The natural direction is
+                determined by first checking to see whether the
+                coupling map is unidirectional.  If there is no
+                coupling map or the coupling map is bidirectional,
+                the gate direction with the shorter
+                duration from the target properties will be used. If
+                set to True, and a natural direction can not be
+                determined, raises :class:`.TranspilerError`. If set to None, no
+                exception will be raised if a natural direction can
+                not be determined.
+            synth_gates: List of gates to synthesize. If None and
+                ``pulse_optimize`` is False or None, default to
+                ``['unitary']``. If ``None`` and ``pulse_optimize == True``,
+                default to ``['unitary', 'swap']``
+            method: The unitary synthesis method plugin to use.
+            min_qubits: The minimum number of qubits in the unitary to synthesize. If this is set
+                and the unitary is less than the specified number of qubits it will not be
+                synthesized.
+            plugin_config: Optional extra configuration arguments (as a ``dict``)
+                which are passed directly to the specified unitary synthesis
+                plugin. By default, this will have no effect as the default
+                plugin has no extra arguments. Refer to the documentation of
+                your unitary synthesis plugin on how to use this.
+            target: The optional :class:`~.Target` for the target device the pass
+                is compiling for. If specified this will supersede the values
+                set for ``basis_gates`` and ``coupling_map``.
+            fallback_on_default: Specifies whether the default synthesis method should be used
+171:    def run(self, dag: DAGCircuit) -> DAGCircuit:
+172-        """Run the UnitarySynthesis pass on ``dag``.
+173-
+174-        Args:
+175-            dag: input dag.
+176-
+177-        Returns:
+178-            Output dag with UnitaryGates synthesized to target basis.
+179-        """
+180-
+181-        # If there aren't any gates to synthesize in the circuit we can skip all the iteration
+182-        # and just return.
+183-        if not set(self._synth_gates).intersection(dag.count_ops()):
+184-            return dag
+185-
+186-        # Special flow for the "default" method
+187-        if self.method == "default":
+188-            _coupling_edges = (
+189-                set(self._coupling_map.get_edges()) if self._coupling_map is not None else set()
+190-            )
+191-            qubit_indices = {bit: i for i, bit in enumerate(dag.qubits)}
+192-            out = run_main_loop(
+193-                dag,
+194-                list(qubit_indices.values()),
+195-                self._min_qubits,
+196-                self._target,
+197-                self._basis_gates,
+198-                self._synth_gates,
+199-                _coupling_edges,
+200-                self._approximation_degree,
+201-                self._natural_direction,
+202-                self._pulse_optimize,
+203-            )
+204-            if out is None:
+205-                return dag
+206-            else:
+207-                return out
+208-
+209-        if self.plugins:
+210-            plugin_method = self.plugins.ext_plugins[self.method].obj
+211-        else:
+212-            from qiskit.transpiler.passes.synthesis.default_unitary_synth_plugin import (
+213-                DefaultUnitarySynthesis,
+214-            )
+215-
+216-            plugin_method = DefaultUnitarySynthesis()
+217-        plugin_kwargs: dict[str, Any] = {"config": self._plugin_config}
+218-        _gate_lengths = _gate_errors = None
+219-        _gate_lengths_by_qubit = _gate_errors_by_qubit = None
+220-
+221-        # If the method is not the default, we still need to initialise the default plugin's
+222-        # keyword arguments in case we have to fall back on it during the actual run.
+223-        default_method = self.plugins.ext_plugins["default"].obj
+224-        default_kwargs = {}
+225-        method_list = [(plugin_method, plugin_kwargs), (default_method, default_kwargs)]
+226-
+227-        # Handle approximation degree as a special case for backwards compatibility, it's
+228-        # not part of the plugin interface and only something needed for the default
+229-        # pass.
+230-
+231-        default_method._approximation_degree = self._approximation_degree

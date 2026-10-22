@@ -1,0 +1,70 @@
+diff --git a/docs/requirements.txt b/docs/requirements.txt
+index 9151605..67a11f2 100644
+--- a/docs/requirements.txt
++++ b/docs/requirements.txt
+@@ -49,7 +49,7 @@ python-constraint==1.4.0
+ python-dateutil==2.8.2
+ pytz==2021.3
+ PyYAML==5.4.1
+-qiskit==0.30.1
++qiskit==1.3.2
+ qiskit-aer==0.9.0
+ qiskit-aqua==0.9.5
+ qiskit-ibmq-provider==0.16.0
+diff --git a/setup.cfg b/setup.cfg
+index fcfb8ba..baa74af 100644
+--- a/setup.cfg
++++ b/setup.cfg
+@@ -21,7 +21,7 @@ packages = find:
+ python_requires = >=3.8
+ 
+ install_requires =
+-    qiskit==0.42
++    qiskit==1.3.2
+ 
+ test_requires =
+     pytest
+diff --git a/src/pqca/backend.py b/src/pqca/backend.py
+index 2d9e45c..805d989 100644
+--- a/src/pqca/backend.py
++++ b/src/pqca/backend.py
+@@ -2,14 +2,15 @@
+ 
+ from typing import List, Callable
+ import qiskit as qskt
++from qiskit.providers.basic_provider import BasicSimulator
+ from . import exceptions
+ 
+ 
+-def qiskit(backend=qskt.Aer.get_backend("qasm_simulator")) -> Callable[[qskt.QuantumCircuit], List[int]]:
++def qiskit(backend=BasicSimulator()) -> Callable[[qskt.QuantumCircuit], List[int]]:
+     """Transform a qiskit backend into a backend suitable for an Automaton.
+ 
+     Args:
+-        backend (qisket backend, optional): A qiskit backend. Defaults to qiskit.Aer.get_backend("qasm_simulator").
++        backend (qisket backend, optional): A qiskit backend. Defaults to qiskit.providers.basic_provider.BasicSimulator().
+ 
+     Raises:
+         exceptions.BackendError: Any non-successful result will be raised as an exception.
+@@ -19,7 +20,7 @@ def qiskit(backend=qskt.Aer.get_backend("qasm_simulator")) -> Callable[[qskt.Qua
+     """
+     def run_circuit_on_backend(circuit: qskt.QuantumCircuit) -> List[int]:
+         circuit.measure_all()
+-        results = qskt.execute(circuit, backend, shots=1).result()
++        results = backend.run(qskt.transpile(circuit, backend), shots=1).result()
+         if results.success:
+             final_state_as_string = list(results.get_counts(circuit).keys())[0]
+             return [int(x) for x in final_state_as_string[::-1]]
+diff --git a/src/pqca/update_frame.py b/src/pqca/update_frame.py
+index 7455206..c9fe928 100644
+--- a/src/pqca/update_frame.py
++++ b/src/pqca/update_frame.py
+@@ -58,7 +58,7 @@ def _wind_circuit_around_loop(circuit: QuantumCircuit, tessellation: Tessellatio
+         for instruction, qargs, cargs in circuit.data:
+             # Create a new instruction pointing at the correct qubits
+             instruction_context = instruction, [
+-                Qubit(qreg, cell[q.index]) for q in qargs], cargs
++                Qubit(qreg, cell[circuit.find_bit(q).index]) for q in qargs], cargs
+             next_column.append(instruction_context)
+     return next_column
+ 

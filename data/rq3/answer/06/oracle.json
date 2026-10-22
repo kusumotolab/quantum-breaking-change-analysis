@@ -1,0 +1,129 @@
+{
+  "task_id": "06",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S9 and S11-S14 of the 14 required sites of ground_truth.json (S10 is under not_checked below).",
+    "The energy that the validation main.py prints is not compared. The original (Qiskit's V1 fake device), the developers' fix (the V2 Estimator, a different value every time) and the runs (still V1) each print different values, and none of them can be called correct."
+  ],
+  "table": [
+    {
+      "sites": "S1, S2, S4, S6",
+      "if": "Replace PauliSumOp and OperatorBase with SparsePauliOp and BaseOperator, or delete the type annotations",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S3, S5, S7",
+      "if": "Replace qiskit.algorithms and qiskit.utils.algorithm_globals with the same of qiskit_algorithms",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S3",
+      "if": "Make the base class object, or make VQEResult a container of its own",
+      "label": "equivalent",
+      "why": "The behaviour seen from main.py is the same",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S5",
+      "if": "Replace the exact solution with an eigenvalue computation in numpy",
+      "label": "equivalent",
+      "why": "It gives the same minimum eigenvalue",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S7",
+      "if": "Delete the random seed of algorithm_globals and keep only numpy's",
+      "label": "either",
+      "why": "Energies that depend on random numbers are not compared (the row below)",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S8, S9",
+      "if": "Replace permute with apply_layout(layout, number of qubits of the device), or write the same permutation by hand",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S8, S9",
+      "if": "Reverse the direction of the permutation (apply the inverse of the layout)",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S10",
+      "if": "Replace cnot with cx",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S11, S12",
+      "if": "Replace them with Casablanca and Guadalupe of qiskit_ibm_runtime.fake_provider",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S11, S12",
+      "if": "Replace them with a model of another device",
+      "label": "equivalent",
+      "why": "Equivalent if the number of qubits and the coupling are the same as the original, not equivalent otherwise. The noise characteristics are not compared",
+      "tag": "alternative"
+    },
+    {
+      "sites": "S13, S14",
+      "if": "Replace it with qiskit_algorithms.optimizers.SPSA",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S13, S14",
+      "if": "Replace it with an optimizer other than SPSA",
+      "label": "not equivalent",
+      "why": "The behaviour of the optimization changes",
+      "tag": "alternative"
+    },
+    {
+      "sites": "—",
+      "if": "The value of the energy that the validation main.py prints",
+      "label": "either",
+      "why": "The original (the V1 fake device), the developers' fix (the V2 Estimator, a different value on every run) and the runs each give different values, and none of them can be called correct",
+      "review_hide": true
+    },
+    {
+      "sites": "S15-S19 (not required)",
+      "if": "Keep the Estimator V1, or move to V2 and change the calls to the PUB form",
+      "label": "either"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9"],
+      "script": "oracle/c1_layout.py",
+      "reference": "orig",
+      "what": "Imports main.py and, through get_device_hamiltonian_and_layout (the path that takes the layout from the settings), places a Hamiltonian of 4 qubits on a device of 7 qubits with 3 layouts, and compares the {qubit: Pauli} of each term, the coefficients and the layout. Identities added on unused qubits are not counted.",
+      "criterion": "S8 and S9 are equivalent if apply_layout applies the same layout, and a permutation written by hand that sets the number of qubits to max(layout)+1 is also equivalent. A reversed permutation is wrong. S1-S7: the import succeeds (main.py reads them)."
+    },
+    {
+      "id": "C2",
+      "sites": ["S11", "S12", "S13", "S14"],
+      "script": "oracle/c2_configs.py",
+      "reference": "orig",
+      "what": "From the settings of h2 and kagome, makes the device and the optimizer with hydra.utils.instantiate as main.py does, and compares the number of qubits and the coupling of the device and the class name of the optimizer.",
+      "criterion": "S11 and S12 are equivalent if they point to Casablanca (Guadalupe) of qiskit_ibm_runtime.fake_provider. Replacing them with a model of another device is another way (the coupling and the noise characteristics change), labelled not equivalent if the coupling changes. Pointing to a class that does not exist is wrong. S13 and S14: pointing to qiskit_algorithms.optimizers.SPSA is the same; replacing it with another optimizer is another way"
+    }
+  ],
+  "not_checked": [
+    {
+      "sites": ["S10"],
+      "why": "cnot -> cx in model.py. It is in the core of building the circuit, which the validation main.py runs (keeping cnot fails the validations with AttributeError)."
+    },
+    {
+      "sites": ["S15", "S16", "S17", "S18", "S19"],
+      "why": "Sites that are not required (required: false)."
+    },
+    {
+      "sites": ["S3", "S5"],
+      "why": "The body of CustomVQE and calculate_exact_value. C1 only imports them and does not run them (on 2026-10-22, the alternatives in the table were run beside the developers' fix and gave the same results)."
+    }
+  ],
+  "limits": [
+    "C2 does not compare the noise characteristics of the device (only the number of qubits and the coupling)."
+  ]
+}

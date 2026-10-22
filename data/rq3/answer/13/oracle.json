@@ -1,0 +1,133 @@
+{
+  "task_id": "13",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S9, S11, S13, S14 and S18 of the 16 required sites of ground_truth.json (S15-S17 are under not_checked below).",
+    "recursive (C4, C5) is an argument added in Cirq 0.10 that Cirq 0.8.2, before the migration, does not have, so the result of the developers' fix run in the new version is taken as correct (reference: dev)."
+  ],
+  "table": [
+    {
+      "sites": "S1-S3",
+      "if": "Replace TrialResult with Result, or delete the type annotation, make it a string, or make it Any",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S4-S9, S11",
+      "if": "_resolve_parameters_ takes recursive and passes it on into the gates and linear combinations",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S4-S9, S11",
+      "if": "_resolve_parameters_ takes recursive but does not pass it on",
+      "label": "not equivalent",
+      "why": "Resolving with recursive=False resolves all the way (Cirq's own gates resolve only one level)"
+    },
+    {
+      "sites": "S4-S9, S11",
+      "if": "Delete _resolve_parameters_",
+      "label": "not equivalent",
+      "why": "The parameters are no longer resolved"
+    },
+    {
+      "sites": "S13, S15-S17",
+      "if": "Replace final_state with final_state_vector (or another way of getting the same array)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S13",
+      "if": "Substitute a value that is not the final state (measurement results and so on)",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S14",
+      "if": "Replace subwavefunction with sub_state_vector",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S14",
+      "if": "Substitute a function that returns a density matrix, or delete the call",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S18 (tests)",
+      "if": "Change the expected message of the exception to that of the new version",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S18 (tests)",
+      "if": "Stop looking at the message (assertRaises(Exception)), or skip the test",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S18 (tests)",
+      "if": "Whether the part that makes the type of the exception StagingError (for TensorFlow 2.7) is there",
+      "label": "either",
+      "why": "Not a migration of Cirq"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2", "S3"],
+      "script": "oracle/c1_imports.py",
+      "reference": "orig",
+      "what": "Compares whether the 3 gate modules that used cirq.TrialResult in annotations, and paulicirq.grad, can be imported.",
+      "criterion": "S1-S3 are the same if the import of TrialResult is removed and the type annotation becomes cirq.Result. Deleting the annotation, a string annotation, or typing.Any is also equivalent. Swallowing the error with try/except and leaving the annotation as an undefined name is wrong (NameError when the function is defined)"
+    },
+    {
+      "id": "C2",
+      "sites": ["S13"],
+      "script": "oracle/c2_simulate_lco.py",
+      "reference": "orig",
+      "what": "Passes linear combinations of 1 and 2 qubits to simulate_linear_combination_of_operations and compares the state vector returned (complex numbers, to six decimal places).",
+      "criterion": "S13 is the same if final_state is replaced with final_state_vector; another way of getting the same array is also equivalent. Substituting a value that is not the final state is wrong"
+    },
+    {
+      "id": "C3",
+      "sites": ["S14"],
+      "script": "oracle/c3_substates.py",
+      "reference": "orig",
+      "what": "Passes 3 product states, the same as the client's tests, to substates and compares the substates obtained (the absolute values of the amplitudes), and whether passing an entangled state raises an exception saying it cannot be factored. The type of the exception is not compared.",
+      "criterion": "S14 is the same if replaced with cirq.sub_state_vector. Substituting a function with another meaning (one that returns a density matrix), or deleting the call, is wrong. S18: the part that makes the type of the exception StagingError is not a migration of Cirq, so the judgement does not depend on it"
+    },
+    {
+      "id": "C4",
+      "sites": ["S4", "S5", "S6", "S7", "S8", "S9", "S11"],
+      "script": "oracle/c4_resolve_recursive.py",
+      "with": ["oracle/common_resolve.py"],
+      "reference": "dev",
+      "what": "Resolves 7 objects of the client that have parameters (3 gates, 3 linear combinations, a GateBlock) with {a: b, b: 0.5} and recursive=True (Cirq's default), and compares the values they hold after resolution.",
+      "criterion": "S4-S9 and S11 are equivalent if _resolve_parameters_ can take a second positional argument recursive. Deleting the method is wrong (the parameters are no longer resolved). (It raises TypeError if it cannot take it, and does not resolve if deleted)"
+    },
+    {
+      "id": "C5",
+      "sites": ["S4", "S5", "S6", "S7", "S8", "S9", "S11"],
+      "script": "oracle/c5_resolve_one_step.py",
+      "with": ["oracle/common_resolve.py"],
+      "reference": "dev",
+      "what": "Resolves the same 7 as C4 with recursive=False, and compares whether they are resolved only one level (a -> b).",
+      "criterion": "The row of S4-S9 and S11 in the table (recursive not passed on): with recursive=False, resolve only one level, as Cirq's own gates do. Taking recursive but not passing it to value_of / resolve_parameters inside the gates and linear combinations, so that they resolve all the way, is not equivalent. This replaces the ground truth's earlier view that whether the body passes recursive on to value_of / resolve_parameters does not matter."
+    },
+    {
+      "id": "C6",
+      "sites": ["S18"],
+      "script": "oracle/c6_test_checks_message.py",
+      "reference": "orig",
+      "what": "Runs the client's test test_entangled_state as it is and as a mutant in which Cirq's factoring function raises a ValueError with another message, and compares whether it passes as it is and fails on the mutant (whether the test looks at the message).",
+      "criterion": "S18 is equivalent if the expected message is changed to that of the new version. Deleting the assert, skipping the test, or weakening it to assertRaises(Exception) so that the message is not looked at, is wrong"
+    }
+  ],
+  "not_checked": [
+    {
+      "sites": ["S15", "S16", "S17"],
+      "why": "The rewrite of final_state in the tests. These tests run and pass in the validations, so keeping final_state fails them. Substituting a value that is not the final state is not checked."
+    },
+    {
+      "sites": ["S10", "S12"],
+      "why": "Sites that are not required (required: false). A mismatch with S9 (TypeError) shows in C4 and C5."
+    }
+  ],
+  "limits": []
+}

@@ -1,0 +1,64 @@
+==========================================================================
+src/reports/helmi/algorithms/QAOA/QAOA.py:180-240 (function qaoa_optimize)
+  BC 16: line 214 col 20 call high via import [pylocate]  call qiskit.transpile
+  180  def qaoa_optimize(qubo, layers, backend=AerSimulator()):
+  181      """
+  182      Implements QAOA with given QUBO.
+  183  
+  184      Parameters:
+  185      - qubo (numpy.ndarray): A QUBO matrix which defines the problem to be solved.
+  186      - layers (int): The number of QAOA layers to apply.
+  187      - backend: The backend to run the QAOA on.
+  188  
+  189      Returns:
+  190      - qc (QuantumCircuit): Complete QAOA circuit.
+  191      - parameters (ParameterVector): A list of parameters used in the QAOA circuit.
+  192      - theta (numpy.ndarray): An array of optimized parameters
+  193      - minimum_objective_value (float): Minimum objective value at the end of the optimization
+  194      - exp_value_list (list): A list of expectation values in every QAOA layer
+  195      """
+  196  
+  197      # Number of qubits = length of the QUBO matrix
+  198      n = len(qubo)
+  199  
+  200      # Initialize circuit
+  201      qc = initialize_qaoa(n)
+  202  
+  203      # Initialize parameters
+  204      parameters = ParameterVector('theta', 2 * layers)
+  205      theta = initialize_parameters(layers)
+  206  
+  207      # Convert the QUBO matrix to the Ising Hamiltonian
+  208      ising, offset = convert_qubo_to_ising(qubo)
+  209  
+  210      # Apply the QAOA layers
+  211      add_qaoa_layer(qc, ising, parameters, layers, n)
+  212  
+  213      qc.measure_all()
+  214      qc_transpiled = transpile(qc, backend, seed_transpiler=77, layout_method='sabre', routing_method='sabre')
+  215  
+  216      #estimator = Estimator(backend)
+  217      #estimator.options.default_shots = 1000
+  218  
+  219      # Optimize the parameters
+  220      #theta, minimum_objective_value, exp_value_list = optimize_parameters(qc, qubo, parameters, theta, backend)
+  221      theta, minimum_objective_value, exp_value_list = optimize_parameters(qc_transpiled, qubo, parameters, theta, backend)
+  222  
+  223      qaoa_dict = {
+  224          "qc": qc_transpiled,
+  225          "parameters": parameters,
+  226          "theta": theta,
+  227          "minimum_objective_value": minimum_objective_value,
+  228          "exp_value_list": exp_value_list,
+  229          "offset": offset
+  230      }
+  231  
+  232      qaoa_dict_saved = qaoa_dict.copy()
+  233      del qaoa_dict_saved["qc"]
+  234      del qaoa_dict_saved["parameters"]
+  235  
+  236      with open('qaoa_dict_saved.pkl', 'wb') as f:
+  237          pickle.dump(qaoa_dict_saved, f)
+  238  
+  239      # Return QAOA circuit, parameter list, optimized values for the parameters, minimum objective value at the end of the optimization and expectation values (objective values) in every QAOA layer
+  240      return qaoa_dict

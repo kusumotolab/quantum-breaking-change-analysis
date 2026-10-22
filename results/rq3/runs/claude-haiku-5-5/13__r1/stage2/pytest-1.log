@@ -1,0 +1,334 @@
+..............................F.FF....F..................F..F........... [ 69%]
+FFFFFFFFFF..................FF.                                          [100%]
+=================================== FAILURES ===================================
+____________________________ GateBlockTest.test_on _____________________________
+
+self = <gates_test.gate_block_test.GateBlockTest testMethod=test_on>
+
+    def test_on(self):
+        cswap_block = GateBlock(FixedWidthGeneratorConstant3())
+        cswap = cirq.CSWAP
+        qubits = cirq.LineQubit.range(cswap_block.num_qubits())
+    
+        test_op_tree_identical_with_simulator(
+            cswap_block.on(*qubits),
+            cswap.on(*qubits),
+>           self
+        )
+
+tests/gates_test/gate_block_test.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+op_tree_1 = <paulicirq.gates.gate_block.GateBlock object at 0x772732129d90>.on(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2))
+op_tree_2 = cirq.FREDKIN(cirq.LineQubit(0), cirq.LineQubit(1), cirq.LineQubit(2))
+testcase = <gates_test.gate_block_test.GateBlockTest testMethod=test_on>
+
+    def test_op_tree_identical_with_simulator(
+            op_tree_1: OP_TREE,
+            op_tree_2: OP_TREE,
+            testcase: unittest.TestCase,
+    ):
+        circuit_1 = cirq.Circuit()
+        circuit_1.append(op_tree_1)
+    
+        circuit_2 = cirq.Circuit()
+        circuit_2.append(op_tree_2)
+    
+        testcase.assertEqual(
+            len(circuit_1.all_qubits()),
+            len(circuit_2.all_qubits())
+        )
+        num_qubits = len(circuit_1.all_qubits())
+    
+        for i in range(0, 2 ** num_qubits):
+            simulator_1 = cirq.Simulator()
+            simulator_2 = cirq.Simulator()
+    
+>           state_1 = (simulator_1.simulate(circuit_1, initial_state=i)
+                       .final_state)
+E           AttributeError: 'StateVectorTrialResult' object has no attribute 'final_state'
+
+tests/utils.py:65: AttributeError
+________________ LinearSymbolicDictTest.test_is_parameterized_1 ________________
+
+self = <gates_test.linear_combination_test.LinearSymbolicDictTest testMethod=test_is_parameterized_1>
+_type = <class 'paulicirq.linear_combinations.LinearCombinationOfOperations'>
+term1 = (cirq.Rx(rads=sympy.Symbol('θ')).on(cirq.LineQubit(0)), cirq.CNOT(cirq.LineQubit(2), cirq.LineQubit(1)))
+term2 = (cirq.CNOT(cirq.LineQubit(0), cirq.LineQubit(2)), cirq.Z(cirq.LineQubit(1)))
+
+    @ddt.unpack
+    @ddt.data(
+        [LinearCombinationOfOperations, op_tuple_1, op_tuple_2],
+        [LinearCombinationOfMoments, m1, m2]
+    )
+    def test_is_parameterized(self, _type, term1, term2):
+        c1 = sympy.Symbol("c1")
+        c2 = sympy.Symbol("c2")
+    
+        lc = _type({term1: c1, term2: c2})
+        self.assertTrue(cirq.is_parameterized(lc))
+    
+>       lc = cirq.resolve_parameters(lc, {"c1": 0.5, "c2": 1.0})
+
+tests/gates_test/linear_combination_test.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfOperations({(cirq.Rx(rads=sympy.Symbol('θ')).on(cirq.LineQubit(0)), cirq.CNOT(cirq.LineQubit(2), cirq.LineQubit(1))): c1, (cirq.CNOT(cirq.LineQubit(0), cirq.LineQubit(2)), cirq.Z(cirq.LineQubit(1))): c2})
+param_resolver = cirq.ParamResolver({'c1': 0.5, 'c2': 1.0}), recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, resolves parameters recursively over the
+                resolver; otherwise performs a single resolution step.
+    
+        Returns:
+            a gate or operation of the same type, but with all Symbols
+            replaced with floats or terminal symbols according to the
+            given ParamResolver. If `val` has no `_resolve_parameters_`
+            method or if it returns NotImplemented, `val` itself is returned.
+            Note that in some cases, such as when directly resolving a sympy
+            Symbol, the return type could differ from the input type; however,
+            for the much more common case of resolving parameters on cirq
+            objects (or if resolving a Union[Symbol, float] instead of just a
+            Symbol), the return type will be the same as val so we reflect
+            that in the type signature of this protocol function.
+    
+        Raises:
+            RecursionError if the ParamResolver detects a loop in resolution.
+            ValueError if `recursive=False` is passed to an external
+                _resolve_parameters_ method with no `recursive` parameter.
+        """
+        if not param_resolver:
+            return val
+    
+        # Ensure it is a dictionary wrapped in a ParamResolver.
+        param_resolver = study.ParamResolver(param_resolver)
+    
+        # Handle special cases for sympy expressions and sequences.
+        # These may not in fact preserve types, but we pretend they do by casting.
+        if isinstance(val, sympy.Basic):
+            return cast(T, param_resolver.value_of(val, recursive))
+        if isinstance(val, (list, tuple)):
+            return cast(T, type(val)(resolve_parameters(e, param_resolver, recursive) for e in val))
+    
+        getter = getattr(val, '_resolve_parameters_', None)
+        if getter is None:
+            result = NotImplemented
+        else:
+>           result = getter(param_resolver, recursive)
+E           TypeError: _resolve_parameters_() takes 2 positional arguments but 3 were given
+
+/venv/lib/python3.7/site-packages/cirq/protocols/resolve_parameters.py:184: TypeError
+________________ LinearSymbolicDictTest.test_is_parameterized_2 ________________
+
+self = <gates_test.linear_combination_test.LinearSymbolicDictTest testMethod=test_is_parameterized_2>
+_type = <class 'paulicirq.linear_combinations.LinearCombinationOfMoments'>
+term1 = cirq.Moment(
+    cirq.Rx(rads=sympy.Symbol('θ')).on(cirq.LineQubit(0)),
+    cirq.CNOT(cirq.LineQubit(2), cirq.LineQubit(1)),
+)
+term2 = cirq.Moment(
+    cirq.CNOT(cirq.LineQubit(0), cirq.LineQubit(2)),
+    cirq.Z(cirq.LineQubit(1)),
+)
+
+    @ddt.unpack
+    @ddt.data(
+        [LinearCombinationOfOperations, op_tuple_1, op_tuple_2],
+        [LinearCombinationOfMoments, m1, m2]
+    )
+    def test_is_parameterized(self, _type, term1, term2):
+        c1 = sympy.Symbol("c1")
+        c2 = sympy.Symbol("c2")
+    
+        lc = _type({term1: c1, term2: c2})
+        self.assertTrue(cirq.is_parameterized(lc))
+    
+>       lc = cirq.resolve_parameters(lc, {"c1": 0.5, "c2": 1.0})
+
+tests/gates_test/linear_combination_test.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+val = cirq.LinearCombinationOfMoments({cirq.Moment(
+    cirq.Rx(rads=sympy.Symbol('θ')).on(cirq.LineQubit(0)),
+    cirq.CNOT...it(1)),
+): c1, cirq.Moment(
+    cirq.CNOT(cirq.LineQubit(0), cirq.LineQubit(2)),
+    cirq.Z(cirq.LineQubit(1)),
+): c2})
+param_resolver = cirq.ParamResolver({'c1': 0.5, 'c2': 1.0}), recursive = True
+
+    def resolve_parameters(
+        val: T, param_resolver: 'cirq.ParamResolverOrSimilarType', recursive: bool = True
+    ) -> T:
+        """Resolves symbol parameters in the effect using the param resolver.
+    
+        This function will use the `_resolve_parameters_` magic method
+        of `val` to resolve any Symbols with concrete values from the given
+        parameter resolver.
+    
+        Args:
+            val: The object to resolve (e.g. the gate, operation, etc)
+            param_resolver: the object to use for resolving all symbols
+            recursive: if True, re
+[... 92555 chars, full output in /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/13__r1/stage2/exec_outputs/main-0011.txt ...]
+rq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E         
+E             AttributeError: module 'cirq' has no attribute 'subwavefunction'
+
+/venv/lib/python3.7/site-packages/tensorflow/python/autograph/impl/api.py:699: AttributeError
+______________________ SubstatesTest.test_entangled_state ______________________
+
+self = <utils_test.SubstatesTest testMethod=test_entangled_state>
+
+    def test_entangled_state(self):
+        entangled_state = cirq.kron(z[0], z[1]) + cirq.kron(z[1], z[0])
+        entangled_state /= np.sqrt(np.conj(entangled_state) @ entangled_state.T)
+        entangled_state_tensor = tf.convert_to_tensor(entangled_state)
+        with self.assertRaisesRegex(
+            ValueError,
+            re.compile(
+                "Input wavefunction could not be factored into pure state over "
+                "indices \[1\]"
+            )
+        ):
+>           substates(entangled_state_tensor, keep_indices=[1])
+
+tests/utils_test.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+paulicirq/utils/_tf.py:78: in substates
+    _substate, elems=states
+/venv/lib/python3.7/site-packages/tensorflow/python/util/deprecation.py:620: in new_func
+    return func(*args, **kwargs)
+/venv/lib/python3.7/site-packages/tensorflow/python/util/deprecation.py:552: in new_func
+    return func(*args, **kwargs)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/map_fn.py:649: in map_fn_v2
+    name=name)
+/venv/lib/python3.7/site-packages/tensorflow/python/util/deprecation.py:552: in new_func
+    return func(*args, **kwargs)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/map_fn.py:505: in map_fn
+    maximum_iterations=n)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/control_flow_ops.py:2795: in while_loop
+    loop_vars = body(*loop_vars)
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/control_flow_ops.py:2786: in <lambda>
+    body = lambda i, lv: (i + 1, orig_body(*lv))
+/venv/lib/python3.7/site-packages/tensorflow/python/ops/map_fn.py:489: in compute
+    result_value = autographed_fn(elems_value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def wrapper(*args, **kwargs):
+      """Wrapper that calls the converted version of f."""
+      options = converter.ConversionOptions(
+          recursive=recursive,
+          user_requested=user_requested,
+          optional_features=optional_features)
+      try:
+        with conversion_ctx:
+          return converted_call(f, args, kwargs, options=options)
+      except Exception as e:  # pylint:disable=broad-except
+        if hasattr(e, 'ag_error_metadata'):
+>         raise e.ag_error_metadata.to_exception(e)
+E         AttributeError: in user code:
+E         
+E             File "/w/paulicirq/utils/_tf.py", line 72, in _substate  *
+E                 one_substate = cirq.subwavefunction(
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E             File "/venv/lib/python3.7/site-packages/cirq/_compat.py", line 685, in __getattr__
+E                 return getattr(parent_module, name)
+E         
+E             AttributeError: module 'cirq' has no attribute 'subwavefunction'
+
+/venv/lib/python3.7/site-packages/tensorflow/python/autograph/impl/api.py:699: AttributeError
+=============================== warnings summary ===============================
+../venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131
+../venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131
+  /venv/lib/python3.7/site-packages/openfermion/circuits/gates/four_qubit_gates.py:131: DeprecationWarning: invalid escape sequence \/
+    wire_symbols = (r'/\ \/', r'/\ \/', '\/ /\\', '\/ /\\')
+
+tests/grad_test.py:146
+  /w/tests/grad_test.py:146: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    [TwoPauliExpGate("X", "Z", rad).on(q0, q1), rad,
+
+tests/grad_test.py:148
+  /w/tests/grad_test.py:148: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    (TwoPauliExpGate("X", "Z", rad).on(q0, q1), X(q0), Z(q1)): -1.0j
+
+tests/utils_test.py:180
+  /w/tests/utils_test.py:180: DeprecationWarning: invalid escape sequence \[
+    "indices \[1\]"
+
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_diagram
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_symbolic_gate
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_unitary
+  /w/tests/gates_test/pauli_exp_gates_test.py:66: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    self.gate = TwoPauliExpGate(Pauli("X"), Pauli("Z"), 0.5)
+
+tests/gates_test/pauli_exp_gates_test.py::TwoPauliExpGateTest::test_symbolic_gate
+  /w/tests/gates_test/pauli_exp_gates_test.py:94: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    gate = TwoPauliExpGate(Pauli("X"), Pauli("Z"), sympy.Symbol("rad"))
+
+tests/gates_test/pauli_exp_gates_test.py: 28 warnings
+tests/grad_test.py: 9 warnings
+  /w/paulicirq/gates/pauli_exp_gates.py:244: DeprecationWarning: TwoQubitGate was used but is deprecated.
+  It will be removed in cirq v0.14.
+  Define _num_qubits_ manually.
+  
+    two_qubit_gate = TwoPauliExpGate(Pauli(rot_axis0), Pauli(rot_axis1), coeff)
+
+tests/grad_test.py: 10 warnings
+  /w/paulicirq/utils/_python.py:26: UserWarning: Function op_grad needs to be tested.
+    warnings.warn("Function {} needs to be tested.".format(self._func.__name__))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/gates_test/gate_block_test.py::GateBlockTest::test_on - Attribut...
+FAILED tests/gates_test/linear_combination_test.py::LinearSymbolicDictTest::test_is_parameterized_1
+FAILED tests/gates_test/linear_combination_test.py::LinearSymbolicDictTest::test_is_parameterized_2
+FAILED tests/gates_test/linear_combination_test.py::LinearSymbolicDictTest::test_simulate_lco
+FAILED tests/gates_test/pauli_exp_gates_test.py::PauliWordExpGateTest::test_simulate
+FAILED tests/gates_test/pauli_exp_gates_test.py::GlobalPhaseGateTest::test_symbolic_gate
+FAILED tests/grad_test.py::OperationGradTest::test_grad_1 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_2 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_4 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_5 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_6 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_7 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_8 - TypeError: _resol...
+FAILED tests/grad_test.py::OperationGradTest::test_grad_9 - TypeError: _resol...
+FAILED tests/grad_test.py::OpTreeGeneratorGradTest::test_joined_generator - T...
+FAILED tests/grad_test.py::OpTreeGeneratorGradTest::test_simple_generator - T...
+FAILED tests/utils_test.py::SubstatesTest::test_direct_product - AttributeErr...
+FAILED tests/utils_test.py::SubstatesTest::test_entangled_state - AttributeEr...
+18 failed, 85 passed, 7 deselected, 56 warnings in 14.17s
+
+[sandbox] seq=11 exit=1 (15.07s)

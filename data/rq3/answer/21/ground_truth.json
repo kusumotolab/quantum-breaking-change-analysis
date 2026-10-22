@@ -1,0 +1,111 @@
+{
+  "task_id": "21",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "dimod",
+  "old_version": "0.7.4",
+  "new_version": "0.8.4",
+  "break_observed": "AttributeError: 'SampleSet' object has no attribute 'variable_labels' (pyqubo/utils/solver.py:83, from notebooks/integer_partition.ipynb)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "pyqubo/utils/solver.py",
+      "before_lines": [48],
+      "before": "return dict(zip(sa_computation.variable_labels, best_solution))",
+      "after": "return dict(zip(sa_computation.variables, best_solution))",
+      "api": "dimod.SampleSet.variable_labels (dimod.Response.variable_labels)",
+      "change": "In dimod 0.8 the samplers return a SampleSet (dimod/sampleset.py) instead of a Response, and the attribute of the variable labels became SampleSet.variables. In 0.8.4, variable_labels remains only in the deprecated subclass dimod.Response, not in SampleSet. The SimulatedAnnealingSampler of dwave-neal 0.4.5 (the new lock) returns a SampleSet",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "pyqubo/utils/solver.py",
+      "before_lines": [83],
+      "before": "return dict(zip(sa_computation.variable_labels, best_solution))",
+      "after": "return dict(zip(sa_computation.variables, best_solution))",
+      "api": "dimod.SampleSet.variable_labels (dimod.Response.variable_labels)",
+      "change": "In dimod 0.8 the samplers return a SampleSet (dimod/sampleset.py) instead of a Response, and the attribute of the variable labels became SampleSet.variables. In 0.8.4, variable_labels remains only in the deprecated subclass dimod.Response, not in SampleSet. The SimulatedAnnealingSampler of dwave-neal 0.4.5 (the new lock) returns a SampleSet",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "pyqubo/core/model.py",
+      "before_lines": [223],
+      "before": "dict_solutions = list(dict(zip(response.variable_labels, sample))\n                      for sample in response.record.sample[top_indices])",
+      "after": "dict_solutions = list(dict(zip(response.variables, sample))\n                      for sample in response.record.sample[top_indices])",
+      "api": "dimod.SampleSet.variable_labels (dimod.Response.variable_labels)",
+      "change": "In dimod 0.8 the samplers return a SampleSet (dimod/sampleset.py) instead of a Response, and the attribute of the variable labels became SampleSet.variables. In 0.8.4, variable_labels remains only in the deprecated subclass dimod.Response, not in SampleSet. The SimulatedAnnealingSampler of dwave-neal 0.4.5 (the new lock) returns a SampleSet",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S4",
+      "file": "pyqubo/core/compiled_qubo.py",
+      "before_lines": [56, 58, 68, 80],
+      "before": "evaluated_qubo[k] = CompiledQubo._eval_if_not_float(v, feed_dict)\n...\nevaluated_offset = CompiledQubo._eval_if_not_float(self.offset, feed_dict)\n...\ndef _eval_if_not_float(v, feed_dict):\n...\n    if isinstance(v, float):\n        return v",
+      "after": "evaluated_qubo[k] = CompiledQubo._eval_if_not_number(v, feed_dict)\n...\nevaluated_offset = CompiledQubo._eval_if_not_number(self.offset, feed_dict)\n...\ndef _eval_if_not_number(v, feed_dict):\n...\n    if isinstance(v, float) or isinstance(v, int):\n        return v",
+      "api": "dimod.BinaryQuadraticModel.add_interaction / dimod.make_quadratic / BinaryQuadraticModel.to_qubo",
+      "change": "The initial linear bias of a variable that appears only in quadratic terms changed from linear[u] = 0. (a float) in 0.7.4 to self.add_variable(u, 0) (an int) in 0.8.4 (add_interaction). So the values Express.compile receives from make_quadratic(...).to_qubo() include the int 0",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S5",
+      "file": "pyqubo/core/model.py",
+      "before_lines": [300],
+      "before": "qubo[(i, j)] = v",
+      "after": "qubo[self._normalize_index(i, j)] = v\n(adds _normalize_index(i, j) to Model: (i, j) if i < j, otherwise (j, i))",
+      "api": "dimod.BinaryQuadraticModel.quadratic / BinaryQuadraticModel.to_qubo",
+      "change": "In 0.8, bqm.quadratic changed from a dict to a QuadraticView (which follows the adjacency in the order variables were added), and the orientation (u, v) of the keys of the quadratic terms that to_qubo returns came to be decided by the order of the adjacency, not by the orientation in which they were added. 0.7.4 returned them in the orientation added",
+      "required": true,
+      "is_test": false,
+      "behavioral": true
+    },
+    {
+      "id": "S6",
+      "file": "pyqubo/core/model.py",
+      "before_lines": [364],
+      "before": "new_quadratic[(i, j)] = v",
+      "after": "new_quadratic[self._normalize_index(i, j)] = v",
+      "api": "dimod.BinaryQuadraticModel.quadratic / BinaryQuadraticModel.to_ising",
+      "change": "As S5 (the orientation of the keys of the quadratic terms that to_ising returns)",
+      "required": true,
+      "is_test": false,
+      "behavioral": true
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "requirements.txt",
+      "before": "dimod>=0.7.4\n...\ndwave-neal==0.4.2",
+      "after": "dimod>=0.8.4\n...\ndwave-neal>=0.4.5"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "pyqubo/core/express.py",
+      "summary": "Adds # doctest: +SKIP to 5 doctests in docstrings, changes the expected output 0.0 to 0, and the coefficient 2 of an example to 2.0. Documentation adjusted to dimod 0.8's int 0 and changed key orientation, worked around by skipping doctests. Not a migration of the code."
+    },
+    {
+      "file": "pyqubo/core/model.py (docstring)",
+      "summary": "Adds +SKIP to the doctests of to_qubo and to_ising, and rewrites model.variable_order in the description of to_ising as model.variables (Model has no attribute variables; an error in the documentation). Documentation only."
+    },
+    {
+      "file": "pyqubo/core/compiled_qubo.py (docstring)",
+      "summary": "Adds int to the type in the docstring of _eval_if_not_number. A documentation change that comes with S4."
+    },
+    {
+      "file": "test/test_express_compile.py, test/test_model.py, test/test_solver.py",
+      "summary": "Only adds if __name__ == '__main__': unittest.main() at the end. The tests are unchanged."
+    }
+  ]
+}

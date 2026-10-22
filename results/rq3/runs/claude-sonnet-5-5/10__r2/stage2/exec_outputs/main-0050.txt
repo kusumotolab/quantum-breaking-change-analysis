@@ -1,0 +1,52 @@
+    The padding pass expects all ``DAGOpNode`` in the circuit to be scheduled.
+
+    This base class doesn't define any sequence to interleave, but it manages
+    the location where the sequence is inserted, and provides a set of information necessary
+    to construct the proper sequence. Thus, a subclass of this pass just needs to implement
+    :meth:`_pad` method, in which the subclass constructs a circuit block to insert.
+    This mechanism removes lots of boilerplate logic to manage whole DAG circuits.
+
+    Note that padding pass subclasses should define interleaving sequences satisfying:
+
+        - Interleaved sequence does not change start time of other nodes
+        - Interleaved sequence should have total duration of the provided ``time_interval``.
+
+    Any manipulation violating these constraints may prevent this base pass from correctly
+    tracking the start time of each instruction,
+    which may result in violation of hardware alignment constraints.
+    """
+
+    def __init__(
+        self,
+        target: Target = None,
+        durations: InstructionDurations = None,
+    ):
+        """BasePadding initializer.
+
+        Args:
+            target: The :class:`~.Target` representing the target backend.
+                If it supplied and it does not support delay instruction on a qubit,
+                padding passes do not pad any idle time of the qubit.
+            durations: The instruction durations. This is mostly for legacy applications without
+                a :class:`.Target`. The ``target`` argument should typically be used instead of
+                this and if both are specified ``target`` will supersede this argument.
+        """
+        super().__init__()
+        self.target = target
+        self.durations = durations
+
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:14:from __future__ import annotations
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:16:from collections.abc import Iterable
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:17:import logging
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:19:from qiskit.circuit import Qubit, Clbit, Instruction
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:20:from qiskit.circuit.delay import Delay
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:21:from qiskit.dagcircuit import DAGCircuit, DAGNode
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:22:from qiskit.transpiler.basepasses import TransformationPass
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:23:from qiskit.transpiler.exceptions import TranspilerError
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:24:from qiskit.transpiler.target import Target
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/padding/base_padding.py:25:from qiskit.transpiler.instruction_durations import InstructionDurations
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/__init__.py:15:from .scheduling import ALAPScheduleAnalysis, ASAPScheduleAnalysis, SetIOLatency
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/__init__.py:16:from .time_unit_conversion import TimeUnitConversion
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/__init__.py:17:from .padding import PadDelay, PadDynamicalDecoupling, ContextAwareDynamicalDecoupling
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/__init__.py:18:from .alignments import InstructionDurationCheck, ConstrainedReschedule
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passes/scheduling/__init__.py:22:from . import alignments as instruction_alignments

@@ -1,0 +1,38 @@
+============================================================================================
+tests/local/test_control_flow_operators.py:91-124 (function test_circuit_runs_on_simulators)
+  BC 33: line 108 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 34: line 108 col 17 call high via import [pylocate]  call qiskit.transpile
+   91  @pytest.mark.parametrize('make_circ', CIRCUITS)
+   92  @pytest.mark.parametrize(
+   93      'backend_name', [*get_backends(), 'EMU:CUSTOM_LOGICAL']
+   94  )
+   95  def test_circuit_runs_on_simulators(
+   96      make_circ, backend_name, default_custom_emulator_parameters
+   97  ):
+   98      provider = AliceBobLocalProvider()
+   99  
+  100      if backend_name == 'EMU:CUSTOM_LOGICAL':
+  101          backend = provider.build_custom_backend(
+  102              **default_custom_emulator_parameters
+  103          )
+  104      else:
+  105          backend = provider.get_backend(backend_name)
+  106  
+  107      circuit = make_circ()
+  108      transpiled = transpile(circuit, backend, optimization_level=0)
+  109      job = backend.run(transpiled, shots=10)
+  110      result = job.result()
+  111      assert result.success is True
+  112  
+  113      if circuit.name == 'If_Else':
+  114          assert any(instr for instr in circuit.data if instr.name == 'if_else')
+  115      elif circuit.name == 'While':
+  116          assert any(
+  117              instr for instr in circuit.data if instr.name == 'while_loop'
+  118          )
+  119      elif circuit.name == 'For':
+  120          assert any(instr for instr in circuit.data if instr.name == 'for_loop')
+  121      elif circuit.name == 'Switch':
+  122          assert any(
+  123              instr for instr in circuit.data if instr.name == 'switch_case'
+  124          )

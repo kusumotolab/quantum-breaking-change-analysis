@@ -1,0 +1,51 @@
+============================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/maxcut_vqe.py:66-73 (function cost_function)
+  BC 16: line 68 col 17 call high via import [pylocate]  call qiskit.transpile
+   66  def cost_function(theta, qc_template, parameters, ising, backend, estimator, eval_log):
+   67      qc_bound = qc_template.assign_parameters(dict(zip(parameters, theta)))
+   68      transpiled = transpile(qc_bound, backend=backend, seed_transpiler=42)
+   69      hamiltonian = ising.apply_layout(transpiled.layout)
+   70      job = estimator.run([(transpiled, hamiltonian)])
+   71      result = job.result()[0].data.evs
+   72      eval_log.append(result)
+   73      return result
+==============================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/maxcut_vqe.py:76-112 (function run_vqe_maxcut)
+  BC 16: line 104 col 17 call high via import [pylocate]  call qiskit.transpile
+   76  def run_vqe_maxcut():
+   77      # 4-node cycle graph
+   78      edges = [(0, 1), (1, 2), (2, 3), (3, 0)]
+   79      n = 4
+   80      layers = 2
+   81      backend = AerSimulator()
+   82      estimator = Estimator(backend)
+   83      estimator.options.default_shots = 1000
+   84  
+   85      qubo = get_maxcut_qubo(n, edges)
+   86      ising, offset = convert_qubo_to_ising(qubo)
+   87  
+   88      # Total parameters = (layers + 1) * n
+   89      parameters = ParameterVector('θ', (layers + 1) * n)
+   90      init_theta = np.random.uniform(0, 2 * np.pi, len(parameters))
+   91  
+   92      # Build ansatz
+   93      qc_template = build_vqe_ansatz(n, layers, parameters)
+   94  
+   95      # Optimization
+   96      evals = []
+   97      result = minimize(cost_function, init_theta, args=(qc_template, parameters, ising, backend, estimator, evals),
+   98                        method='Powell', options={'maxiter': 300})
+   99      theta_opt = result.x
+  100  
+  101      # Final execution
+  102      qc_final = build_vqe_ansatz(n, layers, parameters)
+  103      qc_bound = qc_final.assign_parameters(dict(zip(parameters, theta_opt)))
+  104      transpiled = transpile(qc_bound, backend=backend)
+  105      job = backend.run(transpiled, shots=1024)
+  106      counts = job.result().get_counts()
+  107  
+  108      best_bitstring = max(counts, key=counts.get)
+  109      cut_value = sum(1 for (i, j) in edges if best_bitstring[i] != best_bitstring[j])
+  110  
+  111      print(f"Best bitstring: {best_bitstring}, Cut size: {cut_value}")
+  112      return counts, best_bitstring

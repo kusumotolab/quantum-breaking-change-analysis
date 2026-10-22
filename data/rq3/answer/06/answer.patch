@@ -1,0 +1,480 @@
+diff --git a/before/conf/config.yaml b/after/conf/config.yaml
+index d1d419c..e80e14b 100644
+--- a/before/conf/config.yaml
++++ b/after/conf/config.yaml
+@@ -10,6 +10,6 @@ hydra:
+ # python train_search_kagome.py --searcher 'evolution' --n_experts 50 --ea_gens 100 --epochs 100000 --warmup_epochs 10000  --ea_gens 1; echo -e "\a"
+ 
+ defaults:
+-  - search: kagome #h2 #kagome
++  - search: h2 #h2 #kagome
+   - _self_ 
+   
+\ No newline at end of file
+diff --git a/before/conf/search/h2.yaml b/after/conf/search/h2.yaml
+index ffa3f41..d8528f9 100644
+--- a/before/conf/search/h2.yaml
++++ b/after/conf/search/h2.yaml
+@@ -6,7 +6,7 @@ warmup_epochs: 50
+ seed: 123
+ noise: false
+ device: 
+-    _target_: qiskit.providers.fake_provider.FakeCasablanca # device must have more qubits than problem, only support V1 devices
++    _target_: qiskit_ibm_runtime.fake_provider.FakeCasablancaV2 # device must have more qubits than problem, only support V1 devices
+ transpile_q_layout: None
+ circuit:
+     n_layers: 3
+@@ -27,6 +27,6 @@ hamiltonian:
+ vqe:
+     _target_: vqe.custom_vqe.CustomVQE
+     optimizer:
+-        _target_: qiskit.algorithms.optimizers.SPSA
++        _target_: qiskit_algorithms.optimizers.SPSA
+         maxiter: 2
+ exact_value: auto
+\ No newline at end of file
+diff --git a/before/conf/search/kagome.yaml b/after/conf/search/kagome.yaml
+index ec42d49..e53c42c 100644
+--- a/before/conf/search/kagome.yaml
++++ b/after/conf/search/kagome.yaml
+@@ -5,7 +5,7 @@ warmup_epochs: 2000
+ seed: 123
+ noise: false
+ device: 
+-    _target_: qiskit.providers.fake_provider.FakeGuadalupe # device must have more qubits than problem, only support V1 devices
++    _target_: qiskit_ibm_runtime.fake_provider.FakeGuadalupeV2 # device must have more qubits than problem, only support V1 devices
+ transpile_q_layout: [1, 2, 3, 5, 8, 11, 14, 13, 12, 10, 7, 4]
+ circuit:
+     n_layers: 3
+@@ -25,7 +25,7 @@ hamiltonian:
+ vqe:
+     _target_: vqe.custom_vqe.CustomVQE
+     optimizer:
+-        _target_: qiskit.algorithms.optimizers.SPSA
++        _target_: qiskit_algorithms.optimizers.SPSA
+         maxiter: 2
+ exact_value: -18.0
+ 
+diff --git a/before/hamiltonian/h2.py b/after/hamiltonian/h2.py
+index cdc4820..7c63608 100644
+--- a/before/hamiltonian/h2.py
++++ b/after/hamiltonian/h2.py
+@@ -1,10 +1,8 @@
+ # pylint: skip-file
+-from qiskit.opflow import I
+-from qiskit.opflow.primitive_ops import PauliSumOp
++from qiskit.quantum_info.operators.symplectic.sparse_pauli_op import SparsePauliOp
+ from qiskit_nature.second_q.drivers import PySCFDriver
+ from qiskit_nature.second_q.mappers import JordanWignerMapper
+ from qiskit_nature.units import DistanceUnit
+-
+ from utils import Singleton
+ 
+ 
+@@ -12,7 +10,7 @@ class H2(metaclass=Singleton):
+     def __init__(self) -> None:
+         pass
+ 
+-    def create(self) -> PauliSumOp:
++    def create(self) -> SparsePauliOp:
+         driver = PySCFDriver(
+             atom="H 0 0 0; H 0 0 0.735",
+             basis="sto3g",
+diff --git a/before/hamiltonian/kagome.py b/after/hamiltonian/kagome.py
+index 74a9dce..158f128 100644
+--- a/before/hamiltonian/kagome.py
++++ b/after/hamiltonian/kagome.py
+@@ -1,18 +1,16 @@
+ # pylint: skip-file
+ import rustworkx as rx
+-from qiskit.opflow.primitive_ops import PauliSumOp
++from qiskit_nature.second_q.hamiltonians import HeisenbergModel
++from qiskit.quantum_info.operators.symplectic.sparse_pauli_op import SparsePauliOp
+ from qiskit_nature.second_q.mappers import LogarithmicMapper
+ from qiskit_nature.second_q.hamiltonians.lattices import Lattice
+-
+-from qiskit_nature.second_q.hamiltonians import HeisenbergModel
+ from utils import Singleton
+ 
+-
+ class Kagome(metaclass=Singleton):
+     def __init__(self) -> None:
+         pass
+ 
+-    def create(self) -> PauliSumOp:
++    def create(self) -> SparsePauliOp:
+         # Kagome unit cell
+         num_qubits = 16
+         # Edge weight
+diff --git a/before/main.py b/after/main.py
+index 34f3122..47b9973 100644
+--- a/before/main.py
++++ b/after/main.py
+@@ -14,12 +14,13 @@ from hydra.core.hydra_config import HydraConfig
+ from nptyping import Int, NDArray, Shape
+ from omegaconf import DictConfig, OmegaConf
+ from qiskit import qpy
+-from qiskit.algorithms import NumPyEigensolver
+-from qiskit.opflow.primitive_ops import PauliSumOp
+-from qiskit.primitives import BackendEstimator
+ from qiskit.providers.fake_provider.fake_backend import FakeBackend
+-from qiskit.utils import algorithm_globals
+-from qiskit_aer.primitives import Estimator as Aer_Estimator
++from qiskit.quantum_info.operators.symplectic.sparse_pauli_op import \
++    SparsePauliOp
++from qiskit_aer import AerSimulator
++from qiskit_algorithms import NumPyEigensolver
++from qiskit_algorithms.utils import algorithm_globals
++from qiskit_ibm_runtime import EstimatorV2
+ 
+ from evolution.evolution_sampler import EvolutionSampler
+ from model import CircuitSearchModel
+@@ -33,7 +34,7 @@ log.setLevel(logging.INFO)
+ 
+ def create_estimator(
+     seed: int, is_noisy: bool, device: FakeBackend
+-) -> Aer_Estimator | BackendEstimator:
++) ->  EstimatorV2:
+     """create a noise-less or noisy estimator
+ 
+     Args:
+@@ -42,18 +43,13 @@ def create_estimator(
+         device (FakeBackend): Qiskit backend v1
+ 
+     Returns:
+-        Aer_Estimator | BackendEstimator: Estimator
++        EstimatorV2: Estimator
+     """
+     if is_noisy:
+-        estimator = BackendEstimator(backend=device)
++        estimator = EstimatorV2(backend=device)
+         log.info("using noisy estimator")
+     else:
+-        estimator = Aer_Estimator(
+-            backend_options={"method": "statevector"},
+-            run_options={"shots": None, "seed": seed},
+-            transpile_options={"seed_transpiler": seed},
+-            approximation=True,
+-        )
++        estimator = EstimatorV2(backend=AerSimulator(method="statevector"))
+     return estimator
+ 
+ 
+@@ -73,14 +69,14 @@ class TranspileInfo:
+     Transpilation info
+     """
+ 
+-    hamiltonian_for_device: PauliSumOp
++    hamiltonian_for_device: SparsePauliOp
+     transpile_q_layout: List[int]
+ 
+ 
+ def expert_evaluator(
+     model: CircuitSearchModel,
+     expert_info: ExpertInfo,
+-    estimator: Aer_Estimator | BackendEstimator,
++    estimator:  EstimatorV2,
+     traspile_info: TranspileInfo,
+ ):
+     """In this function, we locate the expert that achieves the minimum loss,
+@@ -90,7 +86,7 @@ def expert_evaluator(
+     Args:
+         model (CircuitSearchModel): Search Model
+         expert_info (ExpertInfo): Expert information
+-        estimator (Aer_Estimator | BackendEstimator): Estimator
++        estimator (EstimatorV2): Estimator
+         transpile_info (TranspileInfo) Transpiler information. \
+             Hamiltonian and initial position of virtual qubits on physical qubits
+ 
+@@ -104,26 +100,25 @@ def expert_evaluator(
+         model.params = model.get_params(expert_info.subnet, i)
+ 
+         job = estimator.run(
+-            model(traspile_info.transpile_q_layout),
++            [(model(traspile_info.transpile_q_layout),
+             traspile_info.hamiltonian_for_device,
+-            model.params.flatten(),
++            model.params.flatten())]
+         )
+         result = job.result()
+-
+-        temp_loss = result.values[0]
+-
++        temp_loss = result[0].data.evs
++        
+         if target_loss is None or temp_loss < target_loss:
+             target_loss = temp_loss
+             target_expert = i
+     return target_expert
+ 
+ 
+-def calculate_exact_value(cfg: DictConfig, hamiltonian_numpy_eigen: PauliSumOp) -> float:
++def calculate_exact_value(cfg: DictConfig, hamiltonian_numpy_eigen: SparsePauliOp) -> float:
+     """Calculate exact eigen value
+ 
+     Args:
+         cfg (DictConfig): Hydra config
+-        hamiltonian_numpy_eigen (PauliSumOp): hamitonian
++        hamiltonian_numpy_eigen (SparsePauliOp): hamitonian
+ 
+     Raises:
+         TypeError: When enter invalid value in the config
+@@ -151,7 +146,7 @@ def calculate_exact_value(cfg: DictConfig, hamiltonian_numpy_eigen: PauliSumOp)
+ 
+ def get_device_hamiltonian_and_layout(
+     cfg: DictConfig,
+-    hamiltonian_numpy_eigen: PauliSumOp,
++    hamiltonian_numpy_eigen: SparsePauliOp,
+     device_n_qubits: int,
+     model: CircuitSearchModel,
+ ) -> TranspileInfo:
+@@ -159,7 +154,7 @@ def get_device_hamiltonian_and_layout(
+ 
+     Args:
+         cfg (DictConfig): Hydra config
+-        hamiltonian_numpy_eigen (PauliSumOp): hamitonian
++        hamiltonian_numpy_eigen (SparsePauliOp): hamitonian
+         device_n_qubits (int): number of qubits for the device
+         model (CircuitSearchModel): Cicruit model
+ 
+@@ -185,12 +180,13 @@ def get_device_hamiltonian_and_layout(
+             if "ancilla" not in str(ansatz_inflated._layout.initial_layout[qubit_index]):
+                 transpile_q_layout.append(qubit_index)
+         log.info("detect_initial_layout %s", transpile_q_layout)
+-        hamiltonian_for_device = hamiltonian_numpy_eigen.permute(transpile_q_layout)
++        hamiltonian_for_device = hamiltonian_numpy_eigen.apply_layout(transpile_q_layout, device_n_qubits)
+     elif device_n_qubits > hamiltonian_numpy_eigen.num_qubits and not isinstance(
+         cfg.search.transpile_q_layout, str
+     ):
+         log.info("use transpile_q_layout %s from config", cfg.search.transpile_q_layout)
+-        hamiltonian_for_device = hamiltonian_numpy_eigen.permute(cfg.search.transpile_q_layout)
++        hamiltonian_for_device = hamiltonian_numpy_eigen.apply_layout(cfg.search.transpile_q_layout, device_n_qubits)
++        
+         transpile_q_layout = cast(List[int], OmegaConf.to_object(cfg.search.transpile_q_layout))
+     elif device_n_qubits < hamiltonian_numpy_eigen.num_qubits:
+         raise ValueError("the device has less number of qubits than the problem")
+@@ -219,7 +215,7 @@ def report(
+     expert_info: ExpertInfo,
+     sorted_result: List[tuple[str, tuple[float, float]]],
+     model: CircuitSearchModel,
+-    estimator_func: Aer_Estimator | BackendEstimator,
++    estimator_func:  EstimatorV2,
+     transpile_info: TranspileInfo,
+ ) -> None:
+     """Generate report by outputing files
+@@ -228,7 +224,7 @@ def report(
+         expert_info (ExpertInfo): Expert information
+         sorted_result (List[tuple[str, tuple[float,float]]]): Sorted result
+         model (CircuitSearchModel): Circuit Model
+-        estimator_func (Aer_Estimator | BackendEstimator): a noise-less or noisy estimator
++        estimator_func (EstimatorV2): a noise-less or noisy estimator
+         transpile_info (TranspileInfo): Transpile information
+     """
+     # sorted_result = list(result.items())
+@@ -252,11 +248,10 @@ def report(
+             "subnet": subnet_int.tolist(),
+             "params": model.params.tolist(),
+             "transpile_q_layout": transpile_info.transpile_q_layout,
+-            "result": sorted_result[0],
++            "result": f"{sorted_result[0]}",
+         }
+-
+-        write_params.write(json.dumps(params_selected))
+         log.info("params_selected %s", params_selected)
++        write_params.write(json.dumps(params_selected))
+         # save circuit, must call after get_params
+         circuit_found = model(transpile_info.transpile_q_layout)
+         log.info(circuit_found.draw("text"))
+@@ -310,7 +305,7 @@ def set_seed(seed: int) -> np.random.Generator:
+ 
+ 
+ def test_subnet_evolution_wrapper(
+-    estimator_func: Aer_Estimator | BackendEstimator,
++    estimator_func: EstimatorV2,
+     model: CircuitSearchModel,
+     n_experts: int,
+     transpile_info: TranspileInfo,
+@@ -319,7 +314,7 @@ def test_subnet_evolution_wrapper(
+     """For evolution to test subnet
+ 
+     Args:
+-        estimator_func (Aer_Estimator | BackendEstimator): a noise-less or noisy estimator
++        estimator_func (EstimatorV2): a noise-less or noisy estimator
+         model (CircuitSearchModel): Circuit model
+         n_experts (int): number of experts
+         transpile_info (TranspileInfo): Transpile information
+@@ -339,14 +334,15 @@ def test_subnet_evolution_wrapper(
+             transpile_info,
+         )
+         model.params = model.get_params(subnet, expert_idx)
+-        job = estimator.run(
++        job = estimator.run([(
+             model(transpile_info.transpile_q_layout),
+             transpile_info.hamiltonian_for_device,
+-            model.params.flatten(),
++            model.params.flatten() )]
+         )
+ 
+         result = job.result()
+-        energy = result.values[0]
++        energy = result[0].data.evs
++        
+         score = -np.abs(energy - (exact_value))
+         return score, energy  # higher is better
+ 
+@@ -359,11 +355,11 @@ def main(cfg: DictConfig) -> None:
+     rng = set_seed(cfg.search.seed)
+ 
+     device = hydra.utils.instantiate(cfg.search.device)
+-    log.info("device selected is %s with %d qubits", device, device.configuration().n_qubits)
++    log.info("device selected is %s with %d qubits", device, device.num_qubits)
+ 
+     hamiltonian_numpy_eigen = hydra.utils.instantiate(cfg.search.hamiltonian).create()
+     n_qubits: int = 0
+-    if device.configuration().n_qubits == hamiltonian_numpy_eigen.num_qubits and not isinstance(
++    if device.num_qubits == hamiltonian_numpy_eigen.num_qubits and not isinstance(
+         cfg.search.transpile_q_layout, str
+     ):
+         n_qubits = len(cfg.search.transpile_q_layout)
+@@ -371,7 +367,7 @@ def main(cfg: DictConfig) -> None:
+             "user provided hamiltonian with the same number of qubits for the device %s", device
+         )
+     elif (
+-        device.configuration().n_qubits == hamiltonian_numpy_eigen.num_qubits
++        device.num_qubits == hamiltonian_numpy_eigen.num_qubits
+         and isinstance(cfg.search.transpile_q_layout, str)
+         and cfg.search.transpile_q_layout == "None"
+     ):
+@@ -395,7 +391,7 @@ def main(cfg: DictConfig) -> None:
+     )
+ 
+     transpile_info = get_device_hamiltonian_and_layout(
+-        cfg, hamiltonian_numpy_eigen, device.configuration().n_qubits, model
++        cfg, hamiltonian_numpy_eigen, device.num_qubits, model
+     )
+ 
+     estimator_func = partial(create_estimator, cfg.search.seed, cfg.search.noise, device)
+diff --git a/before/model.py b/after/model.py
+index a4f46cd..67ae9c6 100644
+--- a/before/model.py
++++ b/after/model.py
+@@ -95,7 +95,7 @@ def circuit_search(
+ 
+         # for cnot_element in  NAS_search_qiskit_space[arch[layer]][1]:
+         for cnot_element in line[1]:
+-            ansatz_custom.cnot(*cnot_element)
++            ansatz_custom.cx(*cnot_element)
+ 
+         ansatz_custom.barrier()
+     # log.info(f"original circuit {ansatz_custom.draw('text')}")
+diff --git a/before/pyproject.toml b/after/pyproject.toml
+index 3506790..cd3fc1e 100644
+--- a/before/pyproject.toml
++++ b/after/pyproject.toml
+@@ -1,5 +1,5 @@
+ [[tool.mypy.overrides]]
+-module = ['qiskit.*', 'qiskit_aer.*', 'pymoo.*']
++module = ['qiskit.*', 'pymoo.*']
+ ignore_missing_imports = true
+ 
+ 
+diff --git a/before/requirements.txt b/after/requirements.txt
+index 2e0adf5..e02be11 100644
+--- a/before/requirements.txt
++++ b/after/requirements.txt
+@@ -1,20 +1,22 @@
+ 
+ 
+ hydra-core==1.3.2
+-matplotlib==3.6.3
+-mypy==1.1.1
++matplotlib==3.8.4
++mypy==1.9.0
+ nptyping==2.5.0
+-numpy==1.23.5
++numpy==1.26.4
+ omegaconf==2.3.0
+-pylint==2.17.1
+-pymoo==0.6.0.1
+-qiskit==0.41.0
+-qiskit-ibmq-provider==0.20.0
+-qiskit-nature==0.5.2
+-rustworkx==0.12.1
+-scikit-learn==1.2.1
+-scipy==1.10.0
+-pyscf==2.2.0
+-black==23.3.0
+-cachetools==5.3.0
+-
++pylint==3.1.0
++pymoo==0.6.1.1
++qiskit==1.1.0
++qiskit-aer==0.14.2
++qiskit-algorithms==0.3.0
++qiskit-ibm-runtime==0.24.0
++qiskit-nature==0.7.2
++rustworkx==0.14.2
++scikit-learn==1.4.2
++scipy==1.13.0
++pyscf==2.5.0
++black==24.4.0
++cachetools==5.3.3
++dill==0.3.8 # 0.3.6 has issue https://github.com/uqfoundation/dill/issues/332
+diff --git a/before/vqe/custom_vqe.py b/after/vqe/custom_vqe.py
+index 4780168..ad0ed6a 100644
+--- a/before/vqe/custom_vqe.py
++++ b/after/vqe/custom_vqe.py
+@@ -3,13 +3,12 @@ from typing import Any, Callable, Optional
+ 
+ from nptyping import Float, NDArray
+ from qiskit import QuantumCircuit
+-from qiskit.algorithms import MinimumEigensolver, VQEResult
+-from qiskit.algorithms.list_or_dict import ListOrDict
+-from qiskit.algorithms.minimum_eigen_solvers import MinimumEigensolverResult
+-from qiskit.algorithms.optimizers import Optimizer
+-from qiskit.opflow import OperatorBase
+-from qiskit.primitives import BackendEstimator
+-from qiskit_aer.primitives import Estimator as Aer_Estimator
++from qiskit.quantum_info.operators.base_operator import BaseOperator
++from qiskit_algorithms import (MinimumEigensolver, MinimumEigensolverResult,
++                               VQEResult)
++from qiskit_algorithms.list_or_dict import ListOrDict
++from qiskit_algorithms.optimizers import Optimizer
++from qiskit_ibm_runtime import EstimatorV2
+ 
+ 
+ class CustomVQE(MinimumEigensolver):
+@@ -17,7 +16,7 @@ class CustomVQE(MinimumEigensolver):
+ 
+     def __init__(
+         self,
+-        estimator: Aer_Estimator | BackendEstimator,
++        estimator: EstimatorV2,
+         circuit: QuantumCircuit,
+         optimizer: Optimizer,
+         params: NDArray[Any, Float],
+@@ -30,17 +29,20 @@ class CustomVQE(MinimumEigensolver):
+         self._params = params
+ 
+     def compute_minimum_eigenvalue(
+-        self, operator: OperatorBase, aux_operators: Optional[ListOrDict[OperatorBase]] = None
++        self, operator: BaseOperator, aux_operators: Optional[ListOrDict[BaseOperator]] = None
+     ) -> MinimumEigensolverResult:
+         # Define objective function to classically minimize over
+         # pylint: disable = invalid-name
+         def objective(x):
+-            # Execute job with estimator primitive
+-            job = self._estimator.run([self._circuit], [operator], [x])
++        
++            job = self._estimator.run([(self._circuit, operator, [x])])
++        
+             # Get results from jobs
+             est_result = job.result()
++            
+             # Get the measured energy value
+-            value = est_result.values[0]
++            value = est_result[0].data.evs
++            
+             # Save result information using callback function
+             if self._callback is not None:
+                 self._callback(value)

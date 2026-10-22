@@ -1,0 +1,61 @@
+"""
+
+from __future__ import annotations
+
+from abc import ABC
+from collections.abc import Sequence
+from dataclasses import fields
+from typing import Any, Dict
+
+from numpy import ndarray
+
+ExperimentData = Dict[str, Any]
+
+
+class _BasePrimitiveResult(ABC):
+    """
+    Base class for deprecated Primitive result methods.
+    """
+
+    def __post_init__(self) -> None:
+        """
+        Verify that all fields in any inheriting result dataclass are consistent, after
+        instantiation, with the number of experiments being represented.
+
+        This magic method is specific of `dataclasses.dataclass`, therefore all inheriting
+        classes must have this decorator.
+
+        Raises:
+            TypeError: If one of the data fields is not a Sequence or ``numpy.ndarray``.
+            ValueError: Inconsistent number of experiments across data fields.
+        """
+        num_experiments = None
+        for value in self._field_values:  # type: Sequence
+            if num_experiments is None:
+                num_experiments = len(value)
+            # TODO: enforce all data fields to be tuples instead of sequences
+            if not isinstance(value, (Sequence, ndarray)) or isinstance(value, (str, bytes)):
+                raise TypeError(
+                    f"Expected sequence or `numpy.ndarray`, provided {type(value)} instead."
+                )
+            if len(value) != num_experiments:
+                raise ValueError("Inconsistent number of experiments across data fields.")
+
+    @property  # TODO: functools.cached_property when py37 is dropped
+    def _field_names(self) -> tuple[str, ...]:
+        """Tuple of field names in any inheriting result dataclass."""
+        return tuple(field.name for field in fields(self))
+
+    @property  # TODO: functools.cached_property when py37 is dropped
+    def _field_values(self) -> tuple:
+        """Tuple of field values in any inheriting result dataclass."""
+        return tuple(getattr(self, name) for name in self._field_names)
+/venv/lib/python3.10/site-packages/qiskit/primitives/base/base_result.py:36:        instantiation, with the number of experiments being represented.
+/venv/lib/python3.10/site-packages/qiskit/primitives/base/base_result.py:43:            ValueError: Inconsistent number of experiments across data fields.
+/venv/lib/python3.10/site-packages/qiskit/primitives/base/base_result.py:45:        num_experiments = None
+/venv/lib/python3.10/site-packages/qiskit/primitives/base/base_result.py:47:            if num_experiments is None:
+/venv/lib/python3.10/site-packages/qiskit/primitives/base/base_result.py:48:                num_experiments = len(value)
+/venv/lib/python3.10/site-packages/qiskit/primitives/base/base_result.py:54:            if len(value) != num_experiments:
+/venv/lib/python3.10/site-packages/qiskit/primitives/base/base_result.py:55:                raise ValueError("Inconsistent number of experiments across data fields.")
+/venv/lib/python3.10/site-packages/qiskit/primitives/backend_estimator.py:65:        max_circuits = getattr(backend.configuration(), "max_experiments", None)
+/venv/lib/python3.10/site-packages/qiskit/primitives/__init__.py:338:   for utility scale experiments (100+ qubits), the chances of measuring the same bitstring twice

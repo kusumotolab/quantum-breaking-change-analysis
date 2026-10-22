@@ -1,0 +1,391 @@
+......FFFFFFF......                                                      [100%]
+=================================== FAILURES ===================================
+_________________________ test_conditional_round_trip __________________________
+
+    def test_conditional_round_trip() -> None:
+        """Test that a circuit with measurement and conditional gate survives the pass."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        qc.h(q[0])
+        qc.measure(q[0], c[0])
+        with qc.if_test((c, 1)):
+            qc.z(q[0])
+        qc.h(q[0])
+    
+        zxpass = ZXPass()
+        pass_manager = PassManager(zxpass)
+>       result = pass_manager.run(qc)
+                 ^^^^^^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:398: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:254: in _dag_to_circuits_and_nodes
+    converted = self._try_convert_conditional(node, qubit_to_index)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+node = DAGOpNode(op=Instruction(name='if_else', num_qubits=1, num_clbits=1, params=[<qiskit.circuit.quantumcircuit.QuantumCir...t at 0x7ab6cffdf3b0>, None]), qargs=(<Qubit register=(1, "q"), index=0>,), cargs=(<Clbit register=(1, "c"), index=0>,))
+qubit_to_index = {<Qubit register=(1, "q"), index=0>: 0}
+
+    @staticmethod
+    def _try_convert_conditional(
+        node: DAGOpNode,
+        qubit_to_index: Dict[Qubit, int],
+    ) -> Optional[ConditionalGate]:
+        """Try to convert a conditional DAGOpNode to a PyZX ConditionalGate.
+    
+        Returns ``None`` if the gate is not a supported conditional conversion
+        (e.g. unsupported gate type, Clbit condition, or multi-qubit gate).
+        """
+        op = node.op
+>       if not isinstance(op, IfElseOp) or op.else_body is not None:
+                                           ^^^^^^^^^^^^
+E       AttributeError: 'IfElseOp' object has no attribute 'else_body'
+
+zxpass/zxpass.py:183: AttributeError
+___________________________ test_conditional_z_gate ____________________________
+
+    def test_conditional_z_gate() -> None:
+        """Test that a conditional Z gate is converted to a PyZX ConditionalGate and round-trips."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        qc.measure(q[0], c[0])
+        with qc.if_test((c, 1)):
+            qc.z(q[0])
+    
+        dag = qiskit.converters.circuit_to_dag(qc)
+        zxpass = ZXPass()
+>       circuits_and_nodes = zxpass._dag_to_circuits_and_nodes(  # pylint: disable=protected-access
+            dag
+        )
+
+test/test_zxpass.py:232: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+zxpass/zxpass.py:254: in _dag_to_circuits_and_nodes
+    converted = self._try_convert_conditional(node, qubit_to_index)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+node = DAGOpNode(op=Instruction(name='if_else', num_qubits=1, num_clbits=1, params=[<qiskit.circuit.quantumcircuit.QuantumCir...t at 0x7ab6ce9e9be0>, None]), qargs=(<Qubit register=(1, "q"), index=0>,), cargs=(<Clbit register=(1, "c"), index=0>,))
+qubit_to_index = {<Qubit register=(1, "q"), index=0>: 0}
+
+    @staticmethod
+    def _try_convert_conditional(
+        node: DAGOpNode,
+        qubit_to_index: Dict[Qubit, int],
+    ) -> Optional[ConditionalGate]:
+        """Try to convert a conditional DAGOpNode to a PyZX ConditionalGate.
+    
+        Returns ``None`` if the gate is not a supported conditional conversion
+        (e.g. unsupported gate type, Clbit condition, or multi-qubit gate).
+        """
+        op = node.op
+>       if not isinstance(op, IfElseOp) or op.else_body is not None:
+                                           ^^^^^^^^^^^^
+E       AttributeError: 'IfElseOp' object has no attribute 'else_body'
+
+zxpass/zxpass.py:183: AttributeError
+___________________________ test_conditional_x_gate ____________________________
+
+    def test_conditional_x_gate() -> None:
+        """Test that a conditional X gate is converted to a PyZX ConditionalGate and round-trips."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        qc.measure(q[0], c[0])
+        with qc.if_test((c, 1)):
+            qc.x(q[0])
+    
+        dag = qiskit.converters.circuit_to_dag(qc)
+        zxpass = ZXPass()
+>       circuits_and_nodes = zxpass._dag_to_circuits_and_nodes(  # pylint: disable=protected-access
+            dag
+        )
+
+test/test_zxpass.py:263: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+zxpass/zxpass.py:254: in _dag_to_circuits_and_nodes
+    converted = self._try_convert_conditional(node, qubit_to_index)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+node = DAGOpNode(op=Instruction(name='if_else', num_qubits=1, num_clbits=1, params=[<qiskit.circuit.quantumcircuit.QuantumCir...t at 0x7ab6ce9e9220>, None]), qargs=(<Qubit register=(1, "q"), index=0>,), cargs=(<Clbit register=(1, "c"), index=0>,))
+qubit_to_index = {<Qubit register=(1, "q"), index=0>: 0}
+
+    @staticmethod
+    def _try_convert_conditional(
+        node: DAGOpNode,
+        qubit_to_index: Dict[Qubit, int],
+    ) -> Optional[ConditionalGate]:
+        """Try to convert a conditional DAGOpNode to a PyZX ConditionalGate.
+    
+        Returns ``None`` if the gate is not a supported conditional conversion
+        (e.g. unsupported gate type, Clbit condition, or multi-qubit gate).
+        """
+        op = node.op
+>       if not isinstance(op, IfElseOp) or op.else_body is not None:
+                                           ^^^^^^^^^^^^
+E       AttributeError: 'IfElseOp' object has no attribute 'else_body'
+
+zxpass/zxpass.py:183: AttributeError
+___________________________ test_conditional_s_gate ____________________________
+
+    def test_conditional_s_gate() -> None:
+        """Test that a conditional S gate is converted to a PyZX ConditionalGate and round-trips."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(2, "c")
+        qc = QuantumCircuit(q, c)
+        qc.measure(q[0], c[0])
+        with qc.if_test((c, 2)):
+            qc.s(q[0])
+    
+        dag = qiskit.converters.circuit_to_dag(qc)
+        zxpass = ZXPass()
+>       circuits_and_nodes = zxpass._dag_to_circuits_and_nodes(  # pylint: disable=protected-access
+            dag
+        )
+
+test/test_zxpass.py:291: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+zxpass/zxpass.py:254: in _dag_to_circuits_and_nodes
+    converted = self._try_convert_conditional(node, qubit_to_index)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+node = DAGOpNode(op=Instruction(name='if_else', num_qubits=1, num_clbits=2, params=[<qiskit.circuit.quantumcircuit.QuantumCir...=(<Qubit register=(1, "q"), index=0>,), cargs=(<Clbit register=(2, "c"), index=0>, <Clbit register=(2, "c"), index=1>))
+qubit_to_index = {<Qubit register=(1, "q"), index=0>: 0}
+
+    @staticmethod
+    def _try_convert_conditional(
+        node: DAGOpNode,
+        qubit_to_index: Dict[Qubit, int],
+    ) -> Optional[ConditionalGate]:
+        """Try to convert a conditional DAGOpNode to a PyZX ConditionalGate.
+    
+        Returns ``None`` if the gate is not a supported conditional conversion
+        (e.g. unsupported gate type, Clbit condition, or multi-qubit gate).
+        """
+        op = node.op
+>       if not isinstance(op, IfElseOp) or op.else_body is not None:
+                                           ^^^^^^^^^^^^
+E       AttributeError: 'IfElseOp' object has no attribute 'else_body'
+
+zxpass/zxpass.py:183: AttributeError
+______________________ test_conditional_unsupported_gate _______________________
+
+    def test_conditional_unsupported_gate() -> None:
+        """Test that an unsupported conditional gate (e.g. H) is stored as a DAGOpNode."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        with qc.if_test((c, 0)):
+            qc.h(q[0])
+    
+        dag = qiskit.converters.circuit_to_dag(qc)
+        zxpass = ZXPass()
+>       circuits_and_nodes = zxpass._dag_to_circuits_and_nodes(  # pylint: disable=protected-access
+            dag
+        )
+
+test/test_zxpass.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+zxpass/zxpass.py:254: in _dag_to_circuits_and_nodes
+    converted = self._try_convert_conditional(node, qubit_to_index)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+node = DAGOpNode(op=Instruction(name='if_else', num_qubits=1, num_clbits=1, params=[<qiskit.circuit.quantumcircuit.QuantumCir...t at 0x7ab6ce5c7e00>, None]), qargs=(<Qubit register=(1, "q"), index=0>,), cargs=(<Clbit register=(1, "c"), index=0>,))
+qubit_to_index = {<Qubit register=(1, "q"), index=0>: 0}
+
+    @staticmethod
+    def _try_convert_conditional(
+        node: DAGOpNode,
+        qubit_to_index: Dict[Qubit, int],
+    ) -> Optional[ConditionalGate]:
+        """Try to convert a conditional DAGOpNode to a PyZX ConditionalGate.
+    
+        Returns ``None`` if the gate is not a supported conditional conversion
+        (e.g. unsupported gate type, Clbit condition, or multi-qubit gate).
+        """
+        op = node.op
+>       if not isinstance(op, IfElseOp) or op.else_body is not None:
+                                           ^^^^^^^^^^^^
+E       AttributeError: 'IfElseOp' object has no attribute 'else_body'
+
+zxpass/zxpass.py:183: AttributeError
+______________________ test_conditional_gate_passthrough _______________________
+
+    def test_conditional_gate_passthrough() -> None:
+        """Test a circuit with an unsupported conditional gate passes through."""
+        q = QuantumRegister(1, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+        with qc.if_test((c, 0)):
+            qc.h(q[0])
+    
+>       assert _run_zxpass(qc)
+               ^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:336: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_zxpass.py:40: in _run_zxpass
+    zx_qc = pass_manager.run(qc)
+            ^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:398: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:254: in _dag_to_circuits_and_nodes
+    converted = self._try_convert_conditional(node, qubit_to_index)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+node = DAGOpNode(op=Instruction(name='if_else', num_qubits=1, num_clbits=1, params=[<qiskit.circuit.quantumcircuit.QuantumCir...t at 0x7ab6ce9e6c60>, None]), qargs=(<Qubit register=(1, "q"), index=0>,), cargs=(<Clbit register=(1, "c"), index=0>,))
+qubit_to_index = {<Qubit register=(1, "q"), index=0>: 0}
+
+    @staticmethod
+    def _try_convert_conditional(
+        node: DAGOpNode,
+        qubit_to_index: Dict[Qubit, int],
+    ) -> Optional[ConditionalGate]:
+        """Try to convert a conditional DAGOpNode to a PyZX ConditionalGate.
+    
+        Returns ``None`` if the gate is not a supported conditional conversion
+        (e.g. unsupported gate type, Clbit condition, or multi-qubit gate).
+        """
+        op = node.op
+>       if not isinstance(op, IfElseOp) or op.else_body is not None:
+                                           ^^^^^^^^^^^^
+E       AttributeError: 'IfElseOp' object has no attribute 'else_body'
+
+zxpass/zxpass.py:183: AttributeError
+_______________________ test_hybrid_circuit_optimization _______________________
+
+    def test_hybrid_circuit_optimization() -> None:
+        """Test the issue #18 pattern: [A, measure, B, conditional, reset, C].
+    
+        Verifies that unitary segments A, B, and C are each optimised while
+        measurement, conditional, and reset gates are preserved.
+        """
+        q = QuantumRegister(2, "q")
+        c = ClassicalRegister(1, "c")
+        qc = QuantumCircuit(q, c)
+    
+        # Segment A: some gates that can be optimised (H H = I).
+        qc.h(q[0])
+        qc.h(q[0])
+        qc.cx(q[0], q[1])
+    
+        # Measurement.
+        qc.measure(q[0], c[0])
+    
+        # Conditional correction.
+        with qc.if_test((c, 1)):
+            qc.z(q[1])
+    
+        # Reset and segment C.
+        qc.reset(q[0])
+        qc.h(q[0])
+        qc.h(q[0])
+    
+        zxpass = ZXPass()
+        pass_manager = PassManager(zxpass)
+>       result = pass_manager.run(qc)
+                 ^^^^^^^^^^^^^^^^^^^^
+
+test/test_zxpass.py:368: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:457: in wrapper
+    return meth(*meth_args, **meth_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/venv/lib/python3.12/site-packages/qiskit/transpiler/passmanager.py:197: in run
+    return super().run(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:238: in run
+    _run_workflow(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/passmanager.py:311: in _run_workflow
+    passmanager_ir, final_state = flow_controller.execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:218: in execute
+    passmanager_ir, state = next_task.execute(
+/venv/lib/python3.12/site-packages/qiskit/transpiler/basepasses.py:167: in execute
+    new_dag, state = super().execute(
+/venv/lib/python3.12/site-packages/qiskit/passmanager/base_tasks.py:98: in execute
+    ret = self.run(passmanager_ir)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:398: in run
+    circuits_and_nodes = self._dag_to_circuits_and_nodes(dag)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+zxpass/zxpass.py:254: in _dag_to_circuits_and_nodes
+    converted = self._try_convert_conditional(node, qubit_to_index)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+node = DAGOpNode(op=Instruction(name='if_else', num_qubits=1, num_clbits=1, params=[<qiskit.circuit.quantumcircuit.QuantumCir...t at 0x7ab6ce9e6810>, None]), qargs=(<Qubit register=(2, "q"), index=1>,), cargs=(<Clbit register=(1, "c"), index=0>,))
+qubit_to_index = {<Qubit register=(2, "q"), index=0>: 0, <Qubit register=(2, "q"), index=1>: 1}
+
+    @staticmethod
+    def _try_convert_conditional(
+        node: DAGOpNode,
+        qubit_to_index: Dict[Qubit, int],
+    ) -> Optional[ConditionalGate]:
+        """Try to convert a conditional DAGOpNode to a PyZX ConditionalGate.
+    
+        Returns ``None`` if the gate is not a supported conditional conversion
+        (e.g. unsupported gate type, Clbit condition, or multi-qubit gate).
+        """
+        op = node.op
+>       if not isinstance(op, IfElseOp) or op.else_body is not None:
+                                           ^^^^^^^^^^^^
+E       AttributeError: 'IfElseOp' object has no attribute 'else_body'
+
+zxpass/zxpass.py:183: AttributeError
+=============================== warnings summary ===============================
+../venv/lib/python3.12/site-packages/pyzx/rewrite_rules/fuse_FE_rules.py:30
+  /venv/lib/python3.12/site-packages/pyzx/rewrite_rules/fuse_FE_rules.py:30: SyntaxWarning: invalid escape sequence '\m'
+    Let :math:`C_1` and :math:`C_2` be two circuits with respective noise models :math:`\mathcal{F}_1` and :math:`\mathcal{F}_2`.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED test/test_zxpass.py::test_conditional_round_trip - AttributeError: 'If...
+FAILED test/test_zxpass.py::test_conditional_z_gate - AttributeError: 'IfElse...
+FAILED test/test_zxpass.py::test_conditional_x_gate - AttributeError: 'IfElse...
+FAILED test/test_zxpass.py::test_conditional_s_gate - AttributeError: 'IfElse...
+FAILED test/test_zxpass.py::test_conditional_unsupported_gate - AttributeErro...
+FAILED test/test_zxpass.py::test_conditional_gate_passthrough - AttributeErro...
+FAILED test/test_zxpass.py::test_hybrid_circuit_optimization - AttributeError...
+7 failed, 12 passed, 1 warning in 1.86s

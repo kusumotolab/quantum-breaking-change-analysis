@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "breaking_change (Python port)",
+  "description": "One breaking change. bc_final_list.json is {\"breaking_changes\": [<this>, ...]}. transform_targets.py enforces this shape and fails on anything else.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["Id", "Reference", "BC_description", "bc_type", "Changed_object", "Adaptation_method", "RequireInfo", "RequireInfoFlag"],
+  "properties": {
+    "Id": {"type": "integer", "minimum": 0, "description": "Unique id, sequential from 0. Used as the pattern changelogId."},
+    "BC_description": {"type": "string", "description": "Clear, detailed, evidence-backed description, including the release that introduced it."},
+    "Reference": {"type": "array", "items": {"type": "string"}, "description": "Every source: note files with tags, URLs, PR/issue numbers, commit SHAs."},
+    "bc_type": {
+      "type": ["string", "null"],
+      "enum": ["class_removal", "method_removal", "required_param_addition", "required_param_removal", "param_reordering", "optional_param_addition", "optional_param_removal", "default_value_addition", "default_value_removal", "default_value_change", "field_removal", "alias_removal", "base_class_removal", "attribute_type_change", "var_positional_removal", "var_keyword_removal", null],
+      "description": "One of the 16 signature-level change categories (references/bc-extraction.md), or null for a change none of them names."
+    },
+    "Changed_object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["reference", "import", "call", "read", "write", "subclass", "config", "environment"],
+          "description": "How a client touches the API; decides the pattern kind."
+        },
+        "targets": {
+          "type": "array",
+          "description": "Required for every type except config/environment. One entry per entry point.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["fqn"],
+            "properties": {
+              "fqn": {"type": "string", "description": "Fully qualified module/class/function name, starting with an import root."},
+              "member": {"type": ["string", "null"], "description": "A member reached through an object of class fqn; __init__ for constructor calls. No wildcards."},
+              "uncertain": {"type": "boolean", "description": "Member targets only: also match the member on untraced receivers (low confidence)."}
+            }
+          }
+        },
+        "argFilters": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "OPTIONAL, call only, evidence-backed only. Narrows the match; a wrong filter hides affected code.",
+          "properties": {
+            "minArgs": {"type": "integer", "minimum": 0},
+            "maxArgs": {"type": "integer", "minimum": 0},
+            "keywords": {"type": "array", "items": {"type": "string"}, "description": "The call passes each of these keywords."},
+            "omits": {
+              "type": "array",
+              "description": "The call relies on these parameters' defaults: not passed by keyword, nor positionally at `position` (0-based).",
+              "items": {"type": "object", "additionalProperties": false, "required": ["name"],
+                        "properties": {"name": {"type": "string"}, "position": {"type": ["integer", "null"], "minimum": 0}}}
+            }
+          }
+        },
+        "moduleName": {"type": "array", "items": {"type": "string"}, "description": "config only: the file name(s)."}
+      }
+    },
+    "Adaptation_method": {"type": "string", "description": "Before -> After code from upstream evidence."},
+    "RequireInfoFlag": {"type": "boolean"},
+    "RequireInfo": {"type": "string", "description": "What is missing. Empty only when RequireInfoFlag is false."}
+  }
+}

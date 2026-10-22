@@ -1,0 +1,150 @@
+diff --git a/docs/tutorials/notebooks/tutorial_qiskit_NoisyGatesProvider.ipynb b/docs/tutorials/notebooks/tutorial_qiskit_NoisyGatesProvider.ipynb
+index 79bf746..74ced51 100644
+--- a/docs/tutorials/notebooks/tutorial_qiskit_NoisyGatesProvider.ipynb
++++ b/docs/tutorials/notebooks/tutorial_qiskit_NoisyGatesProvider.ipynb
+@@ -253,6 +253,7 @@
+     "    circ,\n",
+     "    backend,\n",
+     "    initial_layout=qubits_layout,\n",
++    "    optimization_level=1,\n",
+     "    seed_transpiler=10\n",
+     ")\n",
+     "\n",
+diff --git a/docs/tutorials/notebooks/tutorial_quantum_gates.ipynb b/docs/tutorials/notebooks/tutorial_quantum_gates.ipynb
+index 2788174..7b0d419 100644
+--- a/docs/tutorials/notebooks/tutorial_quantum_gates.ipynb
++++ b/docs/tutorials/notebooks/tutorial_quantum_gates.ipynb
+@@ -145,6 +145,7 @@
+     "    circ,\n",
+     "    backend_fake,\n",
+     "    initial_layout=linear_qubit_layout,\n",
++    "    optimization_level=1,\n",
+     "    seed_transpiler=10,\n",
+     "    scheduling_method='asap'\n",
+     ")"
+@@ -290,6 +291,7 @@
+     "    circ,\n",
+     "    backend_fake,\n",
+     "    initial_layout=non_linear_qubit_layout,\n",
++    "    optimization_level=1,\n",
+     "    seed_transpiler=10,\n",
+     "    scheduling_method='asap'\n",
+     ")"
+@@ -424,6 +426,7 @@
+     "    circ,\n",
+     "    backend_fake,\n",
+     "    initial_layout=non_linear_qubit_layout,\n",
++    "    optimization_level=1,\n",
+     "    seed_transpiler=42,\n",
+     ")\n",
+     "\n",
+@@ -502,6 +505,7 @@
+     "    circ,\n",
+     "    backend_fake,\n",
+     "    initial_layout=linear_qubit_layout,\n",
++    "    optimization_level=1,\n",
+     "    seed_transpiler=10,\n",
+     "    scheduling_method='asap'\n",
+     ")"
+diff --git a/docs/tutorials/simulation_demo.py b/docs/tutorials/simulation_demo.py
+index ff76e15..f1e2a4c 100644
+--- a/docs/tutorials/simulation_demo.py
++++ b/docs/tutorials/simulation_demo.py
+@@ -66,6 +66,7 @@ t_circ = transpile(
+     backend,
+     scheduling_method='asap',
+     initial_layout=qubits_layout,
++    optimization_level=1,
+     seed_transpiler=42
+ )
+ 
+diff --git a/environment.yml b/environment.yml
+index 03a1689..9ee87a2 100644
+--- a/environment.yml
++++ b/environment.yml
+@@ -6,7 +6,7 @@ dependencies:
+   - setuptools
+   - pip:
+     - numpy
+-    - qiskit==1.2
++    - qiskit==2.0.0
+     - qiskit-aer==0.15.0
+     - qiskit-ibm-runtime==0.28.0
+     - scipy
+diff --git a/src/quantum_gates/_qiskit_provider/ng_backend.py b/src/quantum_gates/_qiskit_provider/ng_backend.py
+index 4f3f993..54e5804 100644
+--- a/src/quantum_gates/_qiskit_provider/ng_backend.py
++++ b/src/quantum_gates/_qiskit_provider/ng_backend.py
+@@ -116,6 +116,7 @@ class NoisyGatesBackend(Backend):
+         backend = self,
+         initial_layout=init_layout,
+         scheduling_method='asap',
++        optimization_level=1,
+         seed_transpiler=self.options.seed_simulator
+         )
+ 
+diff --git a/src/quantum_gates/_qiskit_provider/ng_provider.py b/src/quantum_gates/_qiskit_provider/ng_provider.py
+index a5ef1c3..ee0ac59 100644
+--- a/src/quantum_gates/_qiskit_provider/ng_provider.py
++++ b/src/quantum_gates/_qiskit_provider/ng_provider.py
+@@ -1,11 +1,10 @@
+-from qiskit.providers import ProviderV1
+ from qiskit_ibm_runtime import QiskitRuntimeService
+ from qiskit_ibm_runtime.fake_provider import FakeProviderForBackendV2
+ 
+ from .ng_backend import NoisyGatesBackend
+ 
+ 
+-class NoisyGatesProvider(ProviderV1):
++class NoisyGatesProvider:
+     """Provider for backends for Noisy Gates model.
+     At the moment is possible to use a backend that work alongside with IBM real device
+     """
+diff --git a/src/quantum_gates/_utility/simulations_utility.py b/src/quantum_gates/_utility/simulations_utility.py
+index 69e602e..45b1a07 100644
+--- a/src/quantum_gates/_utility/simulations_utility.py
++++ b/src/quantum_gates/_utility/simulations_utility.py
+@@ -141,6 +141,7 @@ def create_qc_list(circuit_generator: callable, nqubits_list: list[int], qubits_
+             circuits=circuit_generator(nqubit),
+             backend=sim,
+             coupling_map=coupling_map,
++            optimization_level=1,
+             seed_transpiler=42
+         )
+         qc2 = transpile(
+@@ -148,6 +149,7 @@ def create_qc_list(circuit_generator: callable, nqubits_list: list[int], qubits_
+             backend=backend,
+             scheduling_method='asap',
+             initial_layout=qubits_layout[0:nqubit],
++            optimization_level=1,
+             seed_transpiler=42,
+         )
+         result_list.append(qc2)
+@@ -269,6 +271,7 @@ def transpile_qiskit_circuit(circ : QuantumCircuit, init_layout: list, seed: int
+         backend = backend,
+         initial_layout=init_layout,
+         scheduling_method='asap',
++        optimization_level=1,
+         seed_transpiler=seed
+         )
+ 
+diff --git a/tests/qiskit_provider/test_ng_provider.py b/tests/qiskit_provider/test_ng_provider.py
+index 4d6f1fc..943b3bf 100644
+--- a/tests/qiskit_provider/test_ng_provider.py
++++ b/tests/qiskit_provider/test_ng_provider.py
+@@ -91,6 +91,7 @@ def test_ng_provider_vs_standard_qiskit():
+         circ,
+         backend=fake_backend,
+         initial_layout=[0, 1],
++        optimization_level=1,
+         seed_transpiler=10
+     )
+     ibm_job = fake_backend.run(transpiled_ibm, shots=shots)
+@@ -146,6 +147,7 @@ def test_random_circuits(nqubits: int, depth: int):
+         circ,
+         backend=fake_backend,
+         initial_layout=list(np.arange(nqubits)),
++        optimization_level=1,
+         seed_transpiler=10
+     )
+     ibm_job = fake_backend.run(transpiled_ibm, shots=shots)

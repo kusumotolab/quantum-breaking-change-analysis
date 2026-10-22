@@ -1,0 +1,87 @@
+
+self = <qiskit_alice_bob_provider.local.instruction_durations.ProcessorInstructionDurations object at 0x761acdfdb410>
+name = 'initialize', qubits = [0], to_unit = 'dt', parameters = []
+
+    def _get(
+        self,
+        name: str,
+        qubits: List[int],
+        to_unit: str,
+        parameters: Optional[Iterable[float]] = None,
+    ) -> float:
+        if name == 'barrier':
+            return 0
+    
+        parameters = list(parameters) if parameters else []
+    
+        try:
+            candidate_instructions = (
+                # instruction tied to a tuple of qubit
+                self._qiskit_to_proc_mapping.get((name, tuple(qubits)), None)
+                # instruction with all-to-all instruction
+                or self._qiskit_to_proc_mapping[(name, None)]
+            )
+        except KeyError as e:
+            raise ValueError(
+                _instruction_not_found(name, qubits, parameters)
+            ) from e
+    
+        for instr, proc_instr_name in candidate_instructions:
+            if _have_same_params(
+                requested=parameters, definition=instr.params
+            ):
+                applied_instr = self._proc.apply_instruction(
+                    name=proc_instr_name,
+                    qubits=tuple(qubits),
+                    params=parameters,
+                )
+                return self._convert_unit(applied_instr.duration, 's', to_unit)
+    
+>       raise ValueError(_instruction_not_found(name, qubits, parameters))
+E       ValueError: The processor does not support instruction "initialize" on qubits [0] with params "[]"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+qiskit_alice_bob_provider/local/instruction_durations.py:127: in get
+    return self._get(inst_name, qubits, unit, parameters)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <qiskit_alice_bob_provider.local.instruction_durations.ProcessorInstructionDurations object at 0x7fd6e03da0c0>
+name = 'initialize', qubits = [0], to_unit = 'dt', parameters = []
+
+    def _get(
+        self,
+        name: str,
+        qubits: List[int],
+        to_unit: str,
+        parameters: Optional[Iterable[float]] = None,
+    ) -> float:
+        if name == 'barrier':
+            return 0
+    
+        parameters = list(parameters) if parameters else []
+    
+        try:
+            candidate_instructions = (
+                # instruction tied to a tuple of qubit
+                self._qiskit_to_proc_mapping.get((name, tuple(qubits)), None)
+                # instruction with all-to-all instruction
+                or self._qiskit_to_proc_mapping[(name, None)]
+            )
+        except KeyError as e:
+            raise ValueError(
+                _instruction_not_found(name, qubits, parameters)
+            ) from e
+    
+        for instr, proc_instr_name in candidate_instructions:
+            if _have_same_params(
+                requested=parameters, definition=instr.params
+            ):
+                applied_instr = self._proc.apply_instruction(
+                    name=proc_instr_name,
+                    qubits=tuple(qubits),
+                    params=parameters,
+                )
+                return self._convert_unit(applied_instr.duration, 's', to_unit)
+    
+>       raise ValueError(_instruction_not_found(name, qubits, parameters))
+E       ValueError: The processor does not support instruction "initialize" on qubits [0] with params "[]"

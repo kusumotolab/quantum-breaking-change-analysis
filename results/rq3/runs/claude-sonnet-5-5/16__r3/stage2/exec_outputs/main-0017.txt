@@ -1,0 +1,70 @@
+F
+=================================== FAILURES ===================================
+___________________________ test_cut_circuit_add_cut ___________________________
+
+simple_circuit = <qiskit.circuit.quantumcircuit.QuantumCircuit object at 0x7239fb23f5f0>
+
+    def test_cut_circuit_add_cut(simple_circuit):
+>       cut_circuit = CutCircuit(simple_circuit)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_cut_circuit.py:23: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <cutqc2.core.cut_circuit.CutCircuit object at 0x723a1c6f19d0>
+circuit = <qiskit.circuit.quantumcircuit.QuantumCircuit object at 0x7239fb23f5f0>
+add_labels = True
+
+    def __init__(
+        self,
+        circuit: QuantumCircuit,
+        add_labels: bool = True,
+    ):
+        self.check_valid(circuit)
+    
+        self.raw_circuit = circuit.copy()
+        self.unlabeled_circuit = circuit.copy()
+        if add_labels:
+            self.circuit = self.get_labeled_circuit(circuit.copy())
+        else:
+            self.circuit = circuit.copy()
+    
+        self.inter_wire_dag = self.get_inter_wire_dag(self.circuit)
+>       self.inter_wire_dag_metadata = self.get_dag_metadata(self.inter_wire_dag)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/cutqc2/core/cut_circuit.py:49: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+dag = <qiskit._accelerate.circuit.DAGCircuit object at 0x57e390be49d0>
+
+    @staticmethod
+    def get_dag_metadata(dag: DAGCircuit) -> dict:
+        edges = []
+        node_name_ids = {}
+        id_node_names = {}
+        id_to_dag_edge = {}
+        vertex_ids = {}
+        curr_node_id = 0
+        qubit_gate_counter = {}
+    
+        for qubit in dag.qubits:
+            qubit_gate_counter[qubit] = 0
+    
+        for vertex in dag.topological_op_nodes():
+            if len(vertex.qargs) != 2:
+                raise Exception("vertex does not have 2 qargs!")
+    
+            arg0, arg1 = vertex.qargs
+    
+            dag_edge = DAGEdge(
+                DagNode(
+                    name=vertex.label,
+                    wire_index=arg0._index,
+                    gate_index=qubit_gate_counter[arg0],
+                ),
+                DagNode(
+                    name=vertex.label,
+                    wire_index=arg1._index,
+                    gate_index=qubit_gate_counter[arg1],
+                ),

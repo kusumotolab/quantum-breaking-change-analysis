@@ -1,0 +1,92 @@
+diff --git a/client/purplecaffeine/core.py b/client/purplecaffeine/core.py
+index 7387fc3..2efc89a 100644
+--- a/client/purplecaffeine/core.py
++++ b/client/purplecaffeine/core.py
+@@ -13,7 +13,7 @@ import boto3
+ import numpy as np
+ import requests
+ from pympler import asizeof
+-from qiskit import __qiskit_version__
++from qiskit import __version__ as qiskit_version
+ from qiskit.circuit import QuantumCircuit
+ from qiskit.quantum_info.operators import Operator
+ 
+@@ -256,8 +256,7 @@ class Trial:
+         return filename
+ 
+     def __exit__(self, exc_type, exc_val, exc_tb):
+-        for key in __qiskit_version__:
+-            self.add_version(key, __qiskit_version__[key])
++        self.add_version("qiskit", qiskit_version)
+         self.save()
+ 
+ 
+diff --git a/client/tests/test_trial.py b/client/tests/test_trial.py
+index 460614c..ec25f72 100644
+--- a/client/tests/test_trial.py
++++ b/client/tests/test_trial.py
+@@ -6,7 +6,7 @@ from typing import Optional
+ from unittest import TestCase
+ 
+ import numpy as np
+-from qiskit import QuantumCircuit, __qiskit_version__
++from qiskit import QuantumCircuit, __version__ as qiskit_version
+ from qiskit.circuit.library import XGate
+ from qiskit.quantum_info import Operator
+ 
+@@ -54,9 +54,7 @@ class TestTrial(TestCase):
+         trial.read(trial_id=uuid)
+         self.assertTrue(os.path.isfile(os.path.join(self.save_path, f"{uuid}.json")))
+         self.assertEqual(trial.metrics, [["test_metric", 42]])
+-        self.assertEqual(
+-            trial.versions, [[key, value] for key, value in __qiskit_version__.items()]
+-        )
++        self.assertEqual(trial.versions, [["qiskit", qiskit_version]])
+ 
+     def test_add_trial(self):
+         """Test adding stuff into Trial."""
+diff --git a/docs/guides/03_tracking_qubo.ipynb b/docs/guides/03_tracking_qubo.ipynb
+index cc660a7..3ce4362 100644
+--- a/docs/guides/03_tracking_qubo.ipynb
++++ b/docs/guides/03_tracking_qubo.ipynb
+@@ -17,8 +17,8 @@
+    "metadata": {},
+    "outputs": [],
+    "source": [
+-    "from qiskit.algorithms.minimum_eigensolvers import QAOA, SamplingVQE\n",
+-    "from qiskit.algorithms.optimizers import COBYLA\n",
++    "from qiskit_algorithms.minimum_eigensolvers import QAOA, SamplingVQE\n",
++    "from qiskit_algorithms.optimizers import COBYLA\n",
+     "from qiskit.primitives import Sampler\n",
+     "from qiskit_optimization.algorithms import MinimumEigenOptimizer\n",
+     "from qiskit.circuit.library import TwoLocal\n",
+@@ -113,7 +113,7 @@
+     "    # track some parameters\n",
+     "    trial.add_parameter(\"algo\", \"qaoa\")\n",
+     "    trial.add_parameter(\"sampler\", \"qiskit.primitives.Sampler\")\n",
+-    "    trial.add_parameter(\"optimizer\", \"qiskit.algorithms.optimizers.COBYLA\")\n",
++    "    trial.add_parameter(\"optimizer\", \"qiskit_algorithms.optimizers.COBYLA\")\n",
+     "    \n",
+     "    # track usefull data\n",
+     "    trial.add_text(\"qubo\", qubo.export_as_lp_string())\n",
+@@ -176,7 +176,7 @@
+     "    # track some parameters\n",
+     "    trial.add_parameter(\"algo\", \"vqe\")\n",
+     "    trial.add_parameter(\"sampler\", \"qiskit.primitives.Sampler\")\n",
+-    "    trial.add_parameter(\"optimizer\", \"qiskit.algorithms.optimizers.COBYLA\")\n",
++    "    trial.add_parameter(\"optimizer\", \"qiskit_algorithms.optimizers.COBYLA\")\n",
+     "    \n",
+     "    # track usefull data\n",
+     "    trial.add_text(\"qubo\", qubo.export_as_lp_string())\n",
+diff --git a/docs/requirements-doc.txt b/docs/requirements-doc.txt
+index c3a5bd1..de6fee9 100644
+--- a/docs/requirements-doc.txt
++++ b/docs/requirements-doc.txt
+@@ -15,6 +15,7 @@ pympler~=0.9
+ # the ~= specifier for it.
+ black[jupyter]~=22.1
+ qiskit-terra>=0.21.1
++qiskit-algorithms>=0.3.0
+ sphinx-copybutton>=0.5.0
+ qiskit-ibm-runtime==0.9.3
+ boto3==1.26.133

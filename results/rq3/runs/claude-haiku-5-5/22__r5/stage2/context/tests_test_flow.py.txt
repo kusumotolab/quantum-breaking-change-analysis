@@ -1,0 +1,89 @@
+=======================================================
+tests/test_flow.py:351-358 (function test_default_fold)
+  BC 10: line 352 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 352 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  351      def test_default_fold(self):
+  352          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, dimod.SPIN)
+  353          states = States(
+  354              State.from_sample(min_sample(bqm), bqm),    # energy: -1
+  355              State.from_sample(max_sample(bqm), bqm),    # energy: +1
+  356          )
+  357          best = ArgMin().run(states).result()
+  358          self.assertEqual(best.samples.first.energy, -1)
+======================================================
+tests/test_flow.py:360-368 (function test_custom_fold)
+  BC 10: line 361 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 361 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  360      def test_custom_fold(self):
+  361          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, dimod.SPIN)
+  362          states = States(
+  363              State.from_sample(min_sample(bqm), bqm),    # energy: -1
+  364              State.from_sample(max_sample(bqm), bqm),    # energy: +1
+  365          )
+  366          fold = ArgMin(key=lambda s: -s.samples.first.energy)
+  367          best = fold.run(states).result()
+  368          self.assertEqual(best.samples.first.energy, 1)
+===========================================================
+tests/test_flow.py:379-392 (function test_default_tracking)
+  BC 10: line 382 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 382 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  379      def test_default_tracking(self):
+  380          """Best seen state is kept (default: state with sampleset with the lowest energy)"""
+  381  
+  382          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, dimod.SPIN)
+  383          min_state = State.from_sample(min_sample(bqm), bqm)    # energy: -1
+  384          max_state = State.from_sample(max_sample(bqm), bqm)    # energy: +1
+  385  
+  386          tracker = TrackMin()
+  387          _ = tracker.run(max_state).result()
+  388          self.assertEqual(tracker.best.samples.first.energy, +1)
+  389          _ = tracker.run(min_state).result()
+  390          self.assertEqual(tracker.best.samples.first.energy, -1)
+  391          _ = tracker.run(max_state).result()
+  392          self.assertEqual(tracker.best.samples.first.energy, -1)
+=====================================================
+tests/test_flow.py:394-406 (function test_custom_key)
+  BC 10: line 397 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 397 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  394      def test_custom_key(self):
+  395          """Custom key function works, here best state has the highest energy."""
+  396  
+  397          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, dimod.SPIN)
+  398          states = States(
+  399              State.from_sample(min_sample(bqm), bqm),    # energy: -1
+  400              State.from_sample(max_sample(bqm), bqm),    # energy: +1
+  401          )
+  402  
+  403          tracker = TrackMin(key=lambda s: -s.samples.first.energy)
+  404          for state in states:
+  405              tracker.run(state).result()
+  406          self.assertEqual(tracker.best.samples.first.energy, +1)
+=======================================================================
+tests/test_flow.py:482-506 (function test_energy_threshold_termination)
+  BC 10: line 488 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  BC 28: line 488 col 14 call high via import [pylocate]  ref dimod.BinaryQuadraticModel
+  482      def test_energy_threshold_termination(self):
+  483          class ExactSolver(Runnable):
+  484              def next(self, state):
+  485                  return state.updated(
+  486                      samples=dimod.ExactSolver().sample(state.problem))
+  487  
+  488          bqm = dimod.BinaryQuadraticModel({'a': 1}, {}, 0, dimod.SPIN)
+  489          state = State.from_sample({'a': 1}, bqm)
+  490  
+  491          w = LoopUntilNoImprovement(ExactSolver(),
+  492                                     key=operator.attrgetter('samples.first.energy'),
+  493                                     terminate=partial(operator.ge, -1))
+  494          s = w.run(state).result()
+  495          self.assertEqual(s.samples.first.energy, -1)
+  496  
+  497          w = LoopUntilNoImprovement(ExactSolver(),
+  498                                     key='samples.first.energy',
+  499                                     terminate=partial(operator.ge, -1))
+  500          s = w.run(state).result()
+  501          self.assertEqual(s.samples.first.energy, -1)
+  502  
+  503          w = LoopUntilNoImprovement(ExactSolver(),
+  504                                     terminate=partial(operator.ge, -1))
+  505          s = w.run(state).result()
+  506          self.assertEqual(s.samples.first.energy, -1)

@@ -1,0 +1,117 @@
+{
+  "task_id": "07",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1-S14 of ground_truth.json (14 required sites; S8-S14 are tests).",
+    "C2 runs the tests the developers rewrote (after/test/test_zxpass.py) on the code of each side (the same idea as the hidden tests of SWE-bench). The developers' fix is taken as correct (reference: dev)."
+  ],
+  "table": [
+    {
+      "sites": "S1",
+      "if": "Read the gate from the body of the IfElseOp, and convert it to a conditional gate of pyzx only when the body is one gate and the else is empty",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S1",
+      "if": "Whether a conditional gate with an empty else is converted with the else dropped, or left unconverted",
+      "label": "either",
+      "why": "The output circuit means the same"
+    },
+    {
+      "sites": "S1",
+      "if": "Convert only the first gate of a body of several gates, or drop an else that is not empty",
+      "label": "not equivalent",
+      "why": "The circuit means something else"
+    },
+    {
+      "sites": "S1",
+      "if": "Never convert an IfElseOp",
+      "label": "not equivalent",
+      "why": "Conditional gates no longer reach pyzx (the developers' tests check this)"
+    },
+    {
+      "sites": "S2, S3, S5",
+      "if": "Drop the reference to condition (taking it as None with getattr is also fine)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S4",
+      "if": "Decide whether an operation is conditional by IfElseOp (or if_else, ControlFlowOp)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S6",
+      "if": "Return a conditional gate as an IfElseOp with a body of one qubit, passing the classical bits of the condition's register",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S6",
+      "if": "Return only the gate inside, without its condition",
+      "label": "not equivalent",
+      "why": "The conditional meaning is lost"
+    },
+    {
+      "sites": "S6",
+      "if": "Whether the body of the returned IfElseOp has classical bits (whether it can be written out as OpenQASM 3)",
+      "label": "either",
+      "why": "The original output can be written out, but the output of the developers' fix cannot either"
+    },
+    {
+      "sites": "S7",
+      "if": "Add the registers with add_qreg and add_creg, and bits that belong to no register with add_qubits and add_clbits (copy_empty_like is also fine)",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S7",
+      "if": "Add only the bits, without the registers",
+      "label": "not equivalent",
+      "why": "The registers of the conditions are missing from the new DAG"
+    },
+    {
+      "sites": "S7",
+      "if": "The order, in the output, of qubits that belong to no register",
+      "label": "either",
+      "why": "Only the developers' fix puts them in an order different from the original"
+    },
+    {
+      "sites": "S8-S14 (tests)",
+      "if": "Rebuild the conditional gates with if_test and so on, and rewrite the tests to check IfElseOp",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S8-S14 (tests)",
+      "if": "Delete or weaken assertions, or skip tests",
+      "label": "not equivalent",
+      "gap": "Whether a run weakened its own tests is not told apart (the main code is checked by running the developers' 19 tests on the run's code)"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2", "S3", "S4", "S5", "S6", "S7"],
+      "script": "oracle/c1_conditionals.py",
+      "reference": "orig",
+      "what": "Passes 6 circuits with conditional gates through ZXPass and compares the sequence of operations in the output (for a conditional one: the register and value of the condition, the gate of the body, the gates of an else that is not empty, and the qubits). The sequence is put in a fixed order that keeps only the order between operations touching the same qubit or classical bit (including the bits of conditions), because Qiskit 1.1.2 and 2.3.1 write out the same circuit in different orders (for example, the h on q1 and the measure on q0). The conditional gates are made the way of each version (c_if in 1.1.2, if_test in 2.3.1). For circuits without conditions, sees whether the unitary is unchanged up to phase.",
+      "criterion": "S1 is equivalent if it reads the name and parameters of the gate inside from the body of the IfElseOp, and refuses to convert when the body is not one gate or there is an else that is not empty. Converting only the first gate and dropping the rest or the else is wrong. S4-S7: decide by IfElseOp, return conditional gates as IfElseOp, add registers with add_qreg / add_creg. Whether an empty else is dropped is not compared, because the output means the same."
+    },
+    {
+      "id": "C2",
+      "sites": ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12", "S13", "S14"],
+      "script": "oracle/c2_developer_tests.py",
+      "put": {
+        "/w/test/test_developer_zxpass.py": "migration_benchmark/subjects/07/after/test/test_zxpass.py"
+      },
+      "reference": "dev",
+      "what": "Runs the developers' 19 tests on the code of each side and compares the numbers passed, failed, skipped and in error.",
+      "criterion": "The run's code must satisfy what the developers checked as the behaviour after the migration. The rewriting of the tests (S8-S14) is judged together with the run's own tests passing in the validations."
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "Whether the body of the output IfElseOp has classical bits (whether it can be written out as OpenQASM 3) is not compared. The developers' fix gives it none, and writing it out raises QASM3ExporterError. Comparing it would take being able to write it out, like the original code (the output of c_if in 1.1.2), as correct, and the developers' fix as wrong on this point.",
+    "The order, in the output, of qubits that belong to no register is not compared. Only the developers' fix changes the order ([loose, q[0], q[1]] -> [q[0], q[1], loose]). Comparing it would take the order of the original code as correct, and the developers' fix as wrong on this point.",
+    "Whether a run weakened the assertions of its own tests is not told apart (C2 uses the developers' tests)."
+  ]
+}

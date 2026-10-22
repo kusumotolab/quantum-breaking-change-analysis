@@ -1,0 +1,137 @@
+{
+  "model": "claude-haiku-5-5",
+  "models_seen": {
+    "claude-haiku-5-5": 124
+  },
+  "claude_code_version": "2.1.294",
+  "session_id": "82246460-943d-49cc-81e0-10f0ff59dec1",
+  "tools_offered": [
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "result_subtype": "success",
+  "is_error": false,
+  "final_text": "it for the same not-a-register condition (`qasm2/export.py:252-253`). |\n| 40 | **repaired** | `tools/example_circ.py:19`: `draw(output=\"mpl\")` → `style=\"clifford\"`, the BC's own adaptation. Cosmetic only. |\n| 44 | **repaired** | `utils.py:154`: `op.to_mutable()` before setting `condition`. In 1.0.1, `random_circuit(conditional=True)` raised `TypeError` on 18 of 20 seeds before the fix; all 20 pass after. |\n| 52 | **unaffected** | Only the `optimization_level=3` preset changed. The client never passes `optimization_level`; the 1.0.1 default resolves to 1. |\n| 42 | **unaffected** | No client code inspects a `UnitaryGate` definition. |\n| 53–60 | **environment_checked** | Wheel-based install (no Rust build); symengine 0.11.0 and rustworkx 0.14.1 satisfy the minimums; no QPY, graphviz, psutil, toqm/bip-mapper, or plugin usage. |\n| 0–2, 4–25, 27–39, 41, 43, 45–51 | **not_found** | Zero locator hits in the complete run, and a text sweep of the client for each BC's names found no use. BC 2: the client's `Aer` is `qiskit_aer`, not `qiskit.Aer`. |\n\nNo manifest was changed (policy `none`; the client declares no `qiskit` dependency). No extra installs were needed, so `extra_install_commands` is empty.\n\n## Validation (sandbox, after all edits)\n- `python -c \"import qdao.qiskit.gate\"`: exit 0 (exec seq 24)\n- `python -c \"import qdao.qiskit.instruction\"`: exit 0 (seq 25)\n- `pytest tests/qdao/circuit_test.py tests/qdao/manager_test.py tests/qdao/util_test.py`: **10 passed**, exit 0 (seq 26)\n- `repair_report.py validate`: passed.\n\n## Git diff\n```diff\n--- a/qdao/qiskit/gate.py\n+++ b/qdao/qiskit/gate.py\n@@ -68,7 +68,7 @@\n-        from qiskit.extensions.unitary import (\n+        from qiskit.circuit.library import (\n             UnitaryGate,\n\n--- a/qdao/qiskit/instruction.py\n+++ b/qdao/qiskit/instruction.py\n@@ -42,7 +42,7 @@\n-from qiskit.qasm.exceptions import QasmError\n+from qiskit.qasm2 import QASM2ExportError\n@@ -476,7 +476,7 @@\n-            raise QasmError(\n+            raise QASM2ExportError(\n\n--- a/qdao/qiskit/utils.py\n+++ b/qdao/qiskit/utils.py\n@@ -151,6 +151,7 @@\n                 value = rng.integers(0, np.power(2, num_qubits))\n+                op = op.to_mutable()\n                 op.condition = (cr, value)\n\n--- a/qdao/tools/example_circ.py\n+++ b/qdao/tools/example_circ.py\n@@ -16,7 +16,7 @@\n-    fig = circ.draw(output=\"mpl\")\n+    fig = circ.draw(output=\"mpl\", style=\"clifford\")\n```\n4 files, 5 insertions, 4 deletions. Nothing was committed.\n\n## Open items\n- **`qdao/tools/example_circ.py:33`** (`sc.circ.draw(output=\"mpl\")`) has the same BC 40 issue but I left it. Its receiver is a runtime object, and I could not confirm from source that it is a `QuantumCircuit`. Your call.\n- **BC 40 style evidence conflicts.** The BC says the old default was `iqx`; its cited note says `clifford`. 1.0.1 ships no `iqx` style, so the exact old look cannot be restored by name. I applied the BC's adaptation as written.\n- **Not covered by declared validation:** the `QASM2ExportError` raise path (BC 26) and `random_circuit(conditional=True)` (BC 44). I checked BC 44 directly in the sandbox; the BC 26 raise path was not exercised.\n- **Not verified:** `Gate.power()` numerics. The import at `gate.py:72` runs, but my throwaway test failed later on a fixture problem.\n- **BC 52:** the 0.44 default was not checked, since the library clone isn't available here. The conclusion rests on the BC text limiting the change to level 3.\n- **Generated, gitignored artifacts** remain in the workspace: `data/` (created by the test run) and `qdao.egg-info/` (from the editable install). I left them in place.\n- **Extra recall pass:** I ran `grep_locate --scope all` as extra recall. It reported `complete: false` and produced 227 low-confidence text hits, mostly noise. I reviewed the relevant ones; the ledger does not depend on it.\n\nStage-2 artifacts are in `stage2/`: `preflight.json`, `locations.json`, `locate-run.json`, `supplemental-*.json`, `exec_log.main.jsonl`, and `repair_report.json`.",
+  "cost": {
+    "total_cost_usd": 0.21753847,
+    "input_tokens": 98,
+    "output_tokens": 65910,
+    "cache_read_input_tokens": 3380892,
+    "cache_creation_input_tokens": 123998
+  },
+  "model_usage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2084,
+      "outputTokens": 65937,
+      "cacheReadInputTokens": 3380892,
+      "cacheCreationInputTokens": 123998,
+      "webSearchRequests": 0,
+      "costUSD": 0.21753847,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 38618,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_s": 357.475,
+  "api_duration_s": 317.747,
+  "turns": 53,
+  "tool_calls": {
+    "Read": 7,
+    "Bash": 40,
+    "Edit": 5
+  },
+  "script_calls": {
+    "sandbox": 16,
+    "handoff": 1,
+    "preflight": 1,
+    "py_locate": 1,
+    "ast_context": 2,
+    "repair_report": 3,
+    "grep_locate": 2
+  },
+  "bash_commands": 40,
+  "audit": {
+    "violations": [],
+    "refused": [],
+    "warnings": [
+      {
+        "line": 293,
+        "tool": "Bash",
+        "input": "PY=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/.tools/bin/python; S=skill/scripts; E=\"$PY $S/sandbox.py exec --state-dir stage2 --\"; grep -n \"^class \\|def power\" workspace/qdao/qiskit/gate.py; $E 'ls -la ~/.qiskit 2>&1; cat ~/.qiskit/settings.conf 2>&1 | head -5; cd /w && python -c \"\n",
+        "places": [
+          "~/.qiskit",
+          "~/.qiskit/settings.conf"
+        ]
+      },
+      {
+        "line": 336,
+        "tool": "Bash",
+        "input": "cd /home/usr/experiment-pybdupdater/runs/claude-haiku-5-5/18__r4 && grep -rn \"utils.validation\\|scheduler.utils\\|qiskit.tools\\|qiskit.test\\b\" workspace --include=*.py --include=*.ipynb | grep -v \"^workspace/.git/\" ; echo \"grep rc=$?\"; PY=/home/usr/experiment-pybdupdater/runs/claude-haiku-5-5",
+        "places": [
+          "~/.qiskit"
+        ]
+      }
+    ],
+    "transcript_lines": 357
+  },
+  "launch": {
+    "started": "2026-10-16T18:31:27",
+    "backend": "sdk",
+    "claude_agent_sdk_version": "0.2.165",
+    "auth": "api_key (/home/usr/.config/experiment-pybdupdater/anthropic_api_key)",
+    "workspace_id": "wrkspc_…Jo",
+    "provisional_settings": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "max_budget_usd": 10.0,
+    "max_turns": 300,
+    "timeout_s": 7200,
+    "tools": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep"
+    ],
+    "disallowed_tools": [
+      "Agent",
+      "Task",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "setting_sources": [],
+    "fence": "PreToolUse: pybd_eval.audit.call_violations",
+    "fence_version": "2026-10-15",
+    "env_set": [
+      "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+      "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
+      "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1",
+      "CLAUDE_CODE_DISABLE_POLICY_SKILLS=1",
+      "TMPDIR=<run>/tmp"
+    ],
+    "env_removed": [
+      "PYBD_*"
+    ],
+    "private_tmp": "agent/claude-private-tmp",
+    "finished": "2026-10-16T18:37:26",
+    "wall_s": 358.5,
+    "timed_out": false,
+    "error": null
+  },
+  "self_check": {
+    "artifact": "repair_report.json",
+    "present": true,
+    "valid": true,
+    "output": "Repair report valid: 61 BC dispositions, validation=passed, qiskit==1.0.1 in the sandbox\n"
+  },
+  "diff_stat": " qdao/qiskit/gate.py        | 2 +-\n qdao/qiskit/instruction.py | 4 ++--\n qdao/qiskit/utils.py       | 1 +\n qdao/tools/example_circ.py | 2 +-\n 4 files changed, 5 insertions(+), 4 deletions(-)\n"
+}

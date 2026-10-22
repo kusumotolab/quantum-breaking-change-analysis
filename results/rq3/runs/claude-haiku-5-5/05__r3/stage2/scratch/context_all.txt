@@ -1,0 +1,2700 @@
+===============================================================
+src/algorithms/GAS/Grover_Adaptive_Search.ipynb:7-7 (statement)
+  BC 4: line 7 col 30 import high via import [pylocate]  ref qiskit.primitives.Sampler
+    7  from qiskit.primitives import Sampler
+===================================================================
+src/algorithms/GAS/Grover_Adaptive_Search.ipynb:112-112 (statement)
+  BC 72: line 112 col 0 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  112  nx.draw(graph, pos, with_labels=True, node_size=500, font_size=10)
+===================================================================
+src/algorithms/GAS/Grover_Adaptive_Search.ipynb:118-118 (statement)
+  BC 4: line 118 col 70 call high via import [pylocate]  ref qiskit.primitives.Sampler
+  118  grover_optimizer = GroverOptimizer(len(Q), num_iterations=10, sampler=Sampler())
+===================================================================
+src/algorithms/GAS/Grover_Adaptive_Search.ipynb:140-140 (statement)
+  BC 72: line 140 col 0 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  140  nx.draw(graph, pos, with_labels=True, node_size=500, font_size=10, node_color=['skyblue'] * len(group_1) + ['lightgreen'] * len(group_2))
+============================================================
+src/algorithms/QAOA/QAOA.py:229-283 (function qaoa_optimize)
+  BC 50: line 263 col 20 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 263 col 20 call high via import [pylocate]  call qiskit.transpile
+  229  def qaoa_optimize(qubo, layers, backend=AerSimulator()):
+  230      """
+  231      Implements QAOA with given QUBO.
+  232  
+  233      Parameters:
+  234      - qubo (numpy.ndarray): A QUBO matrix which defines the problem to be solved.
+  235      - layers (int): The number of QAOA layers to apply.
+  236      - backend: The backend to run the QAOA on.
+  237  
+  238      Returns:
+  239      - qc (QuantumCircuit): Complete QAOA circuit.
+  240      - parameters (ParameterVector): A list of parameters used in the QAOA circuit.
+  241      - theta (numpy.ndarray): An array of optimized parameters
+  242      - minimum_objective_value (float): Minimum objective value at the end of the optimization
+  243      - exp_value_list (list): A list of expectation values in every QAOA layer
+  244      """
+  245  
+  246      # Number of qubits = length of the QUBO matrix
+  247      n = len(qubo)
+  248  
+  249      # Initialize circuit
+  250      qc = initialize_qaoa(n)
+  251  
+  252      # Initialize parameters
+  253      parameters = ParameterVector('theta', 2 * layers)
+  254      theta = initialize_parameters(layers)
+  255  
+  256      # Convert the QUBO matrix to the Ising Hamiltonian
+  257      ising, offset = convert_qubo_to_ising(qubo)
+  258  
+  259      # Apply the QAOA layers
+  260      add_qaoa_layer(qc, ising, parameters, layers, n)
+  261  
+  262      qc.measure_all()
+  263      qc_transpiled = transpile(qc, backend, seed_transpiler=77, layout_method='sabre', routing_method='sabre')
+  264  
+  265      estimator_kind, estimator = _create_estimator(backend)
+  266  
+  267      # Optimize the parameters
+  268      #theta, minimum_objective_value, exp_value_list = optimize_parameters(qc, qubo, parameters, theta, backend)
+  269      theta, minimum_objective_value, exp_value_list = optimize_parameters(
+  270          qc_transpiled, ising, parameters, theta, estimator, estimator_kind
+  271      )
+  272  
+  273      qaoa_dict = {
+  274          "qc": qc,
+  275          "parameters": parameters,
+  276          "theta": theta,
+  277          "minimum_objective_value": minimum_objective_value,
+  278          "exp_value_list": exp_value_list,
+  279          "offset": offset
+  280      }
+  281  
+  282      # Return QAOA circuit, parameter list, optimized values for the parameters, minimum objective value at the end of the optimization and expectation values (objective values) in every QAOA layer
+  283      return qaoa_dict
+=============================================================
+src/algorithms/QAOA/QAOA.py:286-321 (function sample_results)
+  BC 50: line 287 col 20 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 287 col 20 call high via import [pylocate]  call qiskit.transpile
+  286  def sample_results(qc, parameters, theta, backend=AerSimulator()):
+  287      qc_transpiled = transpile(qc, backend, seed_transpiler=77, layout_method='sabre', routing_method='sabre')
+  288  
+  289      sampler_kind, sampler = _create_sampler(backend)
+  290  
+  291      if backend.name == 'aer_simulator':
+  292          qc_transpiled_parameters = qc_transpiled.decompose(reps=1).assign_parameters({parameters: theta})
+  293      else:
+  294          qc_transpiled_parameters = qc_transpiled.assign_parameters({parameters: theta})
+  295  
+  296      if sampler_kind == "runtime_v2":
+  297          job = sampler.run([qc_transpiled_parameters])
+  298          result = job.result()[0]
+  299          counts = result.data.meas.get_counts()
+  300      else:
+  301          job = sampler.run(qc_transpiled_parameters)
+  302          result = job.result()
+  303          quasi_dist = result.quasi_dists[0]
+  304          counts = {
+  305              format(int(state), f"0{qc_transpiled_parameters.num_qubits}b"): probability
+  306              for state, probability in quasi_dist.items()
+  307          }
+  308      if os.getenv("C2Q_VERBOSE_COUNTS", "0") == "1":
+  309          LOGGER.info("QAOA sample counts: %s", counts)
+  310      highest_possible_solution = 0
+  311      max_count = 0
+  312      for key, count in counts.items():
+  313          if count > max_count:
+  314              max_count = count
+  315              highest_possible_solution = key
+  316  
+  317      # Convert string to array
+  318      X = np.fromiter(highest_possible_solution, dtype=int)
+  319      X = X[::-1]
+  320      #print(f'Most probable solution: {highest_possible_solution}')
+  321      return X
+=========================================
+src/algorithms/VQE/VQE.py:3-3 (statement)
+  BC 4: line 3 col 30 import high via import [pylocate]  ref qiskit.primitives.Estimator
+    3  from qiskit.primitives import Estimator
+========================================================
+src/algorithms/VQE/VQE.py:25-39 (function cost_func_vqe)
+  BC 4: line 25 col 57 call high via import [pylocate]  ref qiskit.primitives.Estimator
+   25  def cost_func_vqe(theta, circuit, hamiltonian, estimator=Estimator()):
+   26      """Return estimate of energy from estimator
+   27  
+   28      Parameters:
+   29          params (ndarray): Array of ansatz parameters
+   30          ansatz (QuantumCircuit): Parameterized ansatz circuit
+   31          hamiltonian (SparsePauliOp): Operator representation of Hamiltonian
+   32          estimator (Estimator): Estimator primitive instance
+   33  
+   34      Returns:
+   35          float: Energy estimate
+   36      """
+   37      cost = estimator.run(circuit, hamiltonian, theta, shots=1000).result().values[0]
+   38  
+   39      return cost
+===========================================================
+src/algorithms/VQE/VQE.py:122-140 (function sample_results)
+  BC 50: line 124 col 20 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 124 col 20 call high via import [pylocate]  call qiskit.transpile
+  122  def sample_results(qc, parameters, theta, backend=AerSimulator()):
+  123      qc_assigned_parameters = qc.assign_parameters(theta)
+  124      qc_transpiled = transpile(qc_assigned_parameters, backend=backend)
+  125      qc_transpiled.measure_all()
+  126  
+  127      counts = backend.run(qc_transpiled, shots=1000).result().get_counts()
+  128  
+  129      highest_possible_solution = 0
+  130      max_count = 0
+  131      for key, count in counts.items():
+  132          if count > max_count:
+  133              max_count = count
+  134              highest_possible_solution = key
+  135  
+  136      # Convert string to array
+  137      X = np.fromstring(highest_possible_solution, np.int8) - 48
+  138      X = X[::-1]
+  139      #print(f'Most probable solution: {highest_possible_solution}')
+  140      return X
+==========================================================
+src/algorithms/grover.py:133-143 (function sample_results)
+  BC 50: line 135 col 25 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 135 col 25 call high via import [pylocate]  call qiskit.transpile
+  133  def sample_results(grover_circuit: QuantumCircuit):
+  134      backend = AerSimulator()
+  135      transpiled_circuit = transpile(grover_circuit, backend=backend)
+  136      counts = backend.run(transpiled_circuit, shots=500000).result().get_counts()
+  137      # print(counts)
+  138      most_probable_grover_result = max(counts, key=counts.get)
+  139      most_probable_grover_result = np.fromstring(most_probable_grover_result, np.int8) - 48
+  140      # Flip the bitstring to fix the order
+  141      # from intrinsic little endian to big endian
+  142      most_probable_grover_result = most_probable_grover_result[::-1]
+  143      return most_probable_grover_result
+========================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/VC_vqe.py:66-72 (function cost_function)
+  BC 50: line 68 col 9 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 68 col 9 call high via import [pylocate]  call qiskit.transpile
+   66  def cost_function(theta, qc_template, params, hamiltonian, backend, estimator, log):
+   67      qc = qc_template.assign_parameters(dict(zip(params, theta)))
+   68      qc = transpile(qc, backend)
+   69      h = hamiltonian.apply_layout(qc.layout)
+   70      result = estimator.run([(qc, h)]).result()[0].data.evs
+   71      log.append(result)
+   72      return result
+=======================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/VC_vqe.py:75-119 (function run_vqe_mvc)
+  BC 50: line 109 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 109 col 17 call high via import [pylocate]  call qiskit.transpile
+   75  def run_vqe_mvc():
+   76      # Define graph (cycle of 4 nodes)
+   77      G = nx.cycle_graph(4)
+   78      n = G.number_of_nodes()
+   79      layers = 2
+   80  
+   81      # QUBO → Ising
+   82      qubo = get_mvc_qubo(G)
+   83      ising, offset = convert_qubo_to_ising(qubo)
+   84  
+   85      # Ansatz setup
+   86      parameters = ParameterVector("θ", (layers + 1) * n)
+   87      qc_template = build_ansatz(n, layers, parameters)
+   88      init_theta = np.random.uniform(0, 2 * np.pi, len(parameters))
+   89  
+   90      # Backend + Estimator
+   91      backend = AerSimulator()
+   92      estimator = Estimator(backend)
+   93      estimator.options.default_shots = 1024
+   94  
+   95      # VQE loop
+   96      eval_log = []
+   97      result = minimize(
+   98          cost_function,
+   99          init_theta,
+  100          args=(qc_template, parameters, ising, backend, estimator, eval_log),
+  101          method="Powell",
+  102          options={"maxiter": 200},
+  103      )
+  104  
+  105      # Final measurement
+  106      qc_final = build_ansatz(n, layers, parameters)
+  107      qc_bound = qc_final.assign_parameters(dict(zip(parameters, result.x)))
+  108      qc_bound.measure_all()
+  109      transpiled = transpile(qc_bound, backend)
+  110      job = backend.run(transpiled, shots=1024)
+  111      counts = job.result().get_counts()
+  112  
+  113      # Result
+  114      best_bitstring = max(counts, key=counts.get)
+  115      print("Best bitstring:", best_bitstring)
+  116  
+  117      selected = [i for i, bit in enumerate(reversed(best_bitstring)) if bit == '1']
+  118      print("Selected nodes (cover):", selected)
+  119      return counts, selected
+=============================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/add_full.py:53-53 (statement)
+  BC 50: line 53 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 53 col 21 call high via import [pylocate]  call qiskit.transpile
+   53  result = backend.run(transpile(qc, backend), shots=1024).result()
+=============================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/clique_qaoa.py:92-99 (function cost_function)
+  BC 50: line 95 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 95 col 17 call high via import [pylocate]  call qiskit.transpile
+   92  def cost_function(theta):
+   93      qc = build_qaoa_circuit(n, ising, parameters)
+   94      qc_bound = qc.assign_parameters(dict(zip(parameters, theta)))
+   95      transpiled = transpile(qc_bound, backend)
+   96      job = estimator.run([(transpiled, ising)])
+   97      val = job.result()[0].data.evs
+   98      exp_values.append(val)
+   99      return val
+==================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/clique_qaoa.py:109-109 (statement)
+  BC 50: line 109 col 11 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 109 col 11 call high via import [pylocate]  call qiskit.transpile
+  109  qc_final = transpile(qc_final, backend)
+===================================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/extra/maxcut_qaoa.py:55-62 (function cost_function)
+  BC 50: line 57 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 57 col 17 call high via import [pylocate]  call qiskit.transpile
+   55  def cost_function(theta, qc, parameters, ising, backend, estimator, evals):
+   56      bound_qc = qc.assign_parameters(dict(zip(parameters, theta)))
+   57      transpiled = transpile(bound_qc, backend=backend, seed_transpiler=42)
+   58      ising_applied = ising.apply_layout(transpiled.layout)
+   59      job = estimator.run([(transpiled, ising_applied)])
+   60      result = job.result()[0].data.evs
+   61      evals.append(result)
+   62      return result
+=====================================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/extra/maxcut_qaoa.py:65-96 (function run_qaoa_maxcut)
+  BC 50: line 88 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 88 col 17 call high via import [pylocate]  call qiskit.transpile
+   65  def run_qaoa_maxcut():
+   66      # 4-node cycle graph
+   67      edges = [(0, 1), (1, 2), (2, 3), (3, 0)]
+   68      n = 4
+   69      layers = 1
+   70      backend = AerSimulator()
+   71      estimator = Estimator(backend)
+   72      estimator.options.default_shots = 1000
+   73  
+   74      qubo = get_maxcut_qubo(n, edges)
+   75      ising, offset = convert_qubo_to_ising(qubo)
+   76  
+   77      parameters = ParameterVector('θ', 2 * layers)
+   78      initial_theta = [2*np.pi, np.pi] * layers
+   79      qc = build_qaoa_circuit(n, ising, parameters, layers)
+   80  
+   81      evals = []
+   82      result = minimize(cost_function, initial_theta, args=(qc, parameters, ising, backend, estimator, evals),
+   83                        method='Powell', options={'maxiter': 200})
+   84      theta_opt = result.x
+   85  
+   86      qc_final = build_qaoa_circuit(n, ising, parameters, layers)
+   87      qc_bound = qc_final.assign_parameters(dict(zip(parameters, theta_opt)))
+   88      transpiled = transpile(qc_bound, backend=backend)
+   89      job = backend.run(transpiled, shots=1024)
+   90      counts = job.result().get_counts()
+   91  
+   92      best_bitstring = max(counts, key=counts.get)
+   93      cut_value = sum(1 for (i, j) in edges if best_bitstring[i] != best_bitstring[j])
+   94  
+   95      print(f"Best bitstring: {best_bitstring}, Cut size: {cut_value}")
+   96      return counts, best_bitstring
+=============================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/extra/vertex_cover.py:74-81 (function energy)
+  BC 50: line 78 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 78 col 17 call high via import [pylocate]  call qiskit.transpile
+   74  def energy(params):
+   75      gamma, beta = params
+   76      qc = build_qaoa_circuit(gamma, beta)
+   77      qc.measure_all()
+   78      transpiled = transpile(qc, backend)
+   79      result = backend.run(transpiled, shots=1024).result()
+   80      counts = result.get_counts()
+   81      return evaluate_counts(counts)
+=======================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/extra/vertex_cover.py:97-97 (statement)
+  BC 50: line 97 col 19 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 97 col 19 call high via import [pylocate]  call qiskit.transpile
+   97  final_transpiled = transpile(final_qc, backend)
+==========================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/factor_grover.py:83-90 (function evaluate)
+  BC 50: line 87 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 87 col 17 call high via import [pylocate]  call qiskit.transpile
+   83  def evaluate(params):
+   84      gamma, beta = params
+   85      qc = build_qaoa_circuit(gamma, beta)
+   86      qc.measure_all()
+   87      transpiled = transpile(qc, backend)
+   88      result = backend.run(transpiled, shots=1024).result()
+   89      counts = result.get_counts()
+   90      return expectation(counts)
+====================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/factor_grover.py:106-106 (statement)
+  BC 50: line 106 col 13 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 106 col 13 call high via import [pylocate]  call qiskit.transpile
+  106  transpiled = transpile(final_qc, backend)
+=========================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/kcolor_qaoa.py:114-121 (function cost_fn)
+  BC 50: line 117 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 117 col 17 call high via import [pylocate]  call qiskit.transpile
+  114  def cost_fn(theta):
+  115      qc = build_qaoa_circuit(n_qubits, ising_hamiltonian, params)
+  116      qc_bound = qc.assign_parameters(dict(zip(params, theta)))
+  117      transpiled = transpile(qc_bound, backend)
+  118      job = estimator.run([(transpiled, ising_hamiltonian)])
+  119      val = job.result()[0].data.evs
+  120      exp_vals.append(val)
+  121      return val
+==================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/kcolor_qaoa.py:131-131 (statement)
+  BC 50: line 131 col 11 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 131 col 11 call high via import [pylocate]  call qiskit.transpile
+  131  final_qc = transpile(final_qc, backend)
+============================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/maxcut_vqe.py:66-73 (function cost_function)
+  BC 50: line 68 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 68 col 17 call high via import [pylocate]  call qiskit.transpile
+   66  def cost_function(theta, qc_template, parameters, ising, backend, estimator, eval_log):
+   67      qc_bound = qc_template.assign_parameters(dict(zip(parameters, theta)))
+   68      transpiled = transpile(qc_bound, backend=backend, seed_transpiler=42)
+   69      hamiltonian = ising.apply_layout(transpiled.layout)
+   70      job = estimator.run([(transpiled, hamiltonian)])
+   71      result = job.result()[0].data.evs
+   72      eval_log.append(result)
+   73      return result
+==============================================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/maxcut_vqe.py:76-112 (function run_vqe_maxcut)
+  BC 50: line 104 col 17 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 104 col 17 call high via import [pylocate]  call qiskit.transpile
+   76  def run_vqe_maxcut():
+   77      # 4-node cycle graph
+   78      edges = [(0, 1), (1, 2), (2, 3), (3, 0)]
+   79      n = 4
+   80      layers = 2
+   81      backend = AerSimulator()
+   82      estimator = Estimator(backend)
+   83      estimator.options.default_shots = 1000
+   84  
+   85      qubo = get_maxcut_qubo(n, edges)
+   86      ising, offset = convert_qubo_to_ising(qubo)
+   87  
+   88      # Total parameters = (layers + 1) * n
+   89      parameters = ParameterVector('θ', (layers + 1) * n)
+   90      init_theta = np.random.uniform(0, 2 * np.pi, len(parameters))
+   91  
+   92      # Build ansatz
+   93      qc_template = build_vqe_ansatz(n, layers, parameters)
+   94  
+   95      # Optimization
+   96      evals = []
+   97      result = minimize(cost_function, init_theta, args=(qc_template, parameters, ising, backend, estimator, evals),
+   98                        method='Powell', options={'maxiter': 300})
+   99      theta_opt = result.x
+  100  
+  101      # Final execution
+  102      qc_final = build_vqe_ansatz(n, layers, parameters)
+  103      qc_bound = qc_final.assign_parameters(dict(zip(parameters, theta_opt)))
+  104      transpiled = transpile(qc_bound, backend=backend)
+  105      job = backend.run(transpiled, shots=1024)
+  106      counts = job.result().get_counts()
+  107  
+  108      best_bitstring = max(counts, key=counts.get)
+  109      cut_value = sum(1 for (i, j) in edges if best_bitstring[i] != best_bitstring[j])
+  110  
+  111      print(f"Best bitstring: {best_bitstring}, Cut size: {cut_value}")
+  112      return counts, best_bitstring
+============================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/mis_grover.py:92-120 (while)
+  BC 50: line 103 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 103 col 21 call high via import [pylocate]  call qiskit.transpile
+   92      while m <= 2 ** (num_qubits // 2):
+   93          j = np.random.randint(0, m)
+   94          qc = QuantumCircuit(num_qubits, num_qubits)
+   95  
+   96          qc.compose(build_initial_state(), inplace=True)
+   97  
+   98          for _ in range(j):
+   99              qc.compose(oracle, inplace=True)
+  100              qc.compose(diffuser, inplace=True)
+  101  
+  102          qc.measure(range(num_qubits), range(num_qubits))
+  103          transpiled = transpile(qc, backend)
+  104          result = backend.run(transpiled, shots=shots).result()
+  105          counts = result.get_counts()
+  106  
+  107          sorted_counts = sorted(counts.items(), key=lambda x: x[1], reverse=True)
+  108          for bitstring, _ in sorted_counts:
+  109              bitstring = bitstring[::-1]  # reverse due to endianness
+  110              if is_valid_mis(bitstring, adj):
+  111                  size = count_ones(bitstring)
+  112                  if size > max_size:
+  113                      max_size = size
+  114                      best_solution = bitstring
+  115                  break
+  116  
+  117          if best_solution:
+  118              break
+  119  
+  120          m = min(int(np.ceil(λ * m)), int(np.ceil(np.sqrt(2 ** num_qubits))))
+============================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/mul_qft.py:96-96 (statement)
+  BC 50: line 96 col 7 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 96 col 7 call high via import [pylocate]  call qiskit.transpile
+   96  qc_t = transpile(qc, backend)
+=============================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/sub_full.py:57-57 (statement)
+  BC 50: line 57 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 57 col 21 call high via import [pylocate]  call qiskit.transpile
+   57  result = backend.run(transpile(qc, backend), shots=1024).result()
+===============================================================================================
+src/c2q-dataset/usability_comparison/problem_examples_usability/tsp_qaoa.py:127-127 (statement)
+  BC 72: line 127 col 6 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  127  print(final_circuit.draw())
+==================================================
+src/problems/Three_SAT.py:59-271 (function report)
+  BC 72: line 126 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 171 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 220 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 247 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+   59      def report(self) -> None:
+   60          """
+   61          Generate a PDF report for solving the 3-SAT problem using QAOA, VQE, and Grover's algorithm.
+   62          The report includes the 3-SAT formula, the QUBO matrix visualization, algorithm results, and timestamps.
+   63          """
+   64          # Start timer
+   65          start_time = time.time()
+   66          print("Starting 3-SAT problem report generation...")
+   67  
+   68          # Convert 3-SAT to QUBO and visualize
+   69          Q = self.to_qubo()
+   70          qubo = Q.Q
+   71          qubo_matrix = Q.display_matrix()  # Get QUBO matrix as a NumPy array
+   72          classical_solutions = solve_all_cnf_solutions(self.three_sat)
+   73          # Track time for QUBO generation and visualization
+   74          qubo_time = time.time()
+   75          print(f"QUBO matrix generated and visualized in {qubo_time - start_time:.2f} seconds.")
+   76  
+   77          # Initialize PDF for the report
+   78          pdf = FPDF()
+   79          pdf.add_page()
+   80          pdf.set_font("Times", "B", 16)
+   81          pdf.cell(0, 10, "3-SAT Solution Report for Problem Reduced from Original Format", ln=True, align="C")
+   82  
+   83          # Add timestamp for report generation start
+   84          pdf.set_font("Times", "I", 10)
+   85          pdf.cell(0, 10, f"Report generated on: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(start_time))}",
+   86                   ln=True)
+   87  
+   88          # Add 3-SAT formula to the report
+   89          pdf.set_font("Times", "B", 14)
+   90          pdf.cell(0, 10, "3-SAT Formula:", ln=True)
+   91          pdf.set_font("Times", "", 12)
+   92          formula_str = str(self.three_sat.clauses)
+   93          pdf.multi_cell(0, 10, formula_str)
+   94  
+   95          # Add classical solutions to the report
+   96          pdf.set_font("Times", "B", 14)
+   97          pdf.ln(5)
+   98          pdf.cell(0, 10, "Exact Solutions:", ln=True)
+   99          pdf.set_font("Times", "", 12)
+  100          classical_solutions_str = "\n".join(str(solution) for solution in classical_solutions)
+  101          pdf.multi_cell(0, 10, classical_solutions_str)
+  102  
+  103          # Add QUBO matrix visualization to the report
+  104          pdf.add_page()
+  105          pdf.set_font("Times", "B", 14)
+  106          pdf.cell(0, 10, "Converted QUBO Matrix Visualization", ln=True)
+  107          pdf.set_font("Times", "", 12)
+  108          num_rows = max(max(x, y) for x, y in self.cha.Q.keys()) + 1
+  109          num_ansila = num_rows - self.three_sat.nv
+  110          pdf.cell(0, 10, f"It is a {num_rows} × {num_rows} upper matrix with {num_ansila} ansilla variables.", ln=True)
+  111          formatted_qubo = "[\n" + "\n".join(
+  112              ["  [" + " ".join(f"{val:.1f}" for val in row) + "]" for row in qubo_matrix]) + "\n]"
+  113          pdf.multi_cell(0, 10, formatted_qubo)
+  114  
+  115          if os.path.exists("qubo_matrix.png"):
+  116              pdf.image("qubo_matrix.png", x=10, y=30, w=180)  # Adjust as needed
+  117  
+  118          # Add oracle image here
+  119          pdf.add_page()
+  120          oracle_circuit_image_path = "quantum_circuit_oracle.png"
+  121          pdf.set_font("Times", "B", 14)
+  122          pdf.cell(0, 10, "Corresponding Oracle Visualization", ln=True)
+  123          # pdf.set_y(pdf.get_y() - 5)
+  124          pdf.set_font("Times", "", 12)
+  125          oracle = cnf_to_quantum_oracle_optimized(self.three_sat)
+  126          oracle.decompose().draw(style="mpl")
+  127          plt.savefig(oracle_circuit_image_path)
+  128          plt.close()
+  129          pdf.image(oracle_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  130          # QAOA Solution
+  131          from src.algorithms.QAOA.QAOA import sample_results
+  132          qaoa_dict = qaoa_optimize(qubo, layers=3)
+  133          qaoa_solution = sample_results(qaoa_dict["qc"], qaoa_dict["parameters"], qaoa_dict["theta"])
+  134          # Add QAOA Solution and Configurations to the report
+  135          pdf.add_page()
+  136          pdf.set_font("Times", "B", 14)
+  137          pdf.cell(0, 10, "QAOA Solution:", ln=True)
+  138          pdf.set_font("Times", "", 12)
+  139          pdf.multi_cell(0, 10, f"QAOA Highest Probable Solution: {qaoa_solution}")
+  140  
+  141          # Add some space before QAOA Configurations
+  142          pdf.ln(5)
+  143  
+  144          # Add QAOA Configurations with bullet points, within a specific width to avoid overflow
+  145          pdf.set_font("Times", "B", 14)
+  146          pdf.cell(0, 10, "QAOA Configurations:", ln=True)
+  147          pdf.set_font("Times", "", 12)
+  148          qaoa_config = [
+  149              "- Layers: 3",
+  150              "- Maximizer Hamiltonian: Standard Mixing Hamiltonian",
+  151              "- Classical Optimizer: Powell's Method",
+  152              "- Maximum Iterations: 500",
+  153              "- Initialization:",
+  154              "   - Gamma: 2pi",
+  155              "   - Beta: pi",
+  156          ]
+  157  
+  158          pdf.multi_cell(0, 10, "\n".join(qaoa_config), border=0, align='L', max_line_height=pdf.font_size)
+  159  
+  160          # Add space before the next section if needed
+  161          pdf.ln(5)
+  162  
+  163          # QAOA Circuit start here !!!
+  164          qaoa_circuit_image_path = "quantum_circuit_qaoa.png"
+  165          pdf.add_page()
+  166          pdf.set_font("Times", 'B', 16)
+  167          pdf.cell(200, 10, "QAOA Optimization, generated quantum circuit", ln=True, align='C')
+  168          pdf.ln(5)
+  169  
+  170          # Plot and save the quantum circuit for qaoa !!
+  171          qaoa_dict["qc"].decompose().draw(style="mpl")
+  172          plt.savefig(qaoa_circuit_image_path)
+  173          plt.close()
+  174  
+  175          # Insert the qaoa quantum circuit image into the PDF
+  176          pdf.image(qaoa_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  177          # QAOA circuits layout ends here !!!
+  178  
+  179          # VQE Solution
+  180          from src.algorithms.VQE.VQE import sample_results
+  181          vqe_dict = vqe_optimization(qubo, layers=3)
+  182          vqe_solution = sample_results(vqe_dict["qc"], vqe_dict["parameters"], vqe_dict["theta"])
+  183  
+  184          pdf.add_page()
+  185          pdf.set_font("Times", "B", 14)
+  186          pdf.cell(0, 10, "VQE Solution:", ln=True)
+  187          pdf.set_font("Times", "", 12)
+  188          pdf.multi_cell(0, 10, f"VQE Highest Probable Solution: {vqe_solution}")
+  189  
+  190          # Add some space before QAOA Configurations
+  191          pdf.ln(5)
+  192  
+  193          # Add QAOA Configurations with bullet points, within a specific width to avoid overflow
+  194          pdf.set_font("Times", "B", 14)
+  195          pdf.cell(0, 10, "VQE Configurations:", ln=True)
+  196          pdf.set_font("Times", "", 12)
+  197          qaoa_config = [
+  198              "- Layers: 3",
+  199              "- Ansatz: Two Local",
+  200              "- Classical Optimizer: Powell's Method",
+  201              "- Maximum Iterations: 500",
+  202              "- Initialization:",
+  203              "   - Theta: pi",
+  204          ]
+  205  
+  206          # Specify the width of the multi_cell to prevent overflow
+  207          pdf.multi_cell(0, 10, "\n".join(qaoa_config), border=0, align='L', max_line_height=pdf.font_size)
+  208  
+  209          # Add space before the next section if needed
+  210          pdf.ln(5)
+  211  
+  212          # VQE Circuit start here !!!
+  213          vqe_circuit_image_path = "quantum_circuit_vqe.png"
+  214          pdf.add_page()
+  215          pdf.set_font("Times", 'B', 16)
+  216          pdf.cell(200, 10, "VQE Optimization, generated quantum circuit", ln=True, align='C')
+  217          pdf.ln(5)
+  218  
+  219          # Plot and save the quantum circuit for qaoa !!
+  220          vqe_dict["qc"].decompose().draw(style="mpl")
+  221          plt.savefig(vqe_circuit_image_path)
+  222          plt.close()
+  223  
+  224          # Insert the qaoa quantum circuit image into the PDF
+  225          pdf.image(vqe_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  226          # VQE circuits layout ends here !!!
+  227  
+  228          # Grover's Algorithm Solution
+  229          grover_circuit = self.grover_sat(iterations=1)
+  230          from src.algorithms.grover import sample_results
+  231          grover_solution = sample_results(grover_circuit)
+  232  
+  233          pdf.add_page()
+  234          pdf.set_font("Times", "B", 14)
+  235          pdf.cell(0, 10, "Grover's Algorithm Solution:", ln=True)
+  236          pdf.set_font("Times", "", 12)
+  237          pdf.multi_cell(0, 10, f"Grover's Most Probable Solution: {grover_solution}")
+  238  
+  239          # Grover Circuit start here !!!
+  240          grover_circuit_image_path = "quantum_circuit_grover.png"
+  241          pdf.add_page()
+  242          pdf.set_font("Times", 'B', 16)
+  243          pdf.cell(200, 10, "Grover Search, generated quantum circuit", ln=True, align='C')
+  244          pdf.ln(5)
+  245  
+  246          # Plot and save the quantum circuit for qaoa !!
+  247          grover_circuit.draw(style="mpl")
+  248          plt.savefig(grover_circuit_image_path)
+  249          plt.close()
+  250  
+  251          # Insert the qaoa quantum circuit image into the PDF
+  252          pdf.image(grover_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  253          # Grover circuits layout ends here !!!
+  254  
+  255          # End of report, save PDF
+  256          output_path = "3sat_report.pdf"
+  257          pdf.output(output_path)
+  258  
+  259          # Final timestamp and total time
+  260          end_time = time.time()
+  261          print(f"Report generation completed in {end_time - start_time:.2f} seconds.")
+  262          print(f"PDF report generated and saved to {output_path}")
+  263  
+  264          if os.path.exists(qaoa_circuit_image_path):
+  265              os.remove(qaoa_circuit_image_path)
+  266          if os.path.exists(oracle_circuit_image_path):
+  267              os.remove(oracle_circuit_image_path)
+  268          if os.path.exists(vqe_circuit_image_path):
+  269              os.remove(vqe_circuit_image_path)
+  270          if os.path.exists(grover_circuit_image_path):
+  271              os.remove(grover_circuit_image_path)
+=========================================================
+src/problems/Three_SAT.py:273-465 (function report_latex)
+  BC 72: line 339 col 18 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 371 col 12 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 414 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 447 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  273      def report_latex(self) -> None:
+  274          start_time = time.time()
+  275          print("Starting 3-SAT problem report generation with LaTeX formatting...")
+  276  
+  277          # Initialize the LaTeX document
+  278          doc = Document()
+  279          doc.packages.append(Package("amsmath"))
+  280          doc.packages.append(Package("qcircuit"))
+  281  
+  282          with doc.create(Section('3-SAT Solution Report')):
+  283              doc.append("This report contains solutions for the 3-SAT problem reduced from original independent set "
+  284                         "problem,"
+  285                         "executed on Qiskit Aer Simulators.\n")
+  286              doc.append(f"Report generated on: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(start_time))}")
+  287  
+  288              # Adding the 3-SAT formula in LaTeX format
+  289              with doc.create(Subsection('3-SAT Formula')):
+  290                  doc.append("The 3-SAT formula consists of the following clauses:\n")
+  291  
+  292                  # Build LaTeX formatted string for the 3-SAT formula
+  293                  formatted_clauses = []
+  294                  for clause in self.three_sat.clauses:
+  295                      # Format each literal in the clause with \(x\) for positive and \(\neg x\) for negated literals
+  296                      formatted_literals = [
+  297                          f"x_{abs(literal)}" if literal > 0 else f"\\neg x_{abs(literal)}"
+  298                          for literal in clause
+  299                      ]
+  300                      # Join literals with logical OR symbol (\lor) and wrap the clause in parentheses
+  301                      formatted_clause = " \lor ".join(formatted_literals)
+  302                      formatted_clauses.append(f"({formatted_clause})")
+  303  
+  304                  # Join all clauses with the logical AND symbol (\land)
+  305                  formula_latex = " \\land ".join(formatted_clauses)
+  306  
+  307                  # Add the formula to the document, using math mode with NoEscape to render it properly
+  308                  doc.append(NoEscape(r"\[ " + formula_latex + r" \]"))
+  309              exact_solutions = solve_all_cnf_solutions(self.three_sat)
+  310  
+  311  
+  312              # Adding QUBO Matrix Visualization
+  313              with doc.create(Subsection('QUBO Matrix Visualization')):
+  314                  doc.append("Converted QUBO matrix visualization:\n")
+  315  
+  316                  # Display QUBO matrix with LaTeX
+  317                  qubo_matrix = self.to_qubo().Q
+  318                  matrix_latex = "$\\begin{bmatrix}\n" + \
+  319                                 "\\\\".join(" & ".join(f"{val:.1f}" for val in row) for row in qubo_matrix) + \
+  320                                 "\n\\end{bmatrix}$"
+  321                  doc.append(NoEscape(matrix_latex))
+  322              # Adding the oracle image in LaTeX format
+  323              # with doc.create(Subsection("Oracle Visualization")):
+  324              #     doc.append("The corresponding oracle for the 3-SAT problem is shown below:\n")
+  325              #
+  326              #     # Generate and save the oracle circuit as an image
+  327              #     oracle_circuit_image_path = "quantum_circuit_oracle.png"
+  328              #     oracle = cnf_to_quantum_oracle_optimized(self.three_sat)
+  329              #     print(oracle.draw(output="latex_source"))
+  330              #     oracle.draw(style="mpl")
+  331              #     plt.savefig(oracle_circuit_image_path)
+  332              #     plt.close()
+  333              #
+  334              #     # Add the image to the LaTeX document
+  335              #     with doc.create(Figure(position='h!')) as oracle_fig:
+  336              #         oracle_fig.add_image(oracle_circuit_image_path, width="300px")  # Adjust width as desired
+  337              #         oracle_fig.add_caption("Corresponding Oracle Visualization for the 3-SAT Problem")
+  338              oracle = cnf_to_quantum_oracle_optimized(self.three_sat)
+  339              print(oracle.draw(output="latex_source"))
+  340              # Adding QAOA Configurations
+  341              with doc.create(Subsection('QAOA Configurations')):
+  342                  doc.append("QAOA is configured with the following parameters:\n")
+  343                  with doc.create(Itemize()) as itemize:
+  344                      qaoa_config = [
+  345                          r"Layers: \(3\)",
+  346                          r"Maximizer Hamiltonian: Standard mixing Hamiltonian \( H_M = \sum_{i} X_i \)",
+  347                          r"Classical Optimizer: Powell's Method",
+  348                          r"Maximum Iterations: \(500\)",
+  349                          r"Initialization: \(\gamma = 2\pi\), \(\beta = \pi\)"
+  350                      ]
+  351                      for config in qaoa_config:
+  352                          itemize.add_item(NoEscape(config))
+  353  
+  354              # Example QAOA Quantum Circuit Image
+  355              from src.algorithms.QAOA.QAOA import sample_results
+  356              qubo = self.to_qubo().Q
+  357              qaoa_dict = qaoa_optimize(qubo, layers=3)
+  358              qaoa_solution = sample_results(qaoa_dict["qc"], qaoa_dict["parameters"], qaoa_dict["theta"])
+  359              # Adding QAOA Solution depiction in LaTeX format
+  360              with doc.create(Subsection("QAOA Solution")):
+  361                  doc.append("The most probable solution obtained from the QAOA optimization is as follows:\n")
+  362  
+  363                  # Format the QAOA solution to show each variable’s assignment as true/false
+  364                  doc.append(NoEscape(r"\begin{itemize}"))
+  365                  for i, state in enumerate(qaoa_solution):
+  366                      assignment = "true" if state else "false"
+  367                      doc.append(NoEscape(rf"\item Variable \( x_{i + 1} \) is set to {assignment}"))
+  368                  doc.append(NoEscape(r"\end{itemize}"))
+  369  
+  370              qaoa_circuit_image_path = "quantum_circuit_qaoa.png"
+  371              qaoa_dict["qc"].draw(style="latex")
+  372              # latex_code_qaoa = qaoa_dict["qc"].draw(output="latex_source")
+  373              plt.savefig(qaoa_circuit_image_path)
+  374              with doc.create(Figure(position='h!')) as qaoa_fig:
+  375                  qaoa_fig.add_image(qaoa_circuit_image_path, width="120px")
+  376                  qaoa_fig.add_caption("QAOA Circuit Visualization")
+  377  
+  378  
+  379          print("vqe")
+  380          # Adding VQE Configurations
+  381          with doc.create(Subsection('VQE Configurations')):
+  382              doc.append("VQE is configured with the following parameters:\n")
+  383              with doc.create(Itemize()) as itemize:
+  384                  vqe_config = [
+  385                      r"Layers: \(3\)",
+  386                      r"Ansatz: Two-local",
+  387                      r"Classical Optimizer: Powell's Method",
+  388                      r"Maximum Iterations: \(500\)",
+  389                      r"Initialization: \(\theta = \pi\)"
+  390                  ]
+  391                  for config in vqe_config:
+  392                      itemize.add_item(NoEscape(config))
+  393  
+  394          # Example QAOA Quantum Circuit Image
+  395          from src.algorithms.VQE.VQE import sample_results
+  396          start_time = time.perf_counter()
+  397          vqe_dict = vqe_optimization(qubo, layers=3)
+  398          end_time = time.perf_counter()
+  399          execution_time = end_time - start_time
+  400          print(f"Circuit execution time: {execution_time:.4f} seconds")
+  401          vqe_solution = sample_results(vqe_dict["qc"], vqe_dict["parameters"], vqe_dict["theta"])
+  402          # Adding VQE Solution depiction in LaTeX format
+  403          with doc.create(Subsection("VQE Solution")):
+  404              doc.append("The most probable solution obtained from the VQE optimization is as follows:\n")
+  405  
+  406              # Format the VQE solution to show each variable’s assignment as true/false
+  407              doc.append(NoEscape(r"\begin{itemize}"))
+  408              for i, state in enumerate(vqe_solution):
+  409                  assignment = "true" if state else "false"
+  410                  doc.append(NoEscape(rf"\item Variable \( x_{i + 1} \) is set to {assignment}"))
+  411              doc.append(NoEscape(r"\end{itemize}"))
+  412  
+  413          vqe_circuit_image_path = "quantum_circuit_vqe.png"
+  414          vqe_dict["qc"].draw(style="latex")
+  415          print(vqe_dict["qc"].decompose().decompose().decompose().depth())
+  416          # latex_code_vqe = vqe_dict["qc"].draw(output="latex_source")
+  417          plt.savefig(vqe_circuit_image_path)
+  418          with doc.create(Figure(position='h!')) as vqe_fig:
+  419              vqe_fig.add_image(vqe_circuit_image_path, width="120px")
+  420              vqe_fig.add_caption("VQE Circuit Visualization")
+  421  
+  422          print("grover")
+  423          # Adding grover Configurations
+  424          with doc.create(Subsection('Grover\'s algorithm Configurations')):
+  425              doc.append("Grover is configured with the following parameters:\n")
+  426              with doc.create(Itemize()) as itemize:
+  427                  vqe_config = [
+  428                      r"Iterations: \(1\)",
+  429                  ]
+  430                  for config in vqe_config:
+  431                      itemize.add_item(NoEscape(config))
+  432          grover_circuit = self.grover_sat(iterations=1)
+  433          from src.algorithms.grover import sample_results
+  434          grover_solution = sample_results(grover_circuit)
+  435          # Adding grover Solution depiction in LaTeX format
+  436          with doc.create(Subsection("Grover\'s Algorithm Solution")):
+  437              doc.append("The most probable solution obtained from the Grover optimization is as follows:\n")
+  438  
+  439              # Format the Grover solution to show each variable’s assignment as true/false
+  440              doc.append(NoEscape(r"\begin{itemize}"))
+  441              for i, state in enumerate(grover_solution):
+  442                  assignment = "true" if state else "false"
+  443                  doc.append(NoEscape(rf"\item Variable \( x_{i + 1} \) is set to {assignment}"))
+  444              doc.append(NoEscape(r"\end{itemize}"))
+  445  
+  446          grover_circuit_image_path = "quantum_circuit_grover.png"
+  447          grover_circuit.draw(style="latex")
+  448          # latex_code_vqe = vqe_dict["qc"].draw(output="latex_source")
+  449          plt.savefig(grover_circuit_image_path)
+  450          with doc.create(Figure(position='h!')) as grover_fig:
+  451              grover_fig.add_image(grover_circuit_image_path, width="120px")
+  452              grover_fig.add_caption("Grover\'s Algorithm Circuit Visualization")
+  453          # Generate PDF
+  454          output_path = "3sat_report_with_latex.pdf"
+  455          latex_compiler = os.getenv("C2Q_PDFLATEX", "pdflatex")
+  456          doc.generate_pdf(output_path, compiler=latex_compiler, clean_tex=True)
+  457  
+  458          # Cleanup temporary files
+  459          if os.path.exists(qaoa_circuit_image_path):
+  460              os.remove(qaoa_circuit_image_path)
+  461          if os.path.exists(vqe_circuit_image_path):
+  462              os.remove(vqe_circuit_image_path)
+  463  
+  464          end_time = time.time()
+  465          print(f"Report generation completed in {end_time - start_time:.2f} seconds.")
+====================================================================
+src/problems/basic_arithmetic/arithmetic.py:26-34 (function execute)
+  BC 50: line 30 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 30 col 21 call high via import [pylocate]  call qiskit.transpile
+   26      def execute(self):
+   27          qc = self.quantum_circuit()
+   28  
+   29          backend = AerSimulator()
+   30          transpiled = transpile(qc, backend)
+   31          shots = 10000
+   32  
+   33          counts = backend.run(transpiled, shots=shots).result().get_counts()
+   34          return counts
+=======================================================================
+src/problems/basic_arithmetic/arithmetic.py:98-114 (function _qc_latex)
+  BC 72: line 103 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+   98      def _qc_latex(self, doc, directory):
+   99          problem_name = self.__class__.__name__
+  100          doc.append(f'The corresponding quantum circuit for the {problem_name} is shown below:\n')
+  101          self.qc_image_path = os.path.join(directory, "quantum_circuit.png")
+  102          qc = self.quantum_circuit()
+  103          qc.draw(style="mpl")
+  104          plt.savefig(self.qc_image_path)
+  105          plt.close()
+  106          with doc.create(Figure(position='h!')) as oracle_fig:
+  107              oracle_fig.add_image(self.qc_image_path, width="300px")
+  108              oracle_fig.add_caption(f'Corresponding Quantum Circuit Visualization for the {problem_name} Problem')
+  109  
+  110          from src.algorithms.grover import sample_results
+  111          res = self.execute()
+  112          res = self.interpret(res)
+  113          doc.append("Most Probable Solution for the Algorithm:\n")
+  114          doc.append(f'{self.left} {tags.get(problem_name)} {self.right}  = {res}')
+====================================================
+src/problems/clique.py:87-118 (function draw_result)
+  BC 72: line 109 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+   87      def draw_result(self, result: Union[np.ndarray, List[int]], pos: Optional[Dict[int, np.ndarray]] = None) -> None:
+   88          """
+   89          Draw the graph with nodes in the clique highlighted.
+   90          Args:
+   91              result: The calculated result for the problem (binary vector).
+   92              pos: The positions of nodes (optional).
+   93          """
+   94          x = np.array(result)
+   95          # Create a mapping from node labels to their corresponding x values
+   96          node_colors = {}
+   97          for idx, val in enumerate(x):
+   98              node_label = self.indices_node[idx]
+   99              if val == 1:
+  100                  node_colors[node_label] = 'red'  # Nodes in the clique are red
+  101              else:
+  102                  node_colors[node_label] = 'gray'  # Other nodes are gray
+  103  
+  104          # Get the nodes in the order that nx.draw will use
+  105          graph_nodes = list(self.graph.nodes())
+  106          color_map = [node_colors[node] for node in graph_nodes]
+  107  
+  108          plt.figure(figsize=(8, 6))
+  109          nx.draw(
+  110              self.graph,
+  111              node_color=color_map,
+  112              pos=pos,
+  113              with_labels=True,
+  114              node_size=500,
+  115              font_size=12,
+  116              font_color='white',
+  117              edge_color='black'
+  118          )
+===============================================
+src/problems/factorization.py:16-16 (statement)
+  BC 4: line 16 col 30 import high via import [pylocate]  ref qiskit.primitives.Sampler
+   16  from qiskit.primitives import Sampler
+======================================================
+src/problems/factorization.py:35-43 (function execute)
+  BC 50: line 39 col 21 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 39 col 21 call high via import [pylocate]  call qiskit.transpile
+   35      def execute(self):
+   36          qc = self.grover(iterations=2)
+   37  
+   38          backend = AerSimulator()
+   39          transpiled = transpile(qc, backend)
+   40          shots = 10000
+   41  
+   42          counts = backend.run(transpiled, shots=shots).result().get_counts()
+   43          return counts
+==============================================================
+src/problems/factorization.py:102-119 (function _grover_latex)
+  BC 72: line 108 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  102      def _grover_latex(self, doc, directory):
+  103          problem_name = self.__class__.__name__
+  104          doc.append(f'The corresponding grover circuit for the {problem_name} is shown below:\n')
+  105          self.grover_circuit_image_path = os.path.join(directory, "quantum_circuit_oracle.png")
+  106          # maximal_independent_set_cnf = maximal_independent_set_to_sat(self.graph)
+  107          grover_qc = self.grover()
+  108          grover_qc.draw(style="mpl")
+  109          plt.savefig(self.grover_circuit_image_path)
+  110          plt.close()
+  111          with doc.create(Figure(position='h!')) as oracle_fig:
+  112              oracle_fig.add_image(self.grover_circuit_image_path, width="300px")
+  113              oracle_fig.add_caption(f'Corresponding Grover Visualization for the {problem_name} Problem')
+  114  
+  115          from src.algorithms.grover import sample_results
+  116          res = self.execute()
+  117          res = self.interpret(res)
+  118          doc.append("Most Probable Solution for Grover's Algorithm:\n")
+  119          doc.append(f'{self.number} = {res[0]}*{res[1]}')
+=====================================================
+src/problems/max_cut.py:86-124 (function draw_result)
+  BC 72: line 111 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+   86      def draw_result(self, result: Union[np.ndarray, List[int]], pos: Optional[Dict[int, np.ndarray]] = None) -> None:
+   87          """
+   88          Draw the graph with nodes in the maximum cut highlighted and show the weights of the edges.
+   89  
+   90          Args:
+   91              result: The calculated result for the problem (binary vector).
+   92              pos: The positions of nodes (optional).
+   93          """
+   94          x = np.array(result)
+   95          node_colors = {}
+   96          for idx, val in enumerate(x):
+   97              node_label = self.indices_node[idx]
+   98              if val == 1:
+   99                  node_colors[node_label] = 'red'
+  100              else:
+  101                  node_colors[node_label] = 'gray'
+  102  
+  103          graph_nodes = list(self.graph.nodes())
+  104          color_map = [node_colors[node] for node in graph_nodes]
+  105  
+  106          if pos is None:
+  107              pos = nx.spring_layout(self.graph)
+  108  
+  109          plt.figure(figsize=(8, 6))
+  110  
+  111          nx.draw(
+  112              self.graph,
+  113              pos=pos,
+  114              node_color=color_map,
+  115              with_labels=True,
+  116              node_size=500,
+  117              font_size=12,
+  118              font_color='white',
+  119              edge_color='black'
+  120          )
+  121  
+  122          edge_labels = nx.get_edge_attributes(self.graph, 'weight')
+  123  
+  124          nx.draw_networkx_edge_labels(self.graph, pos, edge_labels=edge_labels)
+=================================================
+src/problems/max_cut.py:128-272 (function report)
+  BC 72: line 158 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 189 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 238 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  128      def report(self) -> None:
+  129          """
+  130          Generates a PDF report summarizing the problem, its solution, and a visualization of the result.
+  131          """
+  132          image_path = "graph_visualization.png"
+  133          qaoa_circuit_image_path = "quantum_circuit_qaoa.png"
+  134          # Create an instance of FPDF with Times New Roman font
+  135          pdf = FPDF()
+  136          pdf.set_font("Times", size=12)
+  137  
+  138          # New page
+  139          pdf.add_page()
+  140  
+  141          # Set title with Times New Roman font
+  142          pdf.set_font("Times", 'B', 16)
+  143          pdf.cell(200, 10, "MaxCut Problem Report", ln=True, align='C')
+  144  
+  145          # Add some details about the graph
+  146          pdf.set_font("Times", size=12)
+  147          pdf.ln(10)  # Add some vertical space
+  148          pdf.cell(200, 10, f"GRAPH:", ln=True, align='L')
+  149          pdf.cell(200, 10, f"Number of Nodes: {len(self.nodes)}", ln=True, align='L')
+  150  
+  151          # Display edges in a single line
+  152          edges = list(self.graph.edges())
+  153          edge_str = ', '.join([f"({u},{v})" for u, v in edges])
+  154          pdf.cell(200, 10, f"Edges of Nodes: [{edge_str}]", ln=True, align='L')
+  155  
+  156          plt.figure(figsize=(8, 6))
+  157          pos = nx.spring_layout(self.graph)
+  158          nx.draw(self.graph, pos=pos, with_labels=True, node_color='lightblue', edge_color='gray')
+  159          plt.savefig(image_path)
+  160          plt.close()
+  161  
+  162          # Insert the image into the PDF
+  163          pdf.ln(10)
+  164          pdf.cell(200, 10, "Visualization of Graph:", ln=True, align='L')
+  165          pdf.image(image_path, x=10, y=pdf.get_y(), w=190)
+  166  
+  167          # Perform QUBO optimization and sampling using QAOA (1 layer for fast simulation)
+  168          qubo = self.to_qubo().Q
+  169          qaoa_dict = qaoa_optimize(qubo, layers=1)
+  170          qc = qaoa_dict["qc"]
+  171          parameters = qaoa_dict["parameters"]
+  172          theta = qaoa_dict["theta"]
+  173          # recommender(qc)
+  174  
+  175          # Sample the QAOA circuit and get the most probable solution
+  176          from src.algorithms.QAOA.QAOA import sample_results
+  177          highest_possible_solution = sample_results(qc, parameters, theta)
+  178  
+  179          # Add a new page for QAOA results
+  180          # Draw and insert the quantum circuit (qc) into the PDF
+  181          # for qaoa
+  182          pdf.add_page()
+  183          pdf.set_font("Times", 'B', 16)
+  184          pdf.cell(200, 10, "QAOA Optimization, generated quantum circuit", ln=True, align='C')
+  185          pdf.ln(10)
+  186  
+  187          # Plot and save the quantum circuit for qaoa !!
+  188          circuit_image_path = "quantum_circuit_qaoa.png"
+  189          qc.draw(style="mpl")
+  190          plt.savefig(circuit_image_path)
+  191          plt.close()
+  192  
+  193          # Insert the quantum circuit image into the PDF
+  194          pdf.image(circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  195  
+  196          pdf.add_page()
+  197          pdf.set_font("Times", 'B', 16)
+  198          pdf.cell(200, 10, "QAOA Optimization Results", ln=True, align='C')
+  199          pdf.ln(10)
+  200  
+  201          pdf.set_font("Times", size=12)
+  202          pdf.cell(200, 10, "Most Probable Solution:", ln=True, align='L')
+  203          pdf.cell(200, 10, f"{highest_possible_solution}", ln=True, align='L')
+  204  
+  205          plt.figure(figsize=(8, 6))
+  206          self.draw_result(highest_possible_solution, pos=pos)  # Reuse the graph positions
+  207          qaoa_image_path_solution = "qaoa_solution_visualization.png"
+  208          plt.savefig(qaoa_image_path_solution)
+  209          plt.close()
+  210  
+  211          pdf.ln(10)
+  212          pdf.cell(200, 10, "Visualization of QAOA Solution:", ln=True, align='L')
+  213          pdf.image(qaoa_image_path_solution, x=10, y=pdf.get_y(), w=190)
+  214  
+  215          #pdf_output_path = "maxcut_report.pdf"
+  216          #pdf.output(pdf_output_path)
+  217  
+  218          # start here for vqe algorithm
+  219          # Perform QUBO optimization and sampling using vqe (1 layer for fast simulation)
+  220          qubo = self.to_qubo().Q
+  221          vqe_dict = vqe_optimization(qubo, layers=1)
+  222          qc = vqe_dict["qc"]
+  223          parameters = vqe_dict["parameters"]
+  224          theta = vqe_dict["theta"]
+  225          # recommender(qc)
+  226  
+  227          # Sample the vqe circuit and get the most probable solution
+  228          from src.algorithms.VQE.VQE import sample_results
+  229          highest_possible_solution = sample_results(qc, parameters, theta)
+  230  
+  231          pdf.add_page()
+  232          pdf.set_font("Times", 'B', 16)
+  233          pdf.cell(200, 10, "VQE Optimization, generated quantum circuit", ln=True, align='C')
+  234          pdf.ln(10)
+  235  
+  236          # Plot and save the quantum circuit for vqe !!
+  237          vqe_circuit_image_path = "vqe_quantum_circuit_qaoa.png"
+  238          qc.draw(style="mpl")
+  239          plt.savefig(vqe_circuit_image_path)
+  240          plt.close()
+  241  
+  242          # Insert the quantum circuit image into the PDF
+  243          pdf.image(vqe_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  244  
+  245          pdf.add_page()
+  246          pdf.set_font("Times", 'B', 16)
+  247          pdf.cell(200, 10, "VQE Optimization Results", ln=True, align='C')
+  248          pdf.ln(10)
+  249  
+  250          pdf.set_font("Times", size=12)
+  251          pdf.cell(200, 10, "Most Probable Solution:", ln=True, align='L')
+  252          pdf.cell(200, 10, f"{highest_possible_solution}", ln=True, align='L')
+  253  
+  254          plt.figure(figsize=(8, 6))
+  255          self.draw_result(highest_possible_solution, pos=pos)  # Reuse the graph positions
+  256          vqe_image_path_solution = "vqe_solution_visualization.png"
+  257          plt.savefig(vqe_image_path_solution)
+  258          plt.close()
+  259  
+  260          pdf.ln(10)
+  261          pdf.cell(200, 10, "Visualization of VQE Solution:", ln=True, align='L')
+  262          pdf.image(vqe_image_path_solution, x=10, y=pdf.get_y(), w=190)
+  263  
+  264          pdf_output_path = "max_cut_report.pdf"
+  265          pdf.output(pdf_output_path)
+  266          # clean up the saved PNG images
+  267          if os.path.exists(image_path):
+  268              os.remove(image_path)
+  269          if os.path.exists(circuit_image_path):
+  270              os.remove(circuit_image_path)
+  271  
+  272          print(f"PDF report saved as {pdf_output_path}")
+======================================================================
+src/problems/maximal_independent_set.py:108-138 (function draw_result)
+  BC 72: line 129 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  108      def draw_result(self, result: Union[np.ndarray, List[int]], pos: Optional[Dict[int, np.ndarray]] = None) -> None:
+  109          """
+  110          Draw the graph with nodes in the independent set highlighted.
+  111          Args:
+  112              result: The calculated result for the problem (binary vector).
+  113              pos: The positions of nodes (optional).
+  114          """
+  115  
+  116          x = np.array(result)
+  117          node_colors = {}
+  118          for idx, val in enumerate(x):
+  119              node_label = self.indices_node[idx]
+  120              if val == 1:
+  121                  node_colors[node_label] = 'red'  # Nodes in the clique are red
+  122              else:
+  123                  node_colors[node_label] = 'gray'  # Other nodes are gray
+  124  
+  125          graph_nodes = list(self.graph.nodes())
+  126          color_map = [node_colors[node] for node in graph_nodes]
+  127  
+  128          plt.figure(figsize=(8, 6))
+  129          nx.draw(
+  130              self.graph,
+  131              node_color=color_map,
+  132              pos=pos,
+  133              with_labels=True,
+  134              node_size=500,
+  135              font_size=12,
+  136              font_color='white',
+  137              edge_color='black'
+  138          )
+=================================================================
+src/problems/maximal_independent_set.py:163-361 (function report)
+  BC 72: line 198 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 226 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 274 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 310 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  163      def report(self) -> None:
+  164          """
+  165          Generates a PDF report summarizing the problem, its solution, and a visualization of the result.
+  166          """
+  167          start_time = time.time()
+  168          image_path = "graph_visualization.png"
+  169          qaoa_circuit_image_path = "quantum_circuit_qaoa.png"
+  170          qaoa_solution_image_path = "qaoa_solution_visualization.png"
+  171          vqe_circuit_image_path = "vqe_quantum_circuit_qaoa.png"
+  172          vqe_solution_image_path = "vqe_solution_visualization.png"
+  173          grover_circuit_image_path = "grover_circuit.png"
+  174          grover_solution_image_path = "grover_solution_visualization.png"
+  175  
+  176          pdf = FPDF()
+  177          pdf.set_font("Times", size=12)
+  178          # New page
+  179          pdf.add_page()
+  180  
+  181          # Set title with Times New Roman font
+  182          pdf.set_font("Times", 'B', 16)
+  183          pdf.cell(200, 10, "MIS Problem Report", ln=True, align='C')
+  184  
+  185          # Add some details about the graph
+  186          pdf.set_font("Times", size=12)
+  187          pdf.ln(10)  # Add some vertical space
+  188          pdf.cell(200, 10, f"GRAPH:", ln=True, align='L')
+  189          pdf.cell(200, 10, f"Number of Nodes: {len(self.nodes)}", ln=True, align='L')
+  190  
+  191          # Display edges in a single line
+  192          edges = list(self.graph.edges())
+  193          edge_str = ', '.join([f"({u},{v})" for u, v in edges])
+  194          pdf.cell(200, 10, f"Edges of Nodes: [{edge_str}]", ln=True, align='L')
+  195  
+  196          plt.figure(figsize=(8, 6))
+  197          pos = nx.spring_layout(self.graph)
+  198          nx.draw(self.graph, pos=pos, with_labels=True, node_color='lightblue', edge_color='gray')
+  199          plt.savefig(image_path)
+  200          plt.close()
+  201  
+  202          # Insert the image into the PDF
+  203          pdf.ln(10)
+  204          pdf.cell(200, 10, "Visualization of Graph:", ln=True, align='L')
+  205          pdf.image(image_path, x=10, y=pdf.get_y(), w=190)
+  206  
+  207          # Perform QUBO optimization and sampling using QAOA
+  208          qubo = self.to_qubo().Q
+  209          qaoa_dict = qaoa_optimize(qubo, layers=3)
+  210          qc = qaoa_dict["qc"]
+  211          parameters = qaoa_dict["parameters"]
+  212          theta = qaoa_dict["theta"]
+  213          # recommender(qc)
+  214  
+  215          # Sample the QAOA circuit and get the most probable solution
+  216          from src.algorithms.QAOA.QAOA import sample_results
+  217          highest_possible_solution = sample_results(qc, parameters, theta)
+  218  
+  219          # for qaoa
+  220          pdf.add_page()
+  221          pdf.set_font("Times", 'B', 16)
+  222          pdf.cell(200, 10, "QAOA Optimization, generated quantum circuit", ln=True, align='C')
+  223          pdf.ln(10)
+  224  
+  225          # Plot and save the quantum circuit for qaoa !!
+  226          qc.decompose().draw(style="mpl")
+  227          plt.savefig(qaoa_circuit_image_path)
+  228          plt.close()
+  229  
+  230          # Insert the qaoa quantum circuit image into the PDF
+  231          pdf.image(qaoa_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  232  
+  233          pdf.add_page()
+  234          pdf.set_font("Times", 'B', 16)
+  235          pdf.cell(200, 10, "QAOA Optimization Results", ln=True, align='C')
+  236          pdf.ln(10)
+  237  
+  238          pdf.set_font("Times", size=12)
+  239          pdf.cell(200, 10, "Most Probable Solution:", ln=True, align='L')
+  240          pdf.cell(200, 10, f"{highest_possible_solution}", ln=True, align='L')
+  241  
+  242          plt.figure(figsize=(8, 6))
+  243          self.draw_result(highest_possible_solution, pos=pos)  # Reuse the graph positions
+  244  
+  245          plt.savefig(qaoa_solution_image_path)
+  246          plt.close()
+  247  
+  248          pdf.ln(10)
+  249          pdf.cell(200, 10, "Visualization of QAOA Solution:", ln=True, align='L')
+  250          pdf.image(qaoa_solution_image_path, x=10, y=pdf.get_y(), w=190)
+  251  
+  252          #pdf_output_path = "maxcut_report.pdf"
+  253          #pdf.output(pdf_output_path)
+  254  
+  255          # start here for vqe algorithm
+  256          # Perform QUBO optimization and sampling using VQE
+  257          qubo = self.to_qubo().Q
+  258          vqe_dict = vqe_optimization(qubo, layers=3)
+  259          qc = vqe_dict["qc"]
+  260          parameters = vqe_dict["parameters"]
+  261          theta = vqe_dict["theta"]
+  262          # recommender(qc)
+  263  
+  264          # Sample the vqe circuit and get the most probable solution
+  265          from src.algorithms.VQE.VQE import sample_results
+  266          highest_possible_solution = sample_results(qc, parameters, theta)
+  267  
+  268          pdf.add_page()
+  269          pdf.set_font("Times", 'B', 16)
+  270          pdf.cell(200, 10, "VQE Optimization, generated quantum circuit", ln=True, align='C')
+  271          pdf.ln(10)
+  272  
+  273          # Plot and save the quantum circuit for qaoa !!
+  274          qc.decompose().draw(style="mpl")
+  275          plt.savefig(vqe_circuit_image_path)
+  276          plt.close()
+  277  
+  278          # Insert the quantum circuit image into the PDF
+  279          pdf.image(vqe_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  280  
+  281          pdf.add_page()
+  282          pdf.set_font("Times", 'B', 16)
+  283          pdf.cell(200, 10, "VQE Optimization Results", ln=True, align='C')
+  284          pdf.ln(10)
+  285  
+  286          pdf.set_font("Times", size=12)
+  287          pdf.cell(200, 10, "Most Probable Solution:", ln=True, align='L')
+  288          pdf.cell(200, 10, f"{highest_possible_solution}", ln=True, align='L')
+  289  
+  290          plt.figure(figsize=(8, 6))
+  291          self.draw_result(highest_possible_solution, pos=pos)  # Reuse the graph positions
+  292          plt.savefig(vqe_solution_image_path)
+  293          plt.close()
+  294  
+  295          pdf.ln(10)
+  296          pdf.cell(200, 10, "Visualization of VQE Solution:", ln=True, align='L')
+  297          pdf.image(vqe_solution_image_path, x=10, y=pdf.get_y(), w=190)
+  298  
+  299          # oracle execution and visualization, pdf written
+  300  
+  301          grover_circuit = self.grover_sat(iterations=1)
+  302          from src.algorithms.grover import sample_results
+  303          most_probable_grover_result = sample_results(grover_circuit)
+  304          pdf.add_page()
+  305          pdf.set_font("Times", 'B', 16)
+  306          pdf.cell(200, 10, "Grover algorithm, generated quantum circuit", ln=True, align='C')
+  307          pdf.ln(10)
+  308  
+  309          # Plot and save the quantum circuit for grover !!
+  310          grover_circuit.draw(style="mpl")
+  311          plt.savefig(grover_circuit_image_path)
+  312          plt.close()
+  313          # Insert the quantum circuit image into the PDF
+  314          pdf.image(grover_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  315          pdf.add_page()
+  316          pdf.set_font("Times", 'B', 16)
+  317          pdf.cell(200, 10, "Grover Optimization Results", ln=True, align='C')
+  318          pdf.ln(10)
+  319  
+  320          pdf.set_font("Times", size=12)
+  321          pdf.cell(200, 10, "Most Probable Solution:", ln=True, align='L')
+  322          pdf.cell(200, 10, f"{most_probable_grover_result}", ln=True, align='L')
+  323  
+  324          plt.figure(figsize=(8, 6))
+  325          self.draw_result(most_probable_grover_result, pos=pos)  # Reuse the graph positions
+  326          plt.savefig(grover_solution_image_path)
+  327          plt.close()
+  328  
+  329          pdf.ln(10)
+  330          pdf.cell(200, 10, "Visualization of Grover Solution:", ln=True, align='L')
+  331          pdf.image(grover_solution_image_path, x=10, y=pdf.get_y(), w=190)
+  332  
+  333          pdf.add_page()
+  334          pdf.set_font("Times", 'B', 16)
+  335          recommender_output, recommender_devices = recommender(qc)
+  336          pdf.cell(200, 10, "Devices recommendation based on VQE circuit", ln=True, align='L')
+  337  
+  338          # Use multi_cell to handle long text
+  339          pdf.set_font("Times", '', 12)  # Optionally set a smaller font for the output text
+  340          pdf.multi_cell(0, 10, recommender_output, align='L')
+  341  
+  342          pdf_output_path = "independent_set_report.pdf"
+  343          pdf.output(pdf_output_path)
+  344          # clean up the saved PNG images
+  345  
+  346          if os.path.exists(image_path):
+  347              os.remove(image_path)
+  348          if os.path.exists(qaoa_circuit_image_path):
+  349              os.remove(qaoa_circuit_image_path)
+  350          if os.path.exists(qaoa_solution_image_path):
+  351              os.remove(qaoa_solution_image_path)
+  352          if os.path.exists(vqe_circuit_image_path):
+  353              os.remove(vqe_circuit_image_path)
+  354          if os.path.exists(vqe_solution_image_path):
+  355              os.remove(vqe_solution_image_path)
+  356          if os.path.exists(grover_circuit_image_path):
+  357              os.remove(grover_circuit_image_path)
+  358          if os.path.exists(grover_solution_image_path):
+  359              os.remove(grover_solution_image_path)
+  360  
+  361          print(f"PDF report saved as {pdf_output_path}")
+==========================================================
+src/problems/np_complete.py:206-253 (function _qaoa_latex)
+  BC 72: line 240 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  206      def _qaoa_latex(self, doc, pos, directory):
+  207          qubo = self.to_qubo().Q
+  208          qaoa_dict = qaoa_optimize(qubo, layers=3)
+  209          qaoa_qc = qaoa_dict["qc"]
+  210          parameters = qaoa_dict.get("parameters")
+  211          theta = qaoa_dict.get("theta")
+  212  
+  213          if debug:
+  214              latex_code = qaoa_qc.draw(output="latex_source")
+  215              print(latex_code)
+  216  
+  217          from src.algorithms.QAOA.QAOA import sample_results
+  218          if parameters is not None and theta is not None:
+  219              qaoa_solution = sample_results(qaoa_qc, parameters, theta)
+  220          else:
+  221              qaoa_solution = [0] * qaoa_qc.num_qubits
+  222          doc.append("Most Probable Solution for QAOA:\n")
+  223          doc.append(NoEscape(r"\begin{itemize}"))
+  224          for i, state in enumerate(qaoa_solution):
+  225              assignment = "true" if state else "false"
+  226              doc.append(NoEscape(rf"\item Variable \( x_{{{i + 1}}} \) is set to {assignment}"))
+  227          doc.append(NoEscape(r"\end{itemize}"))
+  228  
+  229          self.draw_result(qaoa_solution, pos=pos)
+  230          self.qaoa_result_image_path = "qaoa_result.png"
+  231          qaoa_result_abs_path = os.path.join(directory, self.qaoa_result_image_path)
+  232          plt.savefig(qaoa_result_abs_path)
+  233          plt.close()
+  234          with doc.create(Figure(position='h!')) as qaoa_res_fig:
+  235              qaoa_res_fig.add_image(self.qaoa_result_image_path, width=NoEscape(r"0.9\linewidth"))
+  236              qaoa_res_fig.add_caption("QAOA Result")
+  237  
+  238          self.qaoa_circuit_image_path = "quantum_circuit_qaoa.png"
+  239          qaoa_circuit_abs_path = os.path.join(directory, self.qaoa_circuit_image_path)
+  240          qaoa_qc.decompose().draw(style="mpl")
+  241          plt.gcf().set_size_inches(50, 20)  # set a safe size
+  242          plt.tight_layout()
+  243          plt.savefig(qaoa_circuit_abs_path, dpi=150)
+  244          plt.close()
+  245          with doc.create(Figure(position='h!')) as qaoa_fig:
+  246              qaoa_fig.add_image(self.qaoa_circuit_image_path, width=NoEscape(r"0.9\linewidth"))
+  247              qaoa_fig.add_caption("QAOA Quantum Circuit")
+  248  
+  249          return {
+  250              "qc": qaoa_qc,
+  251              "result_path": qaoa_result_abs_path,
+  252              "circuit_path": qaoa_circuit_abs_path,
+  253          }
+========================================
+src/problems/np_complete.py:213-215 (if)
+  BC 72: line 214 col 25 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  213          if debug:
+  214              latex_code = qaoa_qc.draw(output="latex_source")
+  215              print(latex_code)
+=========================================================
+src/problems/np_complete.py:255-296 (function _vqe_latex)
+  BC 72: line 284 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  255      def _vqe_latex(self, doc, pos, directory):
+  256          qubo = self.to_qubo().Q
+  257          vqe_dict = vqe_optimization(qubo, layers=3)
+  258          vqe_qc = vqe_dict["qc"]
+  259          parameters = vqe_dict.get("parameters")
+  260          theta = vqe_dict.get("theta")
+  261          from src.algorithms.VQE.VQE import sample_results
+  262          if parameters is not None and theta is not None:
+  263              vqe_solution = sample_results(vqe_qc, parameters, theta)
+  264          else:
+  265              vqe_solution = [0] * vqe_qc.num_qubits
+  266          doc.append("Most Probable Solution for VQE:\n")
+  267          doc.append(NoEscape(r"\begin{itemize}"))
+  268          for i, state in enumerate(vqe_solution):
+  269              assignment = "true" if state else "false"
+  270              doc.append(NoEscape(rf"\item Variable \( x_{{{i + 1}}} \) is set to {assignment}"))
+  271          doc.append(NoEscape(r"\end{itemize}"))
+  272  
+  273          self.draw_result(vqe_solution, pos=pos)
+  274          self.vqe_result_image_path = "vqe_result.png"
+  275          vqe_result_abs_path = os.path.join(directory, self.vqe_result_image_path)
+  276          plt.savefig(vqe_result_abs_path)
+  277          plt.close()
+  278          with doc.create(Figure(position='h!')) as vqe_res_fig:
+  279              vqe_res_fig.add_image(self.vqe_result_image_path, width=NoEscape(r"0.9\linewidth"))
+  280              vqe_res_fig.add_caption("VQE Result")
+  281  
+  282          self.vqe_circuit_image_path = "quantum_circuit_vqe.png"
+  283          vqe_circuit_abs_path = os.path.join(directory, self.vqe_circuit_image_path)
+  284          vqe_qc.decompose().draw(style="mpl")
+  285          plt.gcf().set_size_inches(50, 20)  # set a safe size
+  286          plt.tight_layout()
+  287          plt.savefig(vqe_circuit_abs_path, dpi=150)
+  288          plt.close()
+  289          with doc.create(Figure(position='h!')) as vqe_fig:
+  290              vqe_fig.add_image(self.vqe_circuit_image_path, width=NoEscape(r"0.9\linewidth"))
+  291              vqe_fig.add_caption("VQE Quantum Circuit")
+  292  
+  293          return {
+  294              "result_path": vqe_result_abs_path,
+  295              "circuit_path": vqe_circuit_abs_path,
+  296          }
+============================================================
+src/problems/np_complete.py:298-325 (function _grover_latex)
+  BC 72: line 320 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  298      def _grover_latex(self, doc, pos, directory):
+  299          grover_qc = self.grover_sat(iterations=1)
+  300          from src.algorithms.grover import sample_results
+  301          grover_solution = sample_results(grover_qc)
+  302          doc.append("Most Probable Solution for Grover's Algorithm:\n")
+  303          doc.append(NoEscape(r"\begin{itemize}"))
+  304          for i, state in enumerate(grover_solution):
+  305              assignment = "true" if state else "false"
+  306              doc.append(NoEscape(rf"\item Variable \( x_{{{i + 1}}} \) is set to {assignment}"))
+  307          doc.append(NoEscape(r"\end{itemize}"))
+  308          # print(grover_solution)
+  309          self.draw_result(grover_solution, pos=pos)
+  310          self.grover_result_image_path = "grover_result.png"
+  311          grover_result_abs_path = os.path.join(directory, self.grover_result_image_path)
+  312          plt.savefig(grover_result_abs_path)
+  313          plt.close()
+  314          with doc.create(Figure(position='h!')) as grover_res_fig:
+  315              grover_res_fig.add_image(self.grover_result_image_path, width=NoEscape(r"0.9\linewidth"))
+  316              grover_res_fig.add_caption("Grover's Algorithm Result")
+  317  
+  318          self.grover_circuit_image_path = "quantum_circuit_grover.png"
+  319          grover_circuit_abs_path = os.path.join(directory, self.grover_circuit_image_path)
+  320          grover_qc.draw(style="mpl")
+  321          plt.savefig(grover_circuit_abs_path)
+  322          plt.close()
+  323          with doc.create(Figure(position='h!')) as grover_fig:
+  324              grover_fig.add_image(self.grover_circuit_image_path, width=NoEscape(r"0.9\linewidth"))
+  325              grover_fig.add_caption("Grover's Quantum Circuit")
+===========================================================
+src/problems/np_complete.py:327-346 (function _graph_latex)
+  BC 72: line 335 col 12 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  327      def _graph_latex(self, doc, pos, directory):
+  328          with doc.create(Subsection("Graph Details", numbering=False)):
+  329              doc.append(f"Number of Nodes: {len(self.nodes)}\n")
+  330              edges = list(self.graph.edges())
+  331              edge_str = ', '.join([f"({u},{v})" for u, v in edges])
+  332              doc.append(f"Edges of Nodes: [{edge_str}]\n")
+  333  
+  334              plt.figure(figsize=(8, 6))
+  335              nx.draw(self.graph, pos=pos, with_labels=True, node_color='lightblue', edge_color='gray')
+  336              self.graph_image_path = "graph_visualization.png"
+  337              graph_abs_path = os.path.join(directory, self.graph_image_path)
+  338              plt.title("Independent Set Graph")
+  339              plt.savefig(graph_abs_path)
+  340              plt.close()
+  341  
+  342          with doc.create(Figure(position='h!')) as graph_fig:
+  343              graph_fig.add_image(self.graph_image_path, width=NoEscape(r"0.9\linewidth"))
+  344              graph_fig.add_caption("Graph Visualization")
+  345  
+  346          return self.graph_image_path
+============================================================
+src/problems/np_complete.py:348-366 (function _oracle_latex)
+  BC 72: line 356 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  348      def _oracle_latex(self, doc, directory):
+  349          problem_name = self.__class__.__name__
+  350          doc.append(f'The corresponding oracle for the {problem_name} is shown below:\n')
+  351          self.oracle_circuit_image_path = "quantum_circuit_oracle.png"
+  352          oracle_circuit_abs_path = os.path.join(directory, self.oracle_circuit_image_path)
+  353          self.to_sat()
+  354          # maximal_independent_set_cnf = maximal_independent_set_to_sat(self.graph)
+  355          oracle = cnf_to_quantum_oracle_optimized(self.sat)
+  356          oracle.draw(style="mpl")
+  357          plt.savefig(oracle_circuit_abs_path)
+  358          plt.close()
+  359  
+  360          if debug:
+  361              latex_code = oracle.draw(output="latex_source")
+  362              print(latex_code)
+  363  
+  364          with doc.create(Figure(position='h!')) as oracle_fig:
+  365              oracle_fig.add_image(self.oracle_circuit_image_path, width=NoEscape(r"0.9\linewidth"))
+  366              oracle_fig.add_caption(f'Corresponding Oracle Visualization for the {problem_name} Problem')
+========================================
+src/problems/np_complete.py:360-362 (if)
+  BC 72: line 361 col 25 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  360          if debug:
+  361              latex_code = oracle.draw(output="latex_source")
+  362              print(latex_code)
+====================================================
+src/problems/np_problems.py:19-27 (function _grover)
+  BC 50: line 25 col 25 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 25 col 25 call high via import [pylocate]  call qiskit.transpile
+   19  def _grover(sat, iterations=2):
+   20      oracle = cnf_to_quantum_oracle_optimized(sat)
+   21      grover_circuit = grover(oracle,
+   22                              objective_qubits=list(range(sat.nv)),
+   23                              iterations=iterations)
+   24      backend = AerSimulator()
+   25      transpiled_circuit = transpile(grover_circuit, backend=backend)
+   26      counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+   27      return counts
+==========================================================
+src/problems/np_problems.py:46-295 (function report_latex)
+  BC 72: line 82 col 16 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 121 col 16 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 167 col 16 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 206 col 16 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 242 col 16 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+   46      def report_latex(self, directory: str = None):
+   47          import time
+   48          import os
+   49          import matplotlib.pyplot as plt
+   50          import networkx as nx
+   51          from pylatex import Document, Section, Subsection, Figure, NoEscape, Package
+   52  
+   53          if directory is None:
+   54              directory = os.getcwd()
+   55          start_time = time.time()
+   56          problems_name = self.__class__.__name__
+   57          print(
+   58              f"Starting {problems_name} report generation with "
+   59              "LaTeX formatting..."
+   60          )
+   61  
+   62          # Initialize LaTeX document
+   63          doc = Document()
+   64          doc.packages.append(Package("amsmath"))
+   65          doc.packages.append(Package("qcircuit"))
+   66  
+   67          # Compute layout once
+   68          pos = nx.spring_layout(self.graph)
+   69          with doc.create(
+   70              Section(f"{problems_name} Problem Report", numbering=False)
+   71          ):
+   72              doc.append(f"Report generated on: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(start_time))}")
+   73  
+   74              # Graph details
+   75              with doc.create(Subsection("Graph Details", numbering=False)):
+   76                  doc.append(f"Number of Nodes: {len(self.nodes)}\n")
+   77                  edges = list(self.graph.edges())
+   78                  edge_str = ', '.join([f"({u},{v})" for u, v in edges])
+   79                  doc.append(f"Edges of Nodes: [{edge_str}]\n")
+   80  
+   81                  plt.figure(figsize=(8, 6))
+   82                  nx.draw(self.graph, pos=pos, with_labels=True, node_color='lightblue', edge_color='gray')
+   83                  graph_image_path = os.path.join(directory, "graph_visualization.png")
+   84                  plt.title(f"{problems_name} Graph")
+   85                  plt.savefig(graph_image_path)
+   86                  plt.close()
+   87  
+   88              with doc.create(Figure(position='h!')) as graph_fig:
+   89                  graph_fig.add_image(graph_image_path, width="360px")
+   90                  graph_fig.add_caption("Graph Visualization")
+   91  
+   92              # QUBO Matrix Visualization
+   93              with doc.create(Subsection('QUBO Matrix Visualization')):
+   94                  doc.append("Converted QUBO matrix visualization:\n")
+   95                  qubo_matrix = self.to_qubo().Q
+   96                  matrix_latex = (
+   97                      "$\\begin{bmatrix}\n"
+   98                      + "\\\\".join(
+   99                          " & ".join(f"{val:.1f}" for val in row)
+  100                          for row in qubo_matrix
+  101                      )
+  102                      + "\n\\end{bmatrix}$"
+  103                  )
+  104                  doc.append(NoEscape(matrix_latex))
+  105  
+  106              # Oracle Visualization
+  107              with doc.create(Subsection("Oracle Visualization")):
+  108                  doc.append(
+  109                      f"The corresponding oracle for the {problems_name} problem "
+  110                      "is shown below:\n"
+  111                  )
+  112                  oracle_circuit_image_path = os.path.join(
+  113                      directory, "quantum_circuit_oracle.png"
+  114                  )
+  115                  maximal_independent_set_cnf = maximal_independent_set_to_sat(
+  116                      self.graph
+  117                  )
+  118                  oracle = cnf_to_quantum_oracle_optimized(
+  119                      maximal_independent_set_cnf
+  120                  )
+  121                  oracle.draw(style="mpl")
+  122                  plt.savefig(oracle_circuit_image_path)
+  123                  plt.close()
+  124  
+  125                  with doc.create(Figure(position='h!')) as oracle_fig:
+  126                      oracle_fig.add_image(
+  127                          oracle_circuit_image_path, width="300px"
+  128                      )
+  129                      oracle_fig.add_caption(
+  130                          "Corresponding Oracle Visualization for the Independent"
+  131                          " Set Problem"
+  132                      )
+  133  
+  134              # QAOA Section
+  135              with doc.create(Subsection("QAOA Optimization Results", numbering=False)):
+  136                  qubo = self.to_qubo().Q
+  137                  qaoa_dict = qaoa_optimize(qubo, layers=3)
+  138                  qaoa_qc = qaoa_dict["qc"]
+  139                  parameters = qaoa_dict["parameters"]
+  140                  theta = qaoa_dict["theta"]
+  141                  from src.algorithms.QAOA.QAOA import sample_results
+  142                  qaoa_solution = sample_results(qaoa_qc, parameters, theta)
+  143                  doc.append("Most Probable Solution for QAOA:\n")
+  144                  doc.append(NoEscape(r"\begin{itemize}"))
+  145                  for i, state in enumerate(qaoa_solution):
+  146                      assignment = "true" if state else "false"
+  147                      doc.append(
+  148                          NoEscape(
+  149                              rf"\item Variable \( x_{{{i + 1}}} \) is set to {assignment}"
+  150                          )
+  151                      )
+  152                  doc.append(NoEscape(r"\end{itemize}"))
+  153  
+  154                  self.draw_result(qaoa_solution, pos=pos)
+  155                  qaoa_result_image_path = os.path.join(
+  156                      directory, "qaoa_result.png"
+  157                  )
+  158                  plt.savefig(qaoa_result_image_path)
+  159                  plt.close()
+  160                  with doc.create(Figure(position='h!')) as qaoa_res_fig:
+  161                      qaoa_res_fig.add_image(qaoa_result_image_path, width="180px")
+  162                      qaoa_res_fig.add_caption("QAOA Result")
+  163  
+  164                  qaoa_circuit_image_path = os.path.join(
+  165                      directory, "quantum_circuit_qaoa.png"
+  166                  )
+  167                  qaoa_qc.decompose().draw(style="mpl")
+  168                  plt.savefig(qaoa_circuit_image_path)
+  169                  plt.close()
+  170                  with doc.create(Figure(position='h!')) as qaoa_fig:
+  171                      qaoa_fig.add_image(qaoa_circuit_image_path, width="180px")
+  172                      qaoa_fig.add_caption("QAOA Quantum Circuit")
+  173  
+  174              # VQE Section
+  175              with doc.create(Subsection("VQE Optimization Results", numbering=False)):
+  176                  vqe_dict = vqe_optimization(qubo, layers=3)
+  177                  vqe_qc = vqe_dict["qc"]
+  178                  parameters = vqe_dict["parameters"]
+  179                  theta = vqe_dict["theta"]
+  180                  from src.algorithms.VQE.VQE import sample_results
+  181                  vqe_solution = sample_results(vqe_qc, parameters, theta)
+  182                  doc.append("Most Probable Solution for VQE:\n")
+  183                  doc.append(NoEscape(r"\begin{itemize}"))
+  184                  for i, state in enumerate(vqe_solution):
+  185                      assignment = "true" if state else "false"
+  186                      doc.append(
+  187                          NoEscape(
+  188                              rf"\item Variable \( x_{{{i + 1}}} \) is set to {assignment}"
+  189                          )
+  190                      )
+  191                  doc.append(NoEscape(r"\end{itemize}"))
+  192  
+  193                  self.draw_result(vqe_solution, pos=pos)
+  194                  vqe_result_image_path = os.path.join(
+  195                      directory, "vqe_result.png"
+  196                  )
+  197                  plt.savefig(vqe_result_image_path)
+  198                  plt.close()
+  199                  with doc.create(Figure(position='h!')) as vqe_res_fig:
+  200                      vqe_res_fig.add_image(vqe_result_image_path, width="180px")
+  201                      vqe_res_fig.add_caption("VQE Result")
+  202  
+  203                  vqe_circuit_image_path = os.path.join(
+  204                      directory, "quantum_circuit_vqe.png"
+  205                  )
+  206                  vqe_qc.decompose().draw(style="mpl")
+  207                  plt.savefig(vqe_circuit_image_path)
+  208                  plt.close()
+  209                  with doc.create(Figure(position='h!')) as vqe_fig:
+  210                      vqe_fig.add_image(vqe_circuit_image_path, width="180px")
+  211                      vqe_fig.add_caption("VQE Quantum Circuit")
+  212  
+  213              # Grover Section
+  214              with doc.create(Subsection("Grover's Algorithm Results", numbering=False)):
+  215                  grover_qc = self.grover_sat(iterations=1)
+  216                  from src.algorithms.grover import sample_results
+  217                  grover_solution = sample_results(grover_qc)
+  218                  doc.append("Most Probable Solution for Grover's Algorithm:\n")
+  219                  doc.append(NoEscape(r"\begin{itemize}"))
+  220                  for i, state in enumerate(grover_solution):
+  221                      assignment = "true" if state else "false"
+  222                      doc.append(
+  223                          NoEscape(
+  224                              rf"\item Variable \( x_{{{i + 1}}} \) is set to {assignment}"
+  225                          )
+  226                      )
+  227                  doc.append(NoEscape(r"\end{itemize}"))
+  228                  # print(grover_solution)
+  229                  self.draw_result(grover_solution, pos=pos)
+  230                  grover_result_image_path = os.path.join(
+  231                      directory, "grover_result.png"
+  232                  )
+  233                  plt.savefig(grover_result_image_path)
+  234                  plt.close()
+  235                  with doc.create(Figure(position='h!')) as grover_res_fig:
+  236                      grover_res_fig.add_image(grover_result_image_path, width="180px")
+  237                      grover_res_fig.add_caption("Grover's Algorithm Result")
+  238  
+  239                  grover_circuit_image_path = os.path.join(
+  240                      directory, "quantum_circuit_grover.png"
+  241                  )
+  242                  grover_qc.draw(style="mpl")
+  243                  plt.savefig(grover_circuit_image_path)
+  244                  plt.close()
+  245                  with doc.create(Figure(position='h!')) as grover_fig:
+  246                      grover_fig.add_image(grover_circuit_image_path, width="180px")
+  247                      grover_fig.add_caption("Grover's Quantum Circuit")
+  248  
+  249              # Optional: recommend device
+  250              string, _ = recommender(qaoa_qc, save_figures=True)
+  251              # Insert recommender plots into report
+  252              for plot_name, caption in zip([
+  253                  "recommender_errors_devices.png",
+  254                  "recommender_times_devices.png",
+  255                  "recommender_prices_devices.png"
+  256              ], [
+  257                  "Estimated total error with each quantum computer",
+  258                  "Estimated total time with each quantum computer",
+  259                  "Estimated price with each quantum computer"
+  260              ]):
+  261                  fig_path = os.path.join(directory, plot_name)
+  262                  if os.path.exists(fig_path):
+  263                      with doc.create(Figure(position='h!')) as fig:
+  264                          fig.add_image(fig_path, width="360px")
+  265                          fig.add_caption(caption)
+  266              # error_image_path = "error_image.png"
+  267              # price_image_path = "price_image.png"
+  268              # time_image_path = "time_image.png"
+  269              # plt.savefig(error_image_path)
+  270              # plt.savefig(price_image_path)
+  271              # plt.savefig(time_image_path)
+  272              # plt.close()
+  273              # print(string)
+  274  
+  275              with doc.create(Subsection("Device Recommendation Summary", numbering=False)):
+  276                  doc.append("\\textbf{Here is the device recommendation summary based on error, time, and price:}\\\n")
+  277                  doc.append(string)
+  278  
+  279          output_path = os.path.join(directory, f"{problems_name.lower()}_report_with_latex")
+  280          latex_compiler = os.getenv("C2Q_PDFLATEX", "pdflatex")
+  281          doc.generate_pdf(output_path, compiler=latex_compiler, clean_tex=True)
+  282  
+  283          # Cleanup temporary images
+  284          for img_name in [
+  285              graph_image_path, qaoa_result_image_path, qaoa_circuit_image_path,
+  286              vqe_result_image_path, vqe_circuit_image_path,
+  287              grover_result_image_path, grover_circuit_image_path,
+  288              oracle_circuit_image_path
+  289          ]:
+  290              img_path = os.path.join(directory, img_name)
+  291              if os.path.exists(img_path):
+  292                  os.remove(img_path)
+  293  
+  294          end_time = time.time()
+  295          print(f"PDF report generated in {end_time - start_time:.2f} seconds.")
+=======================================================
+src/problems/tests/tests.py:141-146 (function test_mul)
+  BC 72: line 145 col 21 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  141      def test_mul(self):
+  142          mul = Mul(1, 1)
+  143          self.assertEqual(True, True)
+  144          qc = mul.quantum_circuit()
+  145          latex_code = qc.decompose().draw(output="latex_source")
+  146          print(latex_code)
+=================================================================
+src/problems/tests/tests.py:153-161 (function test_factorization)
+  BC 50: line 158 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 158 col 29 call high via import [pylocate]  call qiskit.transpile
+  153      def test_factorization(self):
+  154          factor = Factor(24)
+  155          qc = factor.grover(iterations=2)
+  156          print(qc)
+  157          backend = AerSimulator()
+  158          transpiled_circuit = transpile(qc, backend=backend)
+  159          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  160          plot_histogram(counts)
+  161          plt.show()
+=================================================================================
+src/recommender/recommender_engine.py:108-110 (function _make_all_to_all_backend)
+  BC 25: line 110 col 11 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  108  def _make_all_to_all_backend(device_qubits: int, basis_gates: list[str]) -> GenericBackendV2:
+  109      coupling_map = CouplingMap.from_full(device_qubits) if device_qubits > 1 else CouplingMap([])
+  110      return GenericBackendV2(device_qubits, basis_gates=basis_gates, coupling_map=coupling_map)
+==================================================
+src/recommender/recommender_engine.py:382-563 (if)
+  BC 25: line 475 col 22 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  BC 25: line 512 col 22 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  382          if ibm_service and device in available_devices:
+  383              ibm_device = ibm_service.backend(device)
+  384              # Fetch SX gate information
+  385              sxlist = list(ibm_device.target["sx"].items())
+  386              # Calculate mean SX error and duration (ignore None/NaN; use safe fallbacks)
+  387              sx_errorlist = []
+  388              sx_durationlist = []
+  389              for i in range(len(sxlist)):
+  390                  err = sxlist[i][1].error
+  391                  dur = sxlist[i][1].duration
+  392                  if err is not None and np.isfinite(err) and err < 1:
+  393                      sx_errorlist.append(err)
+  394                  if dur is not None and np.isfinite(dur):
+  395                      sx_durationlist.append(dur)
+  396              single_qubit_gate_error = mean(sx_errorlist) if sx_errorlist else 0.002  # fallback
+  397              single_qubit_gate_timing = mean(sx_durationlist) if sx_durationlist else 35e-9
+  398  
+  399              # Fetch ECR (two-qubit) information
+  400              ecrlist = list(ibm_device.target["ecr"].items())
+  401              ecr_errorlist = []
+  402              ecr_durationlist = []
+  403              for i in range(len(ecrlist)):
+  404                  err = ecrlist[i][1].error
+  405                  dur = ecrlist[i][1].duration
+  406                  if err is not None and np.isfinite(err) and err < 1:
+  407                      ecr_errorlist.append(err)
+  408                  if dur is not None and np.isfinite(dur):
+  409                      ecr_durationlist.append(dur)
+  410              two_qubit_gate_error = mean(ecr_errorlist) if ecr_errorlist else 0.03  # fallback
+  411              two_qubit_gate_timing = mean(ecr_durationlist) if ecr_durationlist else 300e-9
+  412  
+  413              # Fetch measurement information
+  414              measlist = list(ibm_device.target["measure"].items())
+  415              meas_errorlist = []
+  416              for i in range(len(measlist)):
+  417                  err = measlist[i][1].error
+  418                  if err is not None and np.isfinite(err) and err < 1:
+  419                      meas_errorlist.append(err)
+  420              measurement_error = mean(meas_errorlist) if meas_errorlist else 0.03  # fallback
+  421  
+  422              # --- Manual overrides for IBM devices ---
+  423              if device == "ibm_kyiv":
+  424                  single_qubit_gate_error = 2.786e-4
+  425                  two_qubit_gate_error = 1.179e-2
+  426                  measurement_error = 7.0e-3
+  427                  t1_relaxation_time = 257.84e-6
+  428                  t2_relaxation_time = 108.63e-6
+  429  
+  430              elif device == "ibm_sherbrooke":
+  431                  single_qubit_gate_error = 2.212e-4
+  432                  two_qubit_gate_error = 7.749e-3
+  433                  measurement_error = 1.29e-2
+  434                  t1_relaxation_time = 261.13e-6
+  435                  t2_relaxation_time = 168.22e-6
+  436  
+  437              elif device == "ibm_brisbane":
+  438                  single_qubit_gate_error = 2.482e-4
+  439                  two_qubit_gate_error = 7.689e-3
+  440                  measurement_error = 1.29e-2
+  441                  t1_relaxation_time = 220.89e-6
+  442                  t2_relaxation_time = 133.75e-6
+  443  
+  444              errors = _sanitize_errors(
+  445                  {
+  446                      "single_qubit": single_qubit_gate_error,
+  447                      "two_qubit": two_qubit_gate_error,
+  448                      "measurement": measurement_error,
+  449                  },
+  450                  device
+  451              )
+  452  
+  453  
+  454              single_qubit_gate_error = errors["single_qubit"]
+  455              two_qubit_gate_error = errors["two_qubit"]
+  456              measurement_error = errors["measurement"]
+  457  
+  458              t1_list = []
+  459              t2_list = []
+  460              # for i in range(0, 127):
+  461              #     t1_list.append(ibm_device.qubit_properties(i).t1)
+  462              #     t2_list.append(ibm_device.qubit_properties(i).t2)
+  463              for i in range(ibm_device.num_qubits):
+  464                  qp = ibm_device.qubit_properties(i)
+  465                  if qp is not None:
+  466                      t1_list.append(qp.t1)
+  467                      t2_list.append(qp.t2)
+  468              t1_relaxation_time = mean(t1_list)
+  469              t2_relaxation_time = mean(t2_list)
+  470  
+  471              # IBM fake backend
+  472              coupling_map = ibm_device.coupling_map
+  473              device_qubits = ibm_device.num_qubits
+  474              basis_gates = ibm_device.configuration().basis_gates
+  475              backend = GenericBackendV2(device_qubits, basis_gates=basis_gates, coupling_map=coupling_map)
+  476  
+  477              saved_dict = {
+  478                  "name": device,
+  479                  "coupling_map": list(coupling_map),
+  480                  "basis_gates": basis_gates,
+  481                  "device_qubits": device_qubits,
+  482                  "errors": {
+  483                      "single_qubit": single_qubit_gate_error,
+  484                      "two_qubit": two_qubit_gate_error,
+  485                      "measurement": measurement_error
+  486                  },
+  487                  "gate_timings": {
+  488                      "single_qubit": single_qubit_gate_timing,
+  489                      "two_qubit": two_qubit_gate_timing
+  490                  },
+  491                  "relaxation_times": {
+  492                      "t1": t1_relaxation_time,
+  493                      "t2": t2_relaxation_time
+  494                  },
+  495              }
+  496  
+  497              _save_saved_device_info(device, saved_dict)
+  498          else:
+  499              saved_dict = _load_saved_device_info(device)
+  500              if saved_dict is None:
+  501                  raise FileNotFoundError(
+  502                      f"Missing cached IBM calibration metadata for '{device}' at {_device_info_path(device)}. "
+  503                      "Use an IBM service session or install package data with device metadata."
+  504                  )
+  505  
+  506              if available_devices:
+  507                  device = device + " (unavailable)"
+  508  
+  509              coupling_map = saved_dict["coupling_map"]
+  510              basis_gates = saved_dict["basis_gates"]
+  511              device_qubits = saved_dict["device_qubits"]
+  512              backend = GenericBackendV2(device_qubits, basis_gates=basis_gates, coupling_map=coupling_map)
+  513              single_qubit_gate_error = saved_dict["errors"]["single_qubit"]
+  514              two_qubit_gate_error = saved_dict["errors"]["two_qubit"]
+  515              measurement_error = saved_dict["errors"]["measurement"]
+  516              single_qubit_gate_timing = saved_dict["gate_timings"]["single_qubit"]
+  517              two_qubit_gate_timing = saved_dict["gate_timings"]["two_qubit"]
+  518              t1_relaxation_time = saved_dict["relaxation_times"]["t1"]
+  519              t2_relaxation_time = saved_dict["relaxation_times"]["t2"]
+  520  
+  521              # --- Manual overrides for IBM devices ---
+  522              if device == "ibm_kyiv":
+  523                  single_qubit_gate_error = 2.786e-4
+  524                  two_qubit_gate_error = 1.179e-2
+  525                  measurement_error = 7.0e-3
+  526                  t1_relaxation_time = 257.84e-6
+  527                  t2_relaxation_time = 108.63e-6
+  528  
+  529              elif device == "ibm_sherbrooke":
+  530                  single_qubit_gate_error = 2.212e-4
+  531                  two_qubit_gate_error = 7.749e-3
+  532                  measurement_error = 1.29e-2
+  533                  t1_relaxation_time = 261.13e-6
+  534                  t2_relaxation_time = 168.22e-6
+  535  
+  536              elif device == "ibm_brisbane":
+  537                  single_qubit_gate_error = 2.482e-4
+  538                  two_qubit_gate_error = 7.689e-3
+  539                  measurement_error = 1.29e-2
+  540                  t1_relaxation_time = 220.89e-6
+  541                  t2_relaxation_time = 133.75e-6
+  542  
+  543              errors = _sanitize_errors(
+  544                  {
+  545                      "single_qubit": single_qubit_gate_error,
+  546                      "two_qubit": two_qubit_gate_error,
+  547                      "measurement": measurement_error,
+  548                  },
+  549                  device
+  550              )
+  551  
+  552  
+  553              errors = _sanitize_errors(
+  554                  {
+  555                      "single_qubit": single_qubit_gate_error,
+  556                      "two_qubit": two_qubit_gate_error,
+  557                      "measurement": measurement_error,
+  558                  },
+  559                  device
+  560              )
+  561              single_qubit_gate_error = errors["single_qubit"]
+  562              two_qubit_gate_error = errors["two_qubit"]
+  563              measurement_error = errors["measurement"]
+==================================================
+src/recommender/recommender_engine.py:565-584 (if)
+  BC 25: line 584 col 18 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  565      if device == "Rigetti Ankaa-2":
+  566          if available_devices and device not in available_devices:
+  567              device = device + " (unavailable)"
+  568          # Error rates for estimating the error
+  569          # Calibration json from the Braket Console:
+  570          # https://eu-north-1.console.aws.amazon.com/braket/home?region=eu-north-1#/devices/arn:aws:braket:us-west-1::device/qpu/rigetti/Ankaa-2
+  571          single_qubit_gate_error = 0.001931
+  572          two_qubit_gate_error = 0.11794
+  573          measurement_error = 0.06565
+  574          t1_relaxation_time = 13.012 * 10 ** (-6)
+  575          t2_relaxation_time = 11.999 * 10 ** (-6)
+  576          # Gate timings for estimating the time to execute a circuit
+  577          single_qubit_gate_timing = 40 * 10 ** (-9)
+  578          two_qubit_gate_timing = 70 * 10 ** (-9)
+  579  
+  580          # Rigetti Ankaa-2 84-qubit fake backend
+  581          coupling_map_path = os.path.join(dirname, 'coupling_maps/rigetti_ankaa2_coupling_map.npy')
+  582          coupling_map = CouplingMap(np.load(coupling_map_path))
+  583          device_qubits = 84
+  584          backend = GenericBackendV2(device_qubits, basis_gates=['rx', 'rz', 'cz', 'iswap'], coupling_map=coupling_map)
+==================================================
+src/recommender/recommender_engine.py:586-603 (if)
+  BC 25: line 603 col 18 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  586      if device == "Rigetti Ankaa-9Q-3":
+  587          if available_devices and device not in available_devices:
+  588              device = device + " (unavailable)"
+  589          # Error rates for estimating the error
+  590          single_qubit_gate_error = 0.001
+  591          two_qubit_gate_error = 0.008
+  592          measurement_error = 0.06565  # Not found, using the Rigetti Ankaa-2 measurement error instead
+  593          t1_relaxation_time = 21 * 10 ** (-6)
+  594          t2_relaxation_time = 24 * 10 ** (-6)
+  595          # Gate timings for estimating the time to execute a circuit
+  596          single_qubit_gate_timing = 40 * 10 ** (-9)  # Not found, using the Rigetti Ankaa-2 timing instead
+  597          two_qubit_gate_timing = 70 * 10 ** (-9)  # Not found, using the Rigetti Ankaa-2 timing instead
+  598  
+  599          # Rigetti Ankaa-9Q-3 9-qubit fake backend
+  600          coupling_map_path = os.path.join(dirname, 'coupling_maps/rigetti_ankaa_9q_3_coupling_map.npy')
+  601          coupling_map = CouplingMap(np.load(coupling_map_path))
+  602          device_qubits = 9
+  603          backend = GenericBackendV2(device_qubits, basis_gates=['rx', 'rz', 'cz', 'iswap'], coupling_map=coupling_map)
+==================================================
+src/recommender/recommender_engine.py:606-697 (if)
+  BC 25: line 619 col 22 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  BC 25: line 675 col 22 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  606          if device not in available_devices:
+  607              saved_dict = _load_saved_device_info(device)
+  608              if saved_dict is None:
+  609                  raise FileNotFoundError(
+  610                      f"Missing cached calibration metadata for '{device}' at {_device_info_path(device)}."
+  611                  )
+  612  
+  613              if available_devices:
+  614                  device = device + " (unavailable)"
+  615  
+  616              coupling_map = saved_dict["coupling_map"]
+  617              basis_gates = saved_dict["basis_gates"]
+  618              device_qubits = saved_dict["device_qubits"]
+  619              backend = GenericBackendV2(device_qubits, basis_gates=basis_gates, coupling_map=coupling_map)
+  620              single_qubit_gate_error = saved_dict["errors"]["single_qubit"]
+  621              two_qubit_gate_error = saved_dict["errors"]["two_qubit"]
+  622              measurement_error = saved_dict["errors"]["measurement"]
+  623  
+  624              errors = _sanitize_errors(
+  625                  {
+  626                      "single_qubit": single_qubit_gate_error,
+  627                      "two_qubit": two_qubit_gate_error,
+  628                      "measurement": measurement_error,
+  629                  },
+  630                  device
+  631              )
+  632              single_qubit_gate_error = errors["single_qubit"]
+  633              two_qubit_gate_error = errors["two_qubit"]
+  634              measurement_error = errors["measurement"]
+  635  
+  636              single_qubit_gate_timing = saved_dict["gate_timings"]["single_qubit"]
+  637              two_qubit_gate_timing = saved_dict["gate_timings"]["two_qubit"]
+  638              t1_relaxation_time = saved_dict["relaxation_times"]["t1"]
+  639              t2_relaxation_time = saved_dict["relaxation_times"]["t2"]
+  640          else:
+  641              aws_device = _get_aws_device("arn:aws:braket:eu-north-1::device/qpu/iqm/Garnet", device)
+  642  
+  643              single_qubit_gate_error = []
+  644              measurement_error = []
+  645              t1_relaxation_time = []
+  646              t2_relaxation_time = []
+  647  
+  648              for qubit in aws_device.properties.provider.properties["one_qubit"]:
+  649                  single_qubit_gate_error.append(
+  650                      1 - aws_device.properties.provider.properties["one_qubit"][qubit]["f1Q_simultaneous_RB"])
+  651                  t1_relaxation_time.append(aws_device.properties.provider.properties["one_qubit"][qubit]["T1"])
+  652                  t2_relaxation_time.append(aws_device.properties.provider.properties["one_qubit"][qubit]["T2"])
+  653                  measurement_error.append(1 - aws_device.properties.provider.properties["one_qubit"][qubit]["fRO"])
+  654              single_qubit_gate_error = mean(single_qubit_gate_error)
+  655              measurement_error = mean(measurement_error)
+  656              t1_relaxation_time = mean(t1_relaxation_time)
+  657              t2_relaxation_time = mean(t2_relaxation_time)
+  658  
+  659              two_qubit_gate_error = []
+  660              for qubit_pair in aws_device.properties.provider.properties["two_qubit"]:
+  661                  two_qubit_gate_error.append(1 - aws_device.properties.provider.properties["two_qubit"][qubit_pair][
+  662                      "f2Q_simultaneous_RB_Clifford"])
+  663              two_qubit_gate_error = mean(two_qubit_gate_error)
+  664  
+  665              # Gate timings for estimating the time to execute a circuit
+  666              # Gate timing calibration json not available, using:
+  667              # https://web.archive.org/web/20241126104255/https://aws.amazon.com/braket/quantum-computers/iqm/
+  668              single_qubit_gate_timing = 20 * 10 ** (-9)
+  669              two_qubit_gate_timing = 40 * 10 ** (-9)
+  670  
+  671              coupling_map_path = os.path.join(dirname, 'coupling_maps/iqm_garnet_coupling_map.npy')
+  672              coupling_map = CouplingMap(np.load(coupling_map_path))
+  673              device_qubits = 20
+  674              basis_gates = ['id', 'r', 'cz']
+  675              backend = GenericBackendV2(device_qubits, basis_gates=basis_gates, coupling_map=coupling_map)
+  676  
+  677              saved_dict = {
+  678                  "name": device,
+  679                  "coupling_map": list(coupling_map),
+  680                  "basis_gates": basis_gates,
+  681                  "device_qubits": device_qubits,
+  682                  "errors": {
+  683                      "single_qubit": single_qubit_gate_error,
+  684                      "two_qubit": two_qubit_gate_error,
+  685                      "measurement": measurement_error
+  686                  },
+  687                  "gate_timings": {
+  688                      "single_qubit": single_qubit_gate_timing,
+  689                      "two_qubit": two_qubit_gate_timing
+  690                  },
+  691                  "relaxation_times": {
+  692                      "t1": t1_relaxation_time,
+  693                      "t2": t2_relaxation_time
+  694                  },
+  695              }
+  696  
+  697              _save_saved_device_info(device, saved_dict)
+==================================================
+src/recommender/recommender_engine.py:699-710 (if)
+  BC 25: line 704 col 18 call high via import [pylocate]  call qiskit.providers.fake_provider.GenericBackendV2#__init__
+  699      if device == "IQM Helmi":
+  700          # IQM Helmi 5-qubit fake backend
+  701          coupling_map_path = os.path.join(dirname, 'coupling_maps/iqm_helmi_coupling_map.npy')
+  702          coupling_map = CouplingMap(np.load(coupling_map_path))
+  703          device_qubits = 5
+  704          backend = GenericBackendV2(device_qubits, basis_gates=['id', 'r', 'cz'], coupling_map=coupling_map)
+  705          single_qubit_gate_error = 0.0038
+  706          two_qubit_gate_error = 0.039
+  707          single_qubit_gate_timing = 120 * 10 ** (-9)
+  708          two_qubit_gate_timing = 120 * 10 ** (-9)
+  709          t1_relaxation_time = 35.74 * 10 ** (-6)
+  710          t2_relaxation_time = 17.464 * 10 ** (-6)
+==================================================
+src/recommender/recommender_engine.py:984-995 (if)
+  BC 50: line 994 col 36 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 994 col 36 call high via import [pylocate]  call qiskit.transpile
+  984                  if (
+  985                      "Quantinuum" in device
+  986                      and hasattr(device_dict["backend"], "get_compiled_circuit")
+  987                      and qiskit_to_tk is not None
+  988                      and tk_to_qiskit is not None
+  989                  ):
+  990                      qc_tk = qiskit_to_tk(qc)
+  991                      compiled_qc = device_dict["backend"].get_compiled_circuit(qc_tk)
+  992                      qc_transpiled = tk_to_qiskit(compiled_qc)
+  993                  else:
+  994                      qc_transpiled = transpile(qc, device_dict["backend"], seed_transpiler=77, layout_method='sabre',
+  995                                                routing_method='sabre', optimization_level=3)
+==========================================================================
+src/reports/helmi/algorithms/QAOA/QAOA.py:180-240 (function qaoa_optimize)
+  BC 50: line 214 col 20 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 214 col 20 call high via import [pylocate]  call qiskit.transpile
+  180  def qaoa_optimize(qubo, layers, backend=AerSimulator()):
+  181      """
+  182      Implements QAOA with given QUBO.
+  183  
+  184      Parameters:
+  185      - qubo (numpy.ndarray): A QUBO matrix which defines the problem to be solved.
+  186      - layers (int): The number of QAOA layers to apply.
+  187      - backend: The backend to run the QAOA on.
+  188  
+  189      Returns:
+  190      - qc (QuantumCircuit): Complete QAOA circuit.
+  191      - parameters (ParameterVector): A list of parameters used in the QAOA circuit.
+  192      - theta (numpy.ndarray): An array of optimized parameters
+  193      - minimum_objective_value (float): Minimum objective value at the end of the optimization
+  194      - exp_value_list (list): A list of expectation values in every QAOA layer
+  195      """
+  196  
+  197      # Number of qubits = length of the QUBO matrix
+  198      n = len(qubo)
+  199  
+  200      # Initialize circuit
+  201      qc = initialize_qaoa(n)
+  202  
+  203      # Initialize parameters
+  204      parameters = ParameterVector('theta', 2 * layers)
+  205      theta = initialize_parameters(layers)
+  206  
+  207      # Convert the QUBO matrix to the Ising Hamiltonian
+  208      ising, offset = convert_qubo_to_ising(qubo)
+  209  
+  210      # Apply the QAOA layers
+  211      add_qaoa_layer(qc, ising, parameters, layers, n)
+  212  
+  213      qc.measure_all()
+  214      qc_transpiled = transpile(qc, backend, seed_transpiler=77, layout_method='sabre', routing_method='sabre')
+  215  
+  216      #estimator = Estimator(backend)
+  217      #estimator.options.default_shots = 1000
+  218  
+  219      # Optimize the parameters
+  220      #theta, minimum_objective_value, exp_value_list = optimize_parameters(qc, qubo, parameters, theta, backend)
+  221      theta, minimum_objective_value, exp_value_list = optimize_parameters(qc_transpiled, qubo, parameters, theta, backend)
+  222  
+  223      qaoa_dict = {
+  224          "qc": qc_transpiled,
+  225          "parameters": parameters,
+  226          "theta": theta,
+  227          "minimum_objective_value": minimum_objective_value,
+  228          "exp_value_list": exp_value_list,
+  229          "offset": offset
+  230      }
+  231  
+  232      qaoa_dict_saved = qaoa_dict.copy()
+  233      del qaoa_dict_saved["qc"]
+  234      del qaoa_dict_saved["parameters"]
+  235  
+  236      with open('qaoa_dict_saved.pkl', 'wb') as f:
+  237          pickle.dump(qaoa_dict_saved, f)
+  238  
+  239      # Return QAOA circuit, parameter list, optimized values for the parameters, minimum objective value at the end of the optimization and expectation values (objective values) in every QAOA layer
+  240      return qaoa_dict
+====================================================================================
+src/reports/helmi/problems/maximal_independent_set.py:103-134 (function draw_result)
+  BC 72: line 125 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  103      def draw_result(self, result: Union[np.ndarray, List[int]], pos: Optional[Dict[int, np.ndarray]] = None) -> None:
+  104          """
+  105          Draw the graph with nodes in the independent set highlighted.
+  106          Args:
+  107              result: The calculated result for the problem (binary vector).
+  108              pos: The positions of nodes (optional).
+  109          """
+  110          x = np.array(result)
+  111          # Create a mapping from node labels to their corresponding x values
+  112          node_colors = {}
+  113          for idx, val in enumerate(x):
+  114              node_label = self.indices_node[idx]
+  115              if val == 1:
+  116                  node_colors[node_label] = 'red'  # Nodes in the clique are red
+  117              else:
+  118                  node_colors[node_label] = 'gray'  # Other nodes are gray
+  119  
+  120          # Get the nodes in the order that nx.draw will use
+  121          graph_nodes = list(self.graph.nodes())
+  122          color_map = [node_colors[node] for node in graph_nodes]
+  123  
+  124          plt.figure(figsize=(8, 6))
+  125          nx.draw(
+  126              self.graph,
+  127              node_color=color_map,
+  128              pos=pos,
+  129              with_labels=True,
+  130              node_size=500,
+  131              font_size=12,
+  132              font_color='white',
+  133              edge_color='black'
+  134          )
+===============================================================================
+src/reports/helmi/problems/maximal_independent_set.py:150-343 (function report)
+  BC 72: line 184 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 214 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 260 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 72: line 294 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  150      def report(self, backend=AerSimulator()) -> None:
+  151          """
+  152          Generates a PDF report summarizing the problem, its solution, and a visualization of the result.
+  153          """
+  154          image_path = "graph_visualization.png"
+  155          qaoa_circuit_image_path = "quantum_circuit_qaoa.png"
+  156          qaoa_solution_image_path = "qaoa_solution_visualization.png"
+  157          vqe_circuit_image_path = "vqe_quantum_circuit_qaoa.png"
+  158          vqe_solution_image_path = "vqe_solution_visualization.png"
+  159          grover_circuit_image_path = "grover_circuit.png"
+  160          grover_solution_image_path = "grover_solution_visualization.png"
+  161  
+  162          pdf = FPDF()
+  163          pdf.set_font("Times", size=12)
+  164          # New page
+  165          pdf.add_page()
+  166  
+  167          # Set title with Times New Roman font
+  168          pdf.set_font("Times", 'B', 16)
+  169          pdf.cell(200, 10, "MaxCut Problem Report, Solved on Helmi", ln=True, align='C')
+  170  
+  171          # Add some details about the graph
+  172          pdf.set_font("Times", size=12)
+  173          pdf.ln(10)  # Add some vertical space
+  174          pdf.cell(200, 10, f"GRAPH:", ln=True, align='L')
+  175          pdf.cell(200, 10, f"Number of Nodes: {len(self.nodes)}", ln=True, align='L')
+  176  
+  177          # Display edges in a single line
+  178          edges = list(self.graph.edges())
+  179          edge_str = ', '.join([f"({u},{v})" for u, v in edges])
+  180          pdf.cell(200, 10, f"Edges of Nodes: [{edge_str}]", ln=True, align='L')
+  181  
+  182          plt.figure(figsize=(8, 6))
+  183          pos = nx.spring_layout(self.graph)
+  184          nx.draw(self.graph, pos=pos, with_labels=True, node_color='lightblue', edge_color='gray')
+  185          plt.savefig(image_path)
+  186          plt.close()
+  187  
+  188          # Insert the image into the PDF
+  189          pdf.ln(10)
+  190          pdf.cell(200, 10, "Visualization of Graph:", ln=True, align='L')
+  191          pdf.image(image_path, x=10, y=pdf.get_y(), w=190)
+  192  
+  193          # Perform QUBO optimization and sampling using QAOA
+  194          qubo = self.to_qubo().Q
+  195          qaoa_dict = qaoa_optimize(qubo, layers=1, backend=backend)
+  196          qc = qaoa_dict["qc"]
+  197          parameters = qaoa_dict["parameters"]
+  198          theta = qaoa_dict["theta"]
+  199          # recommender(qc)
+  200  
+  201          # Sample the QAOA circuit and get the most probable solution
+  202          from src.algorithms.QAOA.QAOA import sample_results
+  203          highest_possible_solution = sample_results(qc, parameters, theta, backend)
+  204  
+  205          # Add a new page for QAOA results
+  206          # Draw and insert the quantum circuit (qc) into the PDF
+  207          # for qaoa
+  208          pdf.add_page()
+  209          pdf.set_font("Times", 'B', 16)
+  210          pdf.cell(200, 10, "QAOA Optimization, generated quantum circuit", ln=True, align='C')
+  211          pdf.ln(10)
+  212  
+  213          # Plot and save the quantum circuit for qaoa !!
+  214          qc.decompose().draw("mpl", filename=qaoa_circuit_image_path)
+  215  
+  216          # Insert the qaoa quantum circuit image into the PDF
+  217          pdf.image(qaoa_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  218  
+  219          pdf.add_page()
+  220          pdf.set_font("Times", 'B', 16)
+  221          pdf.cell(200, 10, "QAOA Optimization Results", ln=True, align='C')
+  222          pdf.ln(10)
+  223  
+  224          pdf.set_font("Times", size=12)
+  225          pdf.cell(200, 10, "Most Probable Solution:", ln=True, align='L')
+  226          pdf.cell(200, 10, f"{highest_possible_solution}", ln=True, align='L')
+  227  
+  228          plt.figure(figsize=(8, 6))
+  229          self.draw_result(highest_possible_solution, pos=pos)  # Reuse the graph positions
+  230  
+  231          plt.savefig(qaoa_solution_image_path)
+  232          plt.close()
+  233  
+  234          pdf.ln(10)
+  235          pdf.cell(200, 10, "Visualization of QAOA Solution:", ln=True, align='L')
+  236          pdf.image(qaoa_solution_image_path, x=10, y=pdf.get_y(), w=190)
+  237  
+  238          #pdf_output_path = "maxcut_report.pdf"
+  239          #pdf.output(pdf_output_path)
+  240  
+  241          # start here for vqe algorithm
+  242          # Perform QUBO optimization and sampling using VQE
+  243          qubo = self.to_qubo().Q
+  244          vqe_dict = vqe_optimization(qubo, layers=1, backend=backend)
+  245          qc = vqe_dict["qc"]
+  246          parameters = vqe_dict["parameters"]
+  247          theta = vqe_dict["theta"]
+  248          # recommender(qc)
+  249  
+  250          # Sample the vqe circuit and get the most probable solution
+  251          from src.algorithms.VQE.VQE import sample_results
+  252          highest_possible_solution = sample_results(qc, parameters, theta, backend)
+  253  
+  254          pdf.add_page()
+  255          pdf.set_font("Times", 'B', 16)
+  256          pdf.cell(200, 10, "VQE Optimization, generated quantum circuit", ln=True, align='C')
+  257          pdf.ln(10)
+  258  
+  259          # Plot and save the quantum circuit for qaoa !!
+  260          qc.decompose().draw("mpl", filename=vqe_circuit_image_path)
+  261  
+  262          # Insert the quantum circuit image into the PDF
+  263          pdf.image(vqe_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  264  
+  265          pdf.add_page()
+  266          pdf.set_font("Times", 'B', 16)
+  267          pdf.cell(200, 10, "VQE Optimization Results", ln=True, align='C')
+  268          pdf.ln(10)
+  269  
+  270          pdf.set_font("Times", size=12)
+  271          pdf.cell(200, 10, "Most Probable Solution:", ln=True, align='L')
+  272          pdf.cell(200, 10, f"{highest_possible_solution}", ln=True, align='L')
+  273  
+  274          plt.figure(figsize=(8, 6))
+  275          self.draw_result(highest_possible_solution, pos=pos)  # Reuse the graph positions
+  276          plt.savefig(vqe_solution_image_path)
+  277          plt.close()
+  278  
+  279          pdf.ln(10)
+  280          pdf.cell(200, 10, "Visualization of VQE Solution:", ln=True, align='L')
+  281          pdf.image(vqe_solution_image_path, x=10, y=pdf.get_y(), w=190)
+  282  
+  283          # oracle execution and visualization, pdf written
+  284  
+  285          grover_circuit = self.grover_sat(iterations=1)
+  286          from src.algorithms.grover import sample_results
+  287          most_probable_grover_result = sample_results(grover_circuit, backend)
+  288          pdf.add_page()
+  289          pdf.set_font("Times", 'B', 16)
+  290          pdf.cell(200, 10, "Grover algorithm, generated quantum circuit", ln=True, align='C')
+  291          pdf.ln(10)
+  292  
+  293          # Plot and save the quantum circuit for grover !!
+  294          grover_circuit.draw("mpl", filename=grover_circuit_image_path)
+  295          # Insert the quantum circuit image into the PDF
+  296          pdf.image(grover_circuit_image_path, x=10, y=pdf.get_y(), w=190)
+  297          pdf.add_page()
+  298          pdf.set_font("Times", 'B', 16)
+  299          pdf.cell(200, 10, "Grover Optimization Results", ln=True, align='C')
+  300          pdf.ln(10)
+  301  
+  302          pdf.set_font("Times", size=12)
+  303          pdf.cell(200, 10, "Most Probable Solution:", ln=True, align='L')
+  304          pdf.cell(200, 10, f"{most_probable_grover_result}", ln=True, align='L')
+  305  
+  306          plt.figure(figsize=(8, 6))
+  307          self.draw_result(most_probable_grover_result, pos=pos)  # Reuse the graph positions
+  308          plt.savefig(grover_solution_image_path)
+  309          plt.close()
+  310  
+  311          pdf.ln(10)
+  312          pdf.cell(200, 10, "Visualization of Grover Solution:", ln=True, align='L')
+  313          pdf.image(grover_solution_image_path, x=10, y=pdf.get_y(), w=190)
+  314  
+  315          #pdf.add_page()
+  316          #pdf.set_font("Times", 'B', 16)
+  317          #recommender_output, recommender_devices = recommender(qc)
+  318          #pdf.cell(200, 10, "Devices recommendation based on VQE circuit", ln=True, align='L')
+  319  
+  320          # Use multi_cell to handle long text
+  321          #pdf.set_font("Times", '', 12)  # Optionally set a smaller font for the output text
+  322          #pdf.multi_cell(0, 10, recommender_output, align='L')
+  323  
+  324          pdf_output_path = "independent_set_report.pdf"
+  325          pdf.output(pdf_output_path)
+  326          # clean up the saved PNG images
+  327  
+  328          if os.path.exists(image_path):
+  329              os.remove(image_path)
+  330          if os.path.exists(qaoa_circuit_image_path):
+  331              os.remove(qaoa_circuit_image_path)
+  332          if os.path.exists(qaoa_solution_image_path):
+  333              os.remove(qaoa_solution_image_path)
+  334          if os.path.exists(vqe_circuit_image_path):
+  335              os.remove(vqe_circuit_image_path)
+  336          if os.path.exists(vqe_solution_image_path):
+  337              os.remove(vqe_solution_image_path)
+  338          if os.path.exists(grover_circuit_image_path):
+  339              os.remove(grover_circuit_image_path)
+  340          if os.path.exists(grover_solution_image_path):
+  341              os.remove(grover_solution_image_path)
+  342  
+  343          print(f"PDF report saved as {pdf_output_path}")
+=========================================
+src/tests/tests.ipynb:106-106 (statement)
+  BC 50: line 106 col 6 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 106 col 6 call high via import [pylocate]  call qiskit.transpile
+  106  tqc = transpile(qc, sim)
+=========================================
+src/tests/tests.ipynb:152-152 (statement)
+  BC 50: line 152 col 6 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 152 col 6 call high via import [pylocate]  call qiskit.transpile
+  152  tqc = transpile(qc, sim)
+==========================================================
+src/tests/tests.py:541-558 (function test_grover_operator)
+  BC 72: line 554 col 8 call low via untraced [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 50: line 555 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 555 col 29 call high via import [pylocate]  call qiskit.transpile
+  541      def test_grover_operator(self):
+  542          # Example usage:
+  543  
+  544          # Define the oracle for Grover's algorithm
+  545          # This oracle flips the phase of the state |11> (marked state)
+  546          num_qubits = 2
+  547          oracle = QuantumCircuit(num_qubits)
+  548          oracle.cz(0, 1)  # Apply a controlled-Z gate to the state |11>
+  549          oracle.name = "Oracle"
+  550  
+  551          grover_circuit = grover(oracle, iterations=1)
+  552          backend = AerSimulator()
+  553  
+  554          grover_circuit.draw('mpl')
+  555          transpiled_circuit = transpile(grover_circuit, backend=backend)
+  556          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  557          plot_histogram(counts)
+  558          plt.show()
+=======================================================
+src/tests/tests.py:560-578 (function test_cnf_circuits)
+  BC 50: line 574 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 574 col 29 call high via import [pylocate]  call qiskit.transpile
+  560      def test_cnf_circuits(self):
+  561          # Define CNF formula using clauses
+  562          clauses = [
+  563              [-1, -2], [-2, -3], [-3, -4], [1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4]
+  564          ]
+  565          # Create a CNF object from the clauses
+  566          formula = CNF(from_clauses=clauses)
+  567          self.assertEqual(True, True)
+  568          qc = cnf_to_quantum_circuit_optimized(formula)
+  569          qc.measure_all()
+  570          combined_circuit = QuantumCircuit(qc.num_qubits)
+  571          combined_circuit.h([0, 1, 2, 3])
+  572          combined_circuit = combined_circuit.compose(qc)
+  573          backend = AerSimulator()
+  574          transpiled_circuit = transpile(combined_circuit, backend=backend)
+  575          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  576          plot_histogram(counts)
+  577          plt.show()
+  578          print(counts)
+====================================================
+src/tests/tests.py:621-646 (function test_is_grover)
+  BC 72: line 636 col 8 call medium via resolver [pylocate] filter=applied  call qiskit.circuit.QuantumCircuit#draw? omits:idle_wires@9
+  BC 50: line 642 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 642 col 29 call high via import [pylocate]  call qiskit.transpile
+  621      def test_is_grover(self):
+  622          problem_type, data = self.parser.parse(self.is_snippet)
+  623          print(problem_type, data)
+  624          G = nx.Graph()
+  625          G.add_edges_from([(0, 1), (0, 2), (1, 2)])
+  626          graph = Graph([(0, 1), (0, 2), (1, 2)])
+  627          graph.visualize()
+  628          # Convert to SAT problem with an independent set of size 2
+  629          independent_set_cnf = independent_set_to_k_sat(data.G, 1)
+  630          oracle = cnf_to_quantum_oracle_optimized(independent_set_cnf)
+  631          state_prep = QuantumCircuit(oracle.num_qubits)
+  632          state_prep.h([0, 1, 2])
+  633          grover_circuit = grover(oracle, objective_qubits=[0, 1, 2],
+  634                                  working_qubits=[0, 1, 2], state_pre=state_prep
+  635                                  , iterations=1)
+  636          oracle.draw('mpl')
+  637          plt.show()
+  638          print(solve_all_cnf_solutions(independent_set_cnf))
+  639          # print(op.decompose())
+  640          print(grover_circuit)
+  641          backend = AerSimulator()
+  642          transpiled_circuit = transpile(grover_circuit, backend=backend)
+  643          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  644          plot_histogram(counts)
+  645          plt.show()
+  646          print(counts)
+=====================================================
+src/tests/tests.py:648-669 (function test_cnf_grover)
+  BC 50: line 665 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 665 col 29 call high via import [pylocate]  call qiskit.transpile
+  648      def test_cnf_grover(self):
+  649          cnf = [[-1, -2, -3], [1, 2, 3], [1, -2, -3], [1, 3, -2], [-1, -2, 3], [2, 1, 4],
+  650                 [-1, -3, -4], [2, 3, 4], [1, 3, 4], [1, -3, 4], [1, 3, 5], [3, 4, 5], [-2, -3, -5], [1, 2, -3],
+  651                 [2, 4, 5], [2, 3, 5], [-1, -4, -5], [3, 4]]
+  652  
+  653          # Convert clauses to CNF formula
+  654          formula = CNF(from_clauses=cnf)
+  655          print(solve_all_cnf_solutions(formula))
+  656          oracle = cnf_to_quantum_oracle_optimized(formula)
+  657          state_prep = QuantumCircuit(oracle.num_qubits)
+  658          state_prep.h([0, 1, 2, 3, 4])
+  659          grover_circuit = grover(oracle, iterations=3,
+  660                                  objective_qubits=[0, 1, 2, 3, 4],
+  661                                  state_pre=state_prep,
+  662                                  working_qubits=[0, 1, 2, 3, 4]
+  663                                  )
+  664          backend = AerSimulator()
+  665          transpiled_circuit = transpile(grover_circuit, backend=backend)
+  666          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  667          print(counts)
+  668          plot_histogram(counts)
+  669          plt.show()
+=================================================
+src/tests/tests.py:671-679 (function test_factor)
+  BC 50: line 676 col 29 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 676 col 29 call high via import [pylocate]  call qiskit.transpile
+  671      def test_factor(self):
+  672          factor = Factor(35)
+  673          qc = factor.grover(iterations=2)
+  674          print(qc)
+  675          backend = AerSimulator()
+  676          transpiled_circuit = transpile(qc, backend=backend)
+  677          counts = backend.run(transpiled_circuit, shots=50000).result().get_counts()
+  678          plot_histogram(counts)
+  679          plt.show()
+==============================================
+src/tests/tests.py:739-756 (function test_def)
+  BC 41: line 741 col 27 import high via import [pylocate]  ref qiskit.assemble
+  BC 50: line 750 col 24 call high via import [pylocate]  call qiskit.transpile
+  BC 51: line 750 col 24 call high via import [pylocate]  call qiskit.transpile
+  BC 41: line 751 col 15 call high via import [pylocate]  ref qiskit.assemble
+  739      def test_def(self):
+  740          # Create a sample circuit
+  741          from qiskit import assemble
+  742          qc = QuantumCircuit(2)
+  743          qc.h(0)
+  744          qc.cx(0, 1)
+  745  
+  746          # Choose a backend (here, a simulator)
+  747          backend = Aer.get_backend('qasm_simulator')
+  748  
+  749          # Transpile and assemble the circuit into a Qobj
+  750          transpiled_qc = transpile(qc, backend)
+  751          qobj = assemble(transpiled_qc, backend)
+  752  
+  753          # Convert the Qobj to a dictionary and then to JSON
+  754          qobj_dict = qobj.to_dict()  # Qobj has a to_dict() method
+  755          json_str = json.dumps(qobj_dict, indent=2)
+  756          print(json_str)

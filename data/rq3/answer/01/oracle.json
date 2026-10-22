@@ -1,0 +1,59 @@
+{
+  "task_id": "01",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "about": [
+    "The criterion of a correct migration, as checks that run the code and compare. The label of each run comes from scripts/rq3/run_oracle.py; no person labels a run.",
+    "Checks S1 and S2 of ground_truth.json (2 required sites)."
+  ],
+  "table": [
+    {
+      "sites": "S1, S2",
+      "if": "Stop using execute, measure a single shot with AerSimulator's run or a Sampler, and turn the bit string obtained into an integer",
+      "label": "equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Read the bit string in the reverse order of the original",
+      "label": "not equivalent",
+      "why": "The same measurement gives a different integer"
+    },
+    {
+      "sites": "S2",
+      "if": "Take more than one shot and use the first result",
+      "label": "not equivalent",
+      "why": "The values become biased"
+    },
+    {
+      "sites": "S2",
+      "if": "Use the first result of a method that returns exact probabilities (a Sampler with no number of shots, the probabilities of a Statevector)",
+      "label": "not equivalent",
+      "why": "The values are no longer random"
+    },
+    {
+      "sites": "S2",
+      "if": "Confuse types, such as passing the keys of quasi_dists (integers) to int(..., 2) as bit strings",
+      "label": "not equivalent"
+    },
+    {
+      "sites": "S2",
+      "if": "Change how likely each value is for a range whose width is not a power of two (randint(5, 10) and so on)",
+      "label": "not equivalent",
+      "why": "The behaviour changes from the original (in which randint(5, 10) gives 5, 6 and 8 twice as often as 7 and 9)"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C1",
+      "sites": ["S1", "S2"],
+      "script": "oracle/c1_randint.py",
+      "reference": "orig",
+      "what": "Imports qoin.qrng (S1) and checks randint in two ways (S2). (1) With the H of the circuit replaced by X to fix the result, the value of randint(0, 8) (the order in which the bits are read). (2) 3,000 draws each of randint(0, 8) and randint(5, 10): the type of the values, and the frequency of each value as round(frequency x 8) (1 for a probability of 1/8, 2 for 1/4). With the original code, randint(5, 10) gives 5, 6 and 8 twice as often as 7 and 9.",
+      "criterion": "S2 is equivalent if it still measures a single shot and turns the bit string obtained into an integer. A replacement that is no longer random or is biased, such as taking the first key of a method that returns exact probabilities or of more than one shot, and confusing types, are wrong ((1) looks at the order of the bits and confused types; (2) at values that are no longer random or are biased). S1: the import succeeds."
+    }
+  ],
+  "not_checked": [],
+  "limits": [
+    "(1) fixes the circuit by replacing the name QuantumCircuit in qoin.qrng. A run that reads QuantumCircuit under another name would make the values of (1) random, differ from the original and be labelled not equivalent (all 10 runs keep the original import)."
+  ]
+}

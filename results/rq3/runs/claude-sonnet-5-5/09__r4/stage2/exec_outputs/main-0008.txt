@@ -1,0 +1,96 @@
+6211:    def mcx(
+6212-        self,
+6213-        control_qubits: Sequence[QubitSpecifier],
+6214-        target_qubit: QubitSpecifier,
+6215-        ancilla_qubits: QubitSpecifier | Sequence[QubitSpecifier] | None = None,
+6216-        mode: str | None = None,
+6217-        ctrl_state: str | int | None = None,
+6218-    ) -> InstructionSet:
+6219-        """Apply :class:`~qiskit.circuit.library.MCXGate`.
+6220-
+6221-        The multi-cX gate can be implemented using different techniques, which use different numbers
+6222-        of ancilla qubits and have varying circuit depth. These modes are:
+6223-
+6224-        - ``'noancilla'``: Requires 0 ancilla qubits.
+6225-        - ``'recursion'``: Requires 1 ancilla qubit if more than 4 controls are used, otherwise 0.
+6226-        - ``'v-chain'``: Requires 2 less ancillas than the number of control qubits.
+6227-        - ``'v-chain-dirty'``: Same as for the clean ancillas (but the circuit will be longer).
+6228-
+6229-        For the full matrix form of this gate, see the underlying gate documentation.
+6230-
+6231-        Args:
+6232-            control_qubits: The qubits used as the controls.
+6233-            target_qubit: The qubit(s) targeted by the gate.
+6234-            ancilla_qubits: The qubits used as the ancillae, if the mode requires them.
+6235-            mode: The choice of mode, explained further above.
+6236-            ctrl_state:
+6237-                The control state in decimal, or as a bitstring (e.g. '1').  Defaults to controlling
+6238-                on the '1' state.
+6239-
+6240-        Returns:
+6241-            A handle to the instructions created.
+6242-
+6243-        Raises:
+6244-            ValueError: if the given mode is not known, or if too few ancilla qubits are passed.
+6245-            AttributeError: if no ancilla qubits are passed, but some are needed.
+6246-        """
+6247-        from .library.standard_gates.x import MCXGate, MCXRecursive, MCXVChain
+6248-
+6249-        num_ctrl_qubits = len(control_qubits)
+6250-
+6251-        available_implementations = {
+6252-            "noancilla",
+6253-            "recursion",
+6254-            "v-chain",
+6255-            "v-chain-dirty",
+6256-            "advanced",
+6257-            "basic",
+6258-            "basic-dirty-ancilla",
+6259-        }
+6260-
+6261-        # check ancilla input
+6262-        if ancilla_qubits:
+6263-            _ = self._qbit_argument_conversion(ancilla_qubits)
+6264-
+6265-        if mode is None:
+6266-            gate = MCXGate(num_ctrl_qubits, ctrl_state=ctrl_state)
+6267-        elif mode in available_implementations:
+6268-            if mode == "noancilla":
+6269-                gate = MCXGate(num_ctrl_qubits, ctrl_state=ctrl_state)
+6270-            elif mode in ["recursion", "advanced"]:
+6271-                gate = MCXRecursive(num_ctrl_qubits, ctrl_state=ctrl_state)
+6272-            elif mode in ["v-chain", "basic"]:
+6273-                gate = MCXVChain(num_ctrl_qubits, False, ctrl_state=ctrl_state)
+6274-            elif mode in ["v-chain-dirty", "basic-dirty-ancilla"]:
+6275-                gate = MCXVChain(num_ctrl_qubits, dirty_ancillas=True, ctrl_state=ctrl_state)
+6276-            else:
+6277-                raise ValueError("unreachable.")
+6278-            # else is unreachable, we exhausted all options
+6279-        else:
+6280-            raise ValueError(
+6281-                f"Unsupported mode ({mode}) selected, choose one of {available_implementations}"
+6282-            )
+6283-
+6284-        if mode is None or not hasattr(gate, "num_ancilla_qubits"):
+6285-            ancilla_qubits = []
+6286-        else:
+6287-            with warnings.catch_warnings():
+6288-                warnings.filterwarnings("ignore", category=DeprecationWarning, module="qiskit")
+6289-                required = gate.num_ancilla_qubits
+6290-
+6291-            if required > 0:
+6292-                if ancilla_qubits is None:
+6293-                    raise AttributeError(f"No ancillas provided, but {required} are needed!")
+6294-
+6295-                # convert ancilla qubits to a list if they were passed as int or qubit
+6296-                if not hasattr(ancilla_qubits, "__len__"):
+6297-                    ancilla_qubits = [ancilla_qubits]
+6298-
+6299-                if len(ancilla_qubits) < required:
+6300-                    actually = len(ancilla_qubits)
+6301-                    raise ValueError(
+6302-                        f"At least {required} ancillas required, but {actually} given."
+6303-                    )
+6304-                # size down if too many ancillas were provided
+6305-                ancilla_qubits = ancilla_qubits[:required]
+6306-            else:

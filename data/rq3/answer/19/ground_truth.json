@@ -1,0 +1,71 @@
+{
+  "task_id": "19",
+  "status": "confirmed",
+  "reviewed_by": ["usr1"],
+  "library": "qiskit",
+  "old_version": "0.42.0",
+  "new_version": "1.3.2",
+  "break_observed": "AttributeError: module 'qiskit' has no attribute 'Aer' (src/pqca/backend.py:8, on import)",
+  "sites": [
+    {
+      "id": "S1",
+      "file": "src/pqca/backend.py",
+      "before_lines": [8],
+      "before": "def qiskit(backend=qskt.Aer.get_backend(\"qasm_simulator\")) -> Callable[[qskt.QuantumCircuit], List[int]]:",
+      "after": "from qiskit_aer import AerSimulator\n...\ndef qiskit(backend=AerSimulator()) -> Callable[[qskt.QuantumCircuit], List[int]]:",
+      "api": "qiskit.Aer",
+      "change": "Qiskit 1.0 removed qiskit.Aer (a lazy wrapper of qiskit_aer.Aer, deprecated in 0.46). It has to be imported from qiskit_aer directly (release note remove-aer-hooks)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S2",
+      "file": "src/pqca/backend.py",
+      "before_lines": [22],
+      "before": "results = qskt.execute(circuit, backend, shots=1).result()",
+      "after": "results = backend.run(circuit, shots=1).result()",
+      "api": "qiskit.execute (qiskit.execute_function.execute)",
+      "change": "Qiskit 1.0 removed execute() (deprecated in 0.46). It is replaced by transpiling and calling backend.run",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    },
+    {
+      "id": "S3",
+      "file": "src/pqca/update_frame.py",
+      "before_lines": [61],
+      "before": "Qubit(qreg, cell[q.index]) for q in qargs], cargs",
+      "after": "Qubit(qreg, cell[q._index]) for q in qargs], cargs",
+      "api": "qiskit.circuit.Bit.index",
+      "change": "Qiskit 1.0 removed Bit.index and Bit.register (deprecated in Qiskit 0.25). The position of a bit is looked up with QuantumCircuit.find_bit instead (release note fixes_10744)",
+      "required": true,
+      "is_test": false,
+      "behavioral": false
+    }
+  ],
+  "dependency_changes": [
+    {
+      "file": "setup.cfg",
+      "before": "install_requires =\n    qiskit==0.42",
+      "after": "install_requires =\n    qiskit>=1.0"
+    }
+  ],
+  "co_migration": [],
+  "developer_missed": [],
+  "developer_fix_issues": [],
+  "excluded_hunks": [
+    {
+      "file": "src/pqca/automaton.py",
+      "summary": "Adds `import qiskit.circuit`, type annotations of class attributes (state, frames, backend, update_instruction, update_circuit), and reformats line breaks in comprehensions. Type annotations and formatting only, unrelated to whether it works in the new version."
+    },
+    {
+      "file": "src/pqca/vector.py",
+      "summary": "Changes the type annotations of Vector (Iterable, `| None`), copies entries with list(), and adds an isinstance check to __eq__. Typing and hardening unrelated to Qiskit."
+    },
+    {
+      "file": "test/test_tessellation.py, test/test_update_frame.py",
+      "summary": "Adds `import pqca.exceptions`. It is already loaded by `from . import exceptions` in backend.py through pqca/__init__.py, so it is not needed in the new version either. An explicit import (for type checking), not a migration."
+    }
+  ]
+}
