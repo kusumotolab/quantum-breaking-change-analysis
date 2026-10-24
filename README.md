@@ -97,7 +97,7 @@ recommend the following order.
 1. Check the results of each RQ.
    - RQ1: `results/rq1/` (`bc_issues.csv`, `pair_summary.csv`)
    - RQ2: `results/rq2/` (`impact_*.csv`)
-   - RQ3: `results/rq3/` (`oracle/<id>.json`, `usage.csv`, `causes.csv`, `quality/summary.csv`)
+   - RQ3: `results/rq3/` (`oracle/<id>.json`, `usage.csv`, `causes.csv`, `quality/summary_by_model.csv`)
 
    The columns are described under "Outputs" in the section of each RQ.
 2. Inspect individual runs of RQ3 in `results/rq3/runs/<model>/<run>/`: the complete
@@ -383,7 +383,10 @@ for Stage 1 and `<task>__r<rep>` for Stage 2.
 | `results/rq3/causes.csv` | incorrect run (105) | How the run went wrong, whether Stage 1 listed the breaking change, the failing validation, whether the cause is quantum-specific or classical (`knowledge`), its category, and the basis. Two of the authors classified each run independently (Fleiss's kappa 0.817) and resolved the 14 disagreements through discussion; only the final classification is included |
 | `results/rq3/quality/dev_hunks.csv` | hunk of a developers' commit | Whether the hunk is part of the migration (from `ground_truth.json`), the basis of comparing the code |
 | `results/rq3/quality/summary.csv` | measure | The correct runs against the developers' migrations in size, complexity and maintainability (Wilcoxon signed-rank test with Holm's correction) |
-| `results/rq3/quality/patches.csv` | correct run | The value of each measure |
+| `results/rq3/quality/summary_by_model.csv` | model, per-task summary and measure | The same for each model, with a task's correct runs summarized by their minimum, median and maximum, and Holm's correction over the nine tests of the model |
+| `results/rq3/quality/patches.csv` | correct run | The value of each measure; `deprecation_sites` counts the deprecation warnings the migration adds at the lines it changes |
+| `results/rq3/quality/deprecations.csv` | patch, and each client before it | The deprecation warnings raised from the client's code when the validation commands run with every deprecation warning shown |
+| `results/rq3/quality/summary_supplementary.csv` | measure | The comparison of `summary.csv` for every other measure, the deprecation warnings among them (exploratory, not corrected) |
 
 ### Notes
 
@@ -396,7 +399,8 @@ for Stage 1 and `<task>__r<rep>` for Stage 2.
   Pylint 4.1.3 (astroid 4.3.4) and scipy 1.18.1 added (`results/rq3/quality/versions.json`),
   for example in the image `pybd-py:3.12`, as its usage says. Its `gumtree` step runs GumTree
   from a Docker image pinned by digest. Run this way, `measure` and `summary` give the included
-  `patches.csv`, `summary.csv` and `summary_supplementary.csv` again, byte for byte.
+  `patches.csv`, `summary.csv`, `summary_by_model.csv` and `summary_supplementary.csv` again,
+  byte for byte.
 
 ---
 

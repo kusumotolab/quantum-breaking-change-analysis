@@ -10,15 +10,21 @@
                 (build artifacts, files that running the client wrote), with why
     gumtree  -> judge_work/gumtree/*/actions.json       GumTree on the file pairs that measure left
                 there (run on the host, it needs Docker); then measure again to fill ast_actions
-    deprecations -> results/rq3/quality/deprecations.csv   each patch's validation commands run in a
-                fresh sandbox with every deprecation warning shown, and the warnings raised from
-                the client's code (run on the host, it needs Docker); then measure again
+    deprecations -> results/rq3/quality/deprecations.csv   each patch's validation commands, and the
+                client's before any patch (model "before"), run in a fresh sandbox with every
+                deprecation warning shown, and the warnings raised from the client's code (run on
+                the host, it needs Docker); then measure (or merge) again
+    merge    -> results/rq3/quality/patches.csv     deprecations.csv into it again, as measure does at
+                its end, without measuring
     summary  -> results/rq3/quality/summary.csv     the three measures the paper reports (PRIMARY), the
-                agent (both models' correct runs together; --by-model: each model) against the
-                developers: the tasks with a correct run, the developer's and the agent's medians
-                (the agent's per task: the median of its correct runs), how many runs are above,
-                equal to and below the developer, the Wilcoxon signed-rank test over the tasks with
-                the matched-pairs rank-biserial correlation, and Holm's correction over the three
+                agent (both models' correct runs together) against the developers: the tasks with
+                a correct run, the developer's and the agent's medians (the agent's per task: the
+                median of its correct runs), how many runs are above, equal to and below the
+                developer, the Wilcoxon signed-rank test over the tasks with the matched-pairs
+                rank-biserial correlation, and Holm's correction over the three
+                results/rq3/quality/summary_by_model.csv   the same for each model, its correct runs
+                of a task summarized by their minimum, median and maximum (per_task), and Holm's
+                correction over the nine tests of the model (the paper's table)
                 results/rq3/quality/summary_supplementary.csv   the same for every other measure
                 (SUPPLEMENTARY), exploratory and not corrected
 
@@ -48,6 +54,7 @@ PATCHES = q.QUALITY / "patches.csv"
 LEFT_OUT = q.QUALITY / "left_out.csv"
 SUMMARY = q.QUALITY / "summary.csv"
 SUMMARY_SUPP = q.QUALITY / "summary_supplementary.csv"
+SUMMARY_BY_MODEL = q.QUALITY / "summary_by_model.csv"
 CACHE = JUDGE_WORK / "quality_cache.json"
 TASKS = [f"{i:02d}" for i in range(1, 23)]
 
@@ -136,19 +143,48 @@ def gumtree(args) -> None:
                     "--entrypoint", "sh", q.GUMTREE_IMAGE, "-c", loop], check=True)
 
 
+def patch_regions(model: str, run: str, task: str) -> list:
+    """The hunks of a patch, as the lines they touch on either side (q.hunk_regions)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        if model == "developer":
+            q.developer_tree(task, tmp / "tree")
+        else:
+            q.agent_tree(model, run, tmp / "tree")
+        return q.hunk_regions(q.INPUT / task / "client", tmp / "tree", tmp)
+
+
 def merge_deprecations(rows: list) -> None:
-    """deprecations.csv into the patches' rows: the deprecation sites and messages raised from the
-    client's code, blank where the validation commands did not all pass (less of the code ran)."""
+    """deprecations.csv into the patches' rows: the deprecation sites and messages the patch adds
+    (q.added_warnings, against the client before it), and those raised from anywhere in the
+    client's code (_all)."""
     if not q.DEPRECATIONS.is_file():
         return
     with q.DEPRECATIONS.open(encoding="utf-8", newline="") as fh:
         dep = {(r["model"], r["run"]): r for r in csv.DictReader(fh)}
+    sites = {k: [tuple(s) for s in json.loads(r["warnings"])] for k, r in dep.items()}
     for r in rows:
         d = dep.get((r["model"], r["run"]))
-        ran = bool(d) and d["status"] == "ran"
         r["warnings_status"] = d["status"] if d else ""
-        r["deprecation_sites"] = d["deprecation_sites"] if ran else ""
-        r["deprecation_messages"] = d["deprecation_messages"] if ran else ""
+        if not d or ("before", r["task"]) not in dep:
+            for k in ("deprecation_sites", "deprecation_messages", "deprecation_sites_all", "deprecation_messages_all"):
+                r[k] = ""
+            continue
+        added = q.added_warnings(sites[("before", r["task"])], sites[(r["model"], r["run"])],
+                                 patch_regions(r["model"], r["run"], r["task"]))
+        r["deprecation_sites"] = len(added)
+        r["deprecation_messages"] = len({(c, m) for c, _, _, m in added})
+        r["deprecation_sites_all"] = d["deprecation_sites"]
+        r["deprecation_messages_all"] = d["deprecation_messages"]
+
+
+def merge(args) -> None:
+    """deprecations.csv into patches.csv again, without measuring."""
+    with PATCHES.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    merge_deprecations(rows)
+    write_rows(PATCHES, rows)
+    print(f"{PATCHES}: {len(rows)} patches")
 
 
 def deprecations(args) -> None:
@@ -162,6 +198,7 @@ def deprecations(args) -> None:
     tasks = args.task or TASKS
     with PATCHES.open(encoding="utf-8", newline="") as fh:     # the patches measure took (the correct runs)
         jobs = [(r["model"], r["run"], r["task"]) for r in csv.DictReader(fh) if r["task"] in tasks]
+    jobs += [("before", task, task) for task in sorted({j[2] for j in jobs})]
     jobs = [j for j in jobs if (j[0], j[1]) not in done]
 
     def one(job):
@@ -200,8 +237,9 @@ def value(r: dict, key: str) -> str:
     return r.get(key, "")
 
 
-def compare(rows: list, dev: dict, models, keys, group: str) -> list:
-    """Per measure, the runs of models against the developers' migrations, paired by task."""
+def compare(rows: list, dev: dict, models, keys, group: str, per_task_value=statistics.median) -> list:
+    """Per measure, the runs of models against the developers' migrations, paired by task (a task's
+    runs summarized by per_task_value)."""
     from scipy.stats import wilcoxon
     out = []
     runs = [r for r in rows if r["model"] in models]
@@ -215,7 +253,7 @@ def compare(rows: list, dev: dict, models, keys, group: str) -> list:
             per_task.setdefault(r["task"], []).append(a)
             above[0 if a > d else 1 if a == d else 2] += 1
         tasks = sorted(per_task)
-        ag = [statistics.median(per_task[t]) for t in tasks]
+        ag = [per_task_value(per_task[t]) for t in tasks]
         dv = [float(value(dev[t], key)) for t in tasks]
         diffs = [a - d for a, d in zip(ag, dv)]
         p = round(float(wilcoxon(ag, dv, zero_method="wilcox").pvalue), 4) if any(diffs) else ""
@@ -252,19 +290,25 @@ def summary(args) -> None:
     with PATCHES.open(encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
     dev = {r["task"]: r for r in rows if r["model"] == "developer"}
-    # the agent against the developers, both models' correct runs together;
-    # --by-model splits them as the RQ3 results do
-    groups = {m: (m,) for m in q.MODELS} if args.by_model else {"agent": q.MODELS}
-    primary, supplementary = [], []
-    for group, models in groups.items():
-        rows_p = compare(rows, dev, models, PRIMARY, group)
-        holm(rows_p)
-        primary += rows_p
-        supplementary += compare(rows, dev, models, SUPPLEMENTARY, group)
+    # the agent against the developers, both models' correct runs together
+    primary = compare(rows, dev, q.MODELS, PRIMARY, "agent")
+    holm(primary)
+    supplementary = compare(rows, dev, q.MODELS, SUPPLEMENTARY, "agent")
+    # each model, as the paper's table: a task's correct runs summarized by their minimum, median
+    # and maximum, which shows runs that change much more or much less than the median one
+    by_model = []
+    for model in q.MODELS:
+        tests = [{"group": r["group"], "per_task": name, **r}
+                 for name, f in (("min", min), ("median", statistics.median), ("max", max))
+                 for r in compare(rows, dev, (model,), PRIMARY, model, f)]
+        holm(tests)
+        by_model += tests
     write_rows(SUMMARY, primary)
     write_rows(SUMMARY_SUPP, supplementary)
+    write_rows(SUMMARY_BY_MODEL, by_model)
     print(f"{SUMMARY}: {len(primary)} rows (Holm over {len(PRIMARY)} measures); "
-          f"{SUMMARY_SUPP}: {len(supplementary)} rows (exploratory, not corrected)")
+          f"{SUMMARY_SUPP}: {len(supplementary)} rows (exploratory, not corrected); "
+          f"{SUMMARY_BY_MODEL}: {len(by_model)} rows (Holm over each model's {len(by_model) // len(q.MODELS)})")
 
 
 def main() -> None:
@@ -279,12 +323,12 @@ def main() -> None:
     d = sub.add_parser("deprecations")
     d.add_argument("--task", action="append")
     d.add_argument("--jobs", type=int, default=3)
-    sm = sub.add_parser("summary")
-    sm.add_argument("--by-model", action="store_true", help="each model against the developers")
+    sub.add_parser("merge")
+    sub.add_parser("summary")
     args = ap.parse_args()
     warnings.simplefilter("ignore", SyntaxWarning)         # the clients' invalid escapes, as ast parses them
     {"hunks": hunks, "measure": measure, "gumtree": gumtree, "deprecations": deprecations,
-     "summary": summary}[args.cmd](args)
+     "merge": merge, "summary": summary}[args.cmd](args)
 
 
 if __name__ == "__main__":

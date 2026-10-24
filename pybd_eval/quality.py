@@ -37,8 +37,10 @@ The measures, per patch (MEASURES lists them with their sources):
               calls, so it rises whenever execute() is replaced by transpile() + run()
   deprecated  the deprecation warnings (Deprecation, PendingDeprecation, Future) that Python
               attributes to the client's code while the task's validation commands run on the
-              patched tree in a fresh sandbox of the new environment (run_with_warnings()): calls
-              the migration leaves to APIs the new version already deprecates
+              patched tree in a fresh sandbox of the new environment (run_with_warnings()) that the
+              patch adds: per hunk, those at its lines beyond the ones the client raised there before
+              the patch (added_warnings(); _all: anywhere in the client's code): calls the migration
+              makes to APIs the new version already deprecates
   files       the files changed, added and deleted against the developer's migration
               (precision, recall, Jaccard), test files the developer did not touch, lock files
 
@@ -52,6 +54,7 @@ the evidence). A decision written by hand (its reason starts "by hand") survives
 `hunks`, and overrides the rule where a person decided otherwise (task 03's tests, 2026-10-18).
 """
 import ast
+import collections
 import csv
 import fnmatch
 import hashlib
@@ -879,6 +882,7 @@ WARN_ENV = "always::DeprecationWarning,always::PendingDeprecationWarning,always:
 WARNING_LINE = re.compile(r"^\s*(?P<file>[^\s:][^:\n]*):(?P<line>\d+): "
                           r"(?P<cat>\w*(?:DeprecationWarning|FutureWarning)): (?P<msg>.*)$", re.M)
 LIBRARY_PATH = re.compile(r"site-packages|dist-packages|^/usr/|^/venv/|^/opt/|^<")
+CLIENT_ROOT = "/w/"            # where the sandbox mounts the client's tree (benchmark.py)
 DEP_HEAD = ["model", "run", "task", "status", "environment", "commands", "commands_failed",
             "deprecation_sites", "deprecation_messages", "warnings"]
 
@@ -894,12 +898,54 @@ def client_warnings(text: str) -> list:
     return out
 
 
+def hunk_regions(before: Path, after: Path, work: Path) -> list:
+    """[(old path, its lines, new path, its lines)] per hunk of the change from before to after: the
+    lines the hunk removes and adds (where it removes or adds none, its place), with NEAR lines of
+    slack (a warning may point at another line of the statement the hunk edits)."""
+    vb, va = work / "vb", work / "va"
+    view(before, vb)
+    view(after, va)
+    out = []
+    for f in parse_u0(git_diff(Path("vb"), Path("va"), work), strip=2):
+        for h in f["hunks"]:
+            old = site_lines([n for n, _ in h["removed"]] or [h["old"]]) if f["old"] else set()
+            new = site_lines([n for n, _ in h["added"]] or [h["new"]]) if f["new"] else set()
+            out.append((f["old"], old, f["new"], new))
+    return out
+
+
+def added_warnings(before: list, after: list, regions: list) -> list:
+    """The client warnings (category, file, line, message) of after that a change adds: per file,
+    those at the lines its hunks add (hunk_regions) beyond the ones with the same category and
+    message that before has at the lines they remove (per file, not per hunk: the slack of
+    neighbouring hunks overlaps)."""
+    old, new = collections.defaultdict(set), collections.defaultdict(set)
+    for old_path, old_lines, new_path, new_lines in regions:
+        if old_path:
+            old[old_path] |= old_lines
+        if new_path:
+            new[new_path] |= new_lines
+    added = []
+    for path, lines in new.items():
+        left = collections.Counter((s[0], s[3]) for s in before
+                                   if s[1] == CLIENT_ROOT + path and s[2] in old.get(path, ()))
+        for s in after:
+            if s[1] == CLIENT_ROOT + path and s[2] in lines:
+                if left[(s[0], s[3])]:
+                    left[(s[0], s[3])] -= 1
+                else:
+                    added.append(s)
+    return added
+
+
 def run_with_warnings(model: str, run: str, task: str, work: Path) -> dict:
     """Run the task's validation commands on a patch's tree (the developer's migration, or a
-    correct run) in a fresh sandbox of the new environment, every deprecation warning shown, and
+    correct run) or on the client before either (model "before": what a patch adds is measured
+    against it) in a fresh sandbox of the new environment, every deprecation warning shown, and
     count the ones raised from the client's code. The run gets the before_new environment and the
     installs it declared, as its rerun did (rerun.json); the developer's migration gets the
-    after_new environment, the one the developer's own fix ran in (some fixes add a package)."""
+    after_new environment, the one the developer's own fix ran in (some fixes add a package); the
+    client before them gets before_new."""
     import copy
     from . import judge
     task_spec = json.loads((ROOT / "data" / "rq3" / "tasks" / f"{task}.json").read_text(encoding="utf-8"))
@@ -911,6 +957,9 @@ def run_with_warnings(model: str, run: str, task: str, work: Path) -> dict:
         developer_tree(task, tree)
         p["sandbox"] = copy.deepcopy(judge.plan(task_spec, "after_new")["sandbox"])
         extra, env = [], "after_new"
+    elif model == "before":
+        copy_tree(INPUT / task / "client", tree)
+        extra, env = [], "before_new"
     else:
         agent_tree(model, run, tree)
         extra = json.loads((ARCHIVE / model / run / "rerun.json").read_text()).get("extra_installs") or []
