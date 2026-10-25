@@ -80,9 +80,9 @@ Following the open science policy of MSR, the package provides:
     ├── rq1/                  the breaking changes, the comparison with AexPy, the precision sample
     ├── rq2/                  the reach per breaking change, per client and per release pair
     └── rq3/                  the records of the runs (runs/), the benchmark reproduced (reference/), the
-                              oracle's labels (oracle/), cost and time, the causes of incorrect runs,
-                              the code of the migrations (quality/), and the checks behind the causes
-                              (notes/checks/)
+                              oracle's labels (oracle/), cost and time, the causes of the runs without a
+                              correct migration, the code of the migrations (quality/), and the checks
+                              behind the causes (notes/checks/)
 ```
 
 Not in the package, and created at the root when the scripts run: `repos/` (the library
@@ -380,7 +380,7 @@ for Stage 1 and `<task>__r<rep>` for Stage 2.
 | `results/rq3/oracle/<id>.json` | task | The oracle's label of each validated run, with what its checks observed |
 | `results/rq3/usage.csv` | run | Tokens, cost, the agent's and the API's time, turns |
 | `results/rq3/usage_summary.csv` | model and unit | The mean of a Stage 1, a Stage 2, and one migration |
-| `results/rq3/causes.csv` | incorrect run (105) | How the run went wrong, whether Stage 1 listed the breaking change, the failing validation, whether the cause is quantum-specific or classical (`knowledge`), its category, and the basis. Two of the authors classified each run independently (Fleiss's kappa 0.817) and resolved the 14 disagreements through discussion; only the final classification is included |
+| `results/rq3/causes.csv` | run without a correct migration (105) | How the run went wrong, whether Stage 1 listed the breaking change, the failing validation, whether the cause is quantum-specific or classical (`knowledge`), its category, and the basis. Two of the authors classified each run independently (Fleiss's kappa 0.817) and resolved the 14 disagreements through discussion; only the final classification is included |
 | `results/rq3/quality/dev_hunks.csv` | hunk of a developers' commit | Whether the hunk is part of the migration (from `ground_truth.json`), the basis of comparing the code |
 | `results/rq3/quality/summary.csv` | measure | The correct runs against the developers' migrations in size, complexity and maintainability (Wilcoxon signed-rank test with Holm's correction) |
 | `results/rq3/quality/summary_by_model.csv` | model, per-task summary and measure | The same for each model, with a task's correct runs summarized by their minimum, median and maximum, and Holm's correction over the nine tests of the model |

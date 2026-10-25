@@ -153,7 +153,7 @@ python scripts/rq3/summarize_usage.py          # tokens, cost and time
 python scripts/rq3/patch_quality.py hunks      # then measure, gumtree, deprecations, measure, summary
                                                # (in an environment with radon, complexipy, Pylint, scipy)
 python scripts/rq3/probe.py <task> results/rq3/notes/checks/<check> orig dev <model>/<run>
-                                               # a check behind the causes of the incorrect runs
+                                               # a check behind the causes of the runs without a correct migration
 ```
 
 `run_task.py` skips a step already done, and stops at a failed one. After an infrastructure

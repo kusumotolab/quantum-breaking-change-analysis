@@ -41,7 +41,7 @@ name "Parameter Reordering" of Zhang Table II as is.
 | `method_removal` | A public function or method disappears | 3 Method Removal | `RemoveFunction` / `RemoveMethod` |
 | `required_param_addition` | A parameter without a default is added. Earlier calls now lack an argument | 5 Required Parameter Addition | `AddRequiredParameter` |
 | `required_param_removal` | A parameter without a default is removed. Calls that passed it no longer go through | 6 Required Parameter Removal | `RemoveRequiredParameter` |
-| `param_reordering` | Parameters present on both sides swap positions. A positional call binds to a different parameter | 7 Parameter Reordering | `MoveParameter` |
+| `param_reordering` | A parameter present on both sides changes position, including when another parameter is inserted before it or removed. A positional call binds to a different parameter | 7 Parameter Reordering | `MoveParameter` |
 | `optional_param_addition` | A parameter with a default is added | 8 Optional Parameter Addition | `AddOptionalParameter` |
 | `optional_param_removal` | A parameter with a default is removed | 9 Optional Parameter Removal | `RemoveOptionalParameter` |
 | `default_value_addition` | A required parameter gets a default | 10 Parameter Default Value Addition | `AddParameterDefault` |

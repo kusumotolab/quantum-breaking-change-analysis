@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 """Run one probe on several sides of a task, each in a fresh container, and print the outputs.
 
-This is how the checks in results/rq3/notes/checks/ were run (the causes of the incorrect runs rest on them).
+This is how the checks in results/rq3/notes/checks/ were run (the causes of the runs without a
+correct migration rest on them).
 A side is one of
 
     orig            the client before the migration (subjects/<task>/before) in the old environment
