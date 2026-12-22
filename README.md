@@ -504,7 +504,7 @@ If you use this package, please cite the paper and record the Git commit you use
 
 ```bibtex
 @unpublished{ohto2026quantum,
-  author = {Ohto, Haruto and Ishimoto, Yuta and Matsumoto, Shinsuke and Kusumoto, Shinji},
+  author = {Ohto, Haruto and Ishimoto, Yuta and Kusumoto, Shinji},
   title  = {Understanding {API} Breaking Changes in Quantum Software: From Empirical Analysis to Agentic Migration},
   year   = {2026},
   note   = {Manuscript}
