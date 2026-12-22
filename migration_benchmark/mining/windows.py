@@ -21,7 +21,8 @@ bytecode), with two changes that are marked below.
   carets, Pipfile tables, extras and qiskit-terra are seen too; `kind` records
   the operator (==, ~=, range), and nothing is treated as exact unless it is.
 
-usage: python rq3/windows.py [--workers N] [--limit N] [--repo OWNER/NAME]
+usage: python migration_benchmark/mining/windows.py [--workers N] [--limit N]
+                                                    [--repo OWNER/NAME] [--out FILE]
 """
 import argparse
 import csv
@@ -42,7 +43,7 @@ import trees  # noqa: E402
 
 warnings.filterwarnings("ignore", category=SyntaxWarning)
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT.parent / "rq3_work"
 MANIFEST = re.compile(r"(^|/)(requirements[\w.-]*\.txt|setup\.py|setup\.cfg|pyproject\.toml|"
                       r"environment\.ya?ml|Pipfile)$", re.I)
@@ -144,7 +145,7 @@ _MODS = None
 def trees_modules(project):
     global _MODS
     if _MODS is None:
-        m = pd.read_csv(ROOT / "data" / "corpus" / "library_modules.csv")
+        m = pd.read_csv(ROOT / "data" / "rq1" / "library_modules.csv")
         _MODS = {p: list(g["module"]) for p, g in m.groupby("project")}
     return _MODS[project]
 

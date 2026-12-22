@@ -9,7 +9,8 @@ entries are run once more. The window reproduces when
   2  B fails with the exception B had (breaks), or prints what B printed (silent)
   3  C runs (when the harness had C running)
 
-usage: python rq3/replay.py [--tools DIR] ID [ID ...]   -> rq3_work/replay/<ID>/
+usage: python migration_benchmark/mining/replay.py [--tools DIR] ID [ID ...]
+       -> rq3_work/replay/<last part of ID>/
        (an ID is a window under runs/, or a directory under rq3_work such as pilot_v7/<subject>)
 """
 import argparse
@@ -22,7 +23,7 @@ import compare  # noqa: E402
 import harness  # noqa: E402
 import trees  # noqa: E402
 
-WORK = Path(__file__).resolve().parent.parent.parent / "rq3_work"
+WORK = Path(__file__).resolve().parents[3] / "rq3_work"
 SIDES = (("A", "A_before_old", "before_sha"), ("B", "B_before_new", "before_sha"), ("C", "C_after_new", "after_sha"))
 
 
@@ -86,7 +87,7 @@ def replay(wid, outroot):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tools", type=Path, help="in-container tools with lock mode (default: rq3/incontainer)")
+    ap.add_argument("--tools", type=Path, help="in-container tools with lock mode (default: incontainer/ beside this file)")
     ap.add_argument("ids", nargs="+")
     a = ap.parse_args()
     if a.tools:

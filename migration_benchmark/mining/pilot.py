@@ -5,7 +5,7 @@ harness before it is trusted with windows nobody has looked at. It must find,
 among others, that GregDMeyer/quantum-advantage does not break, and that the
 EngiOptiQA break sits in a third-party plug-in.
 
-usage: python rq3/pilot.py [--jobs N] [ids...]
+usage: python migration_benchmark/mining/pilot.py [--jobs N] [ids...]
 """
 import argparse
 import csv
@@ -20,7 +20,7 @@ import harness  # noqa: E402
 import manifests  # noqa: E402
 import trees  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT.parent / "rq3_work" / "pilot_v7"
 
 

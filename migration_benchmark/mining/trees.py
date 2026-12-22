@@ -10,7 +10,7 @@ import subprocess
 import time
 from pathlib import Path
 
-WORK = Path(__file__).resolve().parent.parent.parent / "rq3_work"
+WORK = Path(__file__).resolve().parents[3] / "rq3_work"
 
 
 ENV = {"GIT_TERMINAL_PROMPT": "0", "PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp")}

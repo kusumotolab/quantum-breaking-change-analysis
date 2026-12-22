@@ -1,15 +1,47 @@
 # How the benchmark was mined
 
-The code that mined the 22 tasks of this benchmark from the client repositories of RQ2, and
-the records it left. Using the benchmark needs none of it; it is here so that the selection
-can be traced.
+These scripts selected the 22 benchmark tasks from the RQ2 client repositories. The
+records of each step are in `records/`. You can use the [published tasks](../README.md)
+and analyse the saved results without running the mining scripts.
 
-The code is kept as it was when it last ran (the package `rq3/` at the repository's root, git
-commit `41dc8539^`), except that the text it writes is in English, as the benchmark's files
-are: `publish.py` writes the shipped `RUN.md` of every task but 22, which was added by hand.
-It does not run as is: it read and wrote an intermediate store beside
-the repository (`../rq3_work/`, about 79 GB of repository mirrors and commit trees), which was
-deleted once the benchmark was published.
+## Check the inputs offline
+
+Run the following commands from the repository root with Python 3.11 or later.
+
+```sh
+python -m pip install -r requirements.txt
+python migration_benchmark/mining/test_inputs.py
+```
+
+The tests reconstruct the population from `data/rq2/clients_final.csv` and compare it
+with `records/population.csv` (8,986 rows across 5,662 repositories). They also check
+the module names in `data/rq1/library_modules.csv` and repeat the lookup of breaking
+changes in `results/rq1/bc_issues.csv` for the recorded candidates. Once the Python
+dependencies are installed, the tests need no network access, GitHub account or Docker.
+
+## Repeat the mining
+
+The scripts locate the package from their own files. They share `../rq3_work/` next to
+the repository. The original mirrors and commit trees occupied about 79 GB and were
+deleted after publication. Step 1 fetches the histories again, so the commits available
+today can differ from the ones in the records. Use the default work directory throughout.
+
+Step 1 needs Git and an authenticated GitHub CLI (`gh`). Step 3 needs Docker. Build the
+images from the repository root before running the harness.
+
+```sh
+for py in 3.7 3.8 3.9 3.10 3.11 3.12
+do
+  docker build --build-arg PY="$py" -t "rq3v3-py:$py" migration_benchmark/tools
+done
+```
+
+The harness maps import names to distributions using `MOD2DIST` in `harness.py`. If
+available, `../rq3_work/pip_name_map.json` supplies additional entries under `PIP_NAME`.
+The package does not include this optional map.
+
+`publish.py` writes to `migration_benchmark/subjects/` and `migration_benchmark/index.csv`.
+Use a separate checkout to preserve the shipped tasks. Task 22's `RUN.md` was written by hand.
 
 ## The steps
 

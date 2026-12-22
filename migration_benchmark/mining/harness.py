@@ -36,11 +36,10 @@ import trees
 
 warnings.filterwarnings("ignore", category=SyntaxWarning)   # client sources with bad escapes
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT.parent / "rq3_work"
 TOOLS = Path(__file__).resolve().parent / "incontainer"
-# bookworm-based (glibc 2.36); see rq3_work/images/Dockerfile. 3.7 because
-# the 2019-20 windows pin wheels that stop there (tensorflow 2.1, torch 1.3+cpu)
+# The bookworm images (glibc 2.36) use migration_benchmark/tools/Dockerfile.
 IMAGES = {v: f"rq3v3-py:{v}" for v in ("3.7", "3.8", "3.9", "3.10", "3.11", "3.12")}
 # What importing the library means, per distribution; layouts newest first
 # (qiskit-aer before 0.11 lived at qiskit.providers.aer). Each side checks that
@@ -58,7 +57,7 @@ TARGET_MODULES = {
 PY_RELEASED = {"3.7": "2018-06-27", "3.8": "2019-10-14", "3.9": "2020-10-05", "3.10": "2021-10-04",
                "3.11": "2022-10-24", "3.12": "2023-10-02"}
 
-_mods = pd.read_csv(ROOT / "data" / "corpus" / "library_modules.csv")
+_mods = pd.read_csv(ROOT / "data" / "rq1" / "library_modules.csv")
 MODULES = {p: sorted(set(g["module"])) for p, g in _mods.groupby("project")}
 
 MOD2DIST = {
@@ -85,8 +84,7 @@ MOD2DIST = {
 
 # The first pipeline's import -> distribution map (benchmark_runner.PIP_NAME, recovered
 # from its bytecode), merged under ours.
-_PIP_NAME = Path("/tmp/claude-1000/-home-usr-workspace-quantum-breaking-change-analysis/"
-                 "5882e7ee-3840-4a12-a3ba-cadd50159905/scratchpad/pyc_archaeology/pip_name_map.json")
+_PIP_NAME = WORK / "pip_name_map.json"
 if _PIP_NAME.exists():
     for k, v in json.loads(_PIP_NAME.read_text())["PIP_NAME"].items():
         if "<" not in v:

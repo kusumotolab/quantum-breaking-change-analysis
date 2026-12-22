@@ -2,7 +2,7 @@
 the declared version, when the window's later commits carry unrelated work
 (amazon-braket-examples #306: the bump commit itself is the one-line fix).
 
-usage: python rq3/narrow.py ID [ID ...]   -> rq3_work/narrow/<ID>/
+usage: python migration_benchmark/mining/narrow.py ID [ID ...]   -> rq3_work/narrow/<ID>/
 """
 import csv
 import sys

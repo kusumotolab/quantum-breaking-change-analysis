@@ -1,8 +1,9 @@
 """Write a confirmed window into migration_benchmark/ (subject format 2: locks).
 
-A window is written only when its lock replay reproduced (rq3_work/replay/<name>/
-replay.json): the harness found it, the manual pass accepted it, and the shipped
-locks alone give 1 runs / 2 breaks / 3 resolved again.
+A window is written only when its lock replay reproduced
+(rq3_work/replay/<SRC's last part>/replay.json): the harness found it, the manual
+pass accepted it, and the shipped locks alone give 1 runs / 2 breaks / 3 resolved
+again.
 
   subjects/<id>/before, after   the commits' trees (kept as they are when present)
   subjects/<id>/locks/          before_old.txt, before_new.txt, after_new.txt: what
@@ -16,7 +17,7 @@ Subjects are numbered 001, 002, ... in the order they are confirmed, and a numbe
 is never reused; `name` (the window id, or the first benchmark's id) is what
 finds a subject again.
 
-usage: python rq3/publish.py SRC NAME KIND NOTE
+usage: python migration_benchmark/mining/publish.py SRC NAME KIND NOTE
   SRC   the run under rq3_work (runs/<window>, pilot_v7/<subject>, narrow/<window>)
   NAME  the subject's name: the window id for a new subject
   KIND  stops working | results change
@@ -37,7 +38,7 @@ import compare  # noqa: E402
 import harness  # noqa: E402
 import trees  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT.parent / "rq3_work"
 BENCH = ROOT / "migration_benchmark"
 SIDES = (("before_old", "A_before_old", "before_sha"), ("before_new", "B_before_new", "before_sha"),

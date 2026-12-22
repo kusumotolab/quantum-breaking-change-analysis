@@ -1,6 +1,6 @@
 """Fetch the history of every repository in the RQ3 population.
 
-The population is every (project, repository) row of data/clients_final.csv
+The population is every (project, repository) row of data/rq2/clients_final.csv
 whose manifest names the library with a version operator (manifest_spec is not
 empty): 8,986 rows over 5,662 repositories, the same set the first pipeline
 started from.
@@ -10,7 +10,7 @@ fetched on demand later, and only for the dependency manifests and the two
 trees of each window, so the full history of 5,662 repositories does not have
 to sit on disk.
 
-usage: python rq3/fetch_history.py [--work DIR] [--workers N] [--limit N]
+usage: python migration_benchmark/mining/fetch_history.py [--work DIR] [--workers N] [--limit N]
 """
 import argparse
 import csv
@@ -23,12 +23,12 @@ from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_WORK = ROOT.parent / "rq3_work"
 GH = shutil.which("gh") or "gh"
 
 
-def population(path=ROOT / "data" / "clients_final.csv"):
+def population(path=ROOT / "data" / "rq2" / "clients_final.csv"):
     d = pd.read_csv(path, low_memory=False)
     spec = d["manifest_spec"].fillna("").astype(str).str.strip()
     return d[spec != ""][["project", "client_repo", "url", "manifest_spec"]]

@@ -15,7 +15,7 @@ from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
-CACHE = Path(__file__).resolve().parent.parent.parent / "rq3_work" / "pypi"
+CACHE = Path(__file__).resolve().parents[3] / "rq3_work" / "pypi"
 
 
 def releases(dist):

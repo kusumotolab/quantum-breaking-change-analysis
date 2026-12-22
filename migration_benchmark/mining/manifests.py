@@ -1,6 +1,6 @@
 """What a repository declares about its dependencies, read from its manifests.
 
-The manifest names are RQ2's (scripts/verify_clients.py, MANIFESTS), so the
+The manifest names are RQ2's (scripts/rq2/verify_clients.py, MANIFESTS), so the
 population and the windows are read from the same files.
 
 Two questions are answered here:

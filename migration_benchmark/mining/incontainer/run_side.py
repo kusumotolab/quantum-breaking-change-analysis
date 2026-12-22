@@ -3,7 +3,7 @@
 Kept compatible with Python 3.8: it runs on the image's interpreter, which may
 be the oldest one we support.
 
-Input  /spec/job.json   (written by rq3/harness.py on the host)
+Input  /spec/job.json   (written by harness.py on the host)
        /src             the commit's tree, read-only; copied to /w
 Output /out/result.json
        /out/freeze_declared.txt  name==version of everything the declaration resolved to
@@ -263,7 +263,7 @@ def build_env():
     if rc:
         res["notes"].append("seed failed: " + " ".join(err.split())[-200:])
     if JOB.get("lock"):
-        # replay (rq3/replay.py): the side's recorded lock, exactly, and nothing
+        # replay (replay.py): the side's recorded lock, exactly, and nothing
         # resolved anew
         with open("/tmp/lock.txt", "w") as fh:
             fh.write("".join(l + "\n" for l in JOB["lock"]))

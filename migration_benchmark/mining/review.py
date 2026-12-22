@@ -5,7 +5,7 @@ silent. A card shows what broke and where, whether the developer's after tree
 runs, how large the before->after change is (all files, and .py/.ipynb only),
 and whatever the environment needed beyond the declaration.
 
-usage: python rq3/review.py [--all] [--verdict V] > cards.md
+usage: python migration_benchmark/mining/review.py [--all] [--verdict V] > cards.md
 """
 import argparse
 import csv
@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import trees  # noqa: E402
 
-WORK = Path(__file__).resolve().parent.parent.parent / "rq3_work"
+WORK = Path(__file__).resolve().parents[3] / "rq3_work"
 CANDIDATE = ("breaks:client", "breaks:target", "silent")
 
 

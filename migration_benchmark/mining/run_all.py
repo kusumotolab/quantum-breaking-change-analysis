@@ -4,7 +4,8 @@ Determinate means the before side declares the library with `==` or `~=` (the
 first pipeline's 522). A window already holding a window.json is skipped, so an
 interrupted run resumes where it stopped.
 
-usage: python rq3/run_all.py [--jobs N] [--limit N] [--kinds ==,~=] [--first FILE] [--summarise]
+usage: python migration_benchmark/mining/run_all.py [--jobs N] [--limit N] [--kinds ==,~=]
+                                                    [--windows FILE] [--first FILE] [--summarise]
 
 --first FILE: window ids, one per line, run before the others in that order
 (the candidates of earlier runs, so the benchmark's floor is known first).
@@ -20,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import harness  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT.parent / "rq3_work"
 RUNS = WORK / "runs"
 

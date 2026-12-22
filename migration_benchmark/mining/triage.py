@@ -15,7 +15,7 @@ that triage.csv does not hold yet:
             repository (a fork carries its upstream's commits)
   recheck   the verdict recomputed with the current compare.py
 
-usage: python rq3/triage.py   (appends to rq3_work/triage.csv and triage.md)
+usage: python migration_benchmark/mining/triage.py   (appends to rq3_work/triage.csv and triage.md)
 """
 import csv
 import json
@@ -31,7 +31,7 @@ import harness  # noqa: E402
 import review  # noqa: E402
 import trees  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT.parent / "rq3_work"
 RUNS = WORK / "runs"
 OUT_CSV, OUT_MD = WORK / "triage.csv", WORK / "triage.md"
@@ -60,7 +60,8 @@ def rq1_mentions(project, old, new, name):
     """Release pairs of `project` inside [old, new] whose BC messages mention name."""
     global _RQ1
     if _RQ1 is None:
-        _RQ1 = list(csv.DictReader(open(ROOT / "results" / "rq1" / "bc_issues.csv")))
+        with (ROOT / "results" / "rq1" / "bc_issues.csv").open(newline="") as issues:
+            _RQ1 = list(csv.DictReader(issues))
     lo, hi = ver(old), ver(new)
     if not lo or not hi:
         return ""
