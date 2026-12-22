@@ -3,29 +3,28 @@
 ![Requires Docker](https://img.shields.io/badge/Requires-Docker-blue?logo=docker)
 ![Requires Python 3.12](https://img.shields.io/badge/Requires-Python%203.12-blue?logo=python)
 
+[Quick start](#quick-start) · [Citation](#citation) · [Licensing](#subject-programs-and-licensing) · [Contact](#contact)
+
 ## Overview
 
-This repository is the replication package of our study of API breaking changes in quantum
-software libraries. It contains the tools, data and results of the three research questions,
-and the steps to produce the results again.
+This package contains the tools, data and results for our study of API breaking changes
+in quantum software libraries. Each section describes how to reproduce one part of the study.
 
-- **RQ1 (libraries)**: detect the breaking changes between the two releases of each of 573
-  release pairs of 18 quantum software libraries, by comparing the ASTs of the source at the
-  two release commits.
-- **RQ2 (clients)**: measure how far these breaking changes can reach into 15,228 client
-  repositories on GitHub, by resolving the clients' imports to fully qualified names.
-- **RQ3 (migration)**: on a benchmark of 22 migration tasks built from real client commits
-  that broke on a library upgrade, migrate the clients with PyBDUpdater, our port of
-  BDUpdater (Xia et al., FSE 2026) to Python, five times per task with each of two models
-  (Claude Sonnet 5.5 and Claude Haiku 5.5): 430 runs in all.
+- **RQ1 (libraries)** compares the abstract syntax trees of 573 release pairs across
+  18 quantum software libraries to detect potentially breaking API changes.
+- **RQ2 (clients)** estimates how many of 15,228 GitHub repositories each change could
+  affect by resolving clients' imports and references to fully qualified names.
+- **RQ3 (migration)** evaluates PyBDUpdater, our Python port of BDUpdater (Xia et al.,
+  FSE 2026), on 22 migration tasks. Claude Sonnet 5.5 and Claude Haiku 5.5 each attempted
+  every task five times. The archive contains 210 runs that identified breaking changes
+  (Stage 1) and 220 migration attempts (Stage 2).
 
-The layout is the one used in the experiments. The scripts read and write paths relative to
-the root of the repository (`data/`, `results/`, `repos/`, `clients/`), so run them from the
-root without moving files.
+Run the commands from the repository root. The scripts use relative paths under
+`data/`, `results/`, `repos/` and `clients/`.
 
 ## Artifact Summary
 
-Following the open science policy of MSR, the package provides:
+The package includes the following materials.
 
 - **Code that retrieves the data**
   - RQ1: clones the libraries and reads the source at each release commit
@@ -53,6 +52,8 @@ Following the open science policy of MSR, the package provides:
 ```text
 .
 ├── README.md
+├── CITATION.cff              citation metadata for the package and paper
+├── THIRD_PARTY-NOTICES.md    sources and terms for third-party materials
 ├── requirements.txt          Python dependencies (RQ1, RQ2, and scoring and counting in RQ3)
 ├── requirements-rq3.txt      added to run the agent in RQ3 (claude-agent-sdk)
 ├── Dockerfile, compose.yaml  the container that runs the RQ1 detector
@@ -89,21 +90,30 @@ Not in the package, and created at the root when the scripts run: `repos/` (the 
 clones), `clients/` (the client source), `aexpy_work/` (AexPy's cache) and `judge_work/` (the
 workspace of the RQ3 reruns).
 
-## Quick Start for Reviewers
+## Quick Start
 
-The paper's results can be checked from the included files, without running anything. We
-recommend the following order.
+You can inspect the results without installing dependencies, downloading client repositories
+or running the agent.
 
-1. Check the results of each RQ.
-   - RQ1: `results/rq1/` (`bc_issues.csv`, `pair_summary.csv`)
-   - RQ2: `results/rq2/` (`impact_*.csv`)
-   - RQ3: `results/rq3/` (`oracle/<id>.json`, `usage.csv`, `causes.csv`, `quality/summary_by_model.csv`)
+| Research question | Start here |
+|---|---|
+| RQ1. What changed in the libraries? | [Summary by release pair](results/rq1/pair_summary.csv) and [individual changes](results/rq1/bc_issues.csv) |
+| RQ2. Which clients could be affected? | Counts by [release pair](results/rq2/impact_pairs.csv), [change](results/rq2/impact_issues.csv) and [client](results/rq2/impact_clients.csv) |
+| RQ3. How well did the agent migrate clients? | [Oracle verdicts](results/rq3/oracle), [run costs](results/rq3/usage.csv), [failure causes](results/rq3/causes.csv) and [code quality by model](results/rq3/quality/summary_by_model.csv) |
 
-   The columns are described under "Outputs" in the section of each RQ.
-2. Inspect individual runs of RQ3 in `results/rq3/runs/<model>/<run>/`: the complete
-   transcript of the agent, and the migration it made.
-3. If needed, run part of the experiments again with the steps below (one library in RQ1
-   with `--project`, one task in RQ3).
+For a worked example, compare the [developers' patch for task 01](data/rq3/answer/01/answer.patch)
+with [Sonnet's first attempt](results/rq3/runs/claude-sonnet-5-5/01__r1/outputs/patch.diff).
+The [validation record](results/rq3/runs/claude-sonnet-5-5/01__r1/rerun.json) shows which
+commands passed. The [oracle report](results/rq3/oracle/01.json) explains why the run
+`claude-sonnet-5-5/01__r1` was classified as semantically equivalent.
+
+To run the scripts, clone the package and work from its root. Use a separate checkout for
+reruns because some scripts write to the same paths as the archived results.
+
+```bash
+git clone https://github.com/kusumotolab/quantum-breaking-change-analysis.git
+cd quantum-breaking-change-analysis
+```
 
 ## Prerequisites
 
@@ -152,8 +162,10 @@ pip install -r requirements-rq3.txt     # only to run the agent in RQ3
 With Docker (`repos/`, `results/` and `data/` stay on the host):
 
 ```bash
-docker compose run --rm bc python scripts/rq1/detect_bc.py              # all 573 pairs
-docker compose run --rm bc python scripts/rq1/detect_bc.py --project dimod --limit 3
+# Small example. The first three dimod pairs have 10, 0 and 60 reported changes.
+docker compose run --rm bc python scripts/rq1/detect_bc.py --project dimod --limit 3 --out-dir results/rq1-dimod
+# Full run. This replaces the three detector CSV files in results/rq1/.
+docker compose run --rm bc python scripts/rq1/detect_bc.py
 ```
 
 With the venv:
@@ -209,9 +221,33 @@ AexPy, are in `bc_detector/README.md`.
 | `data/rq2/clients.csv` | The candidates the search found, before confirmation |
 | `data/rq2/corpus/` | The records of each step of the collection: the search hits, the record that each of the 136 searches came back whole, the confirmed imports, the detection of copies, near duplicates, and the commits (`data/rq2/corpus/README.md`) |
 
-### Steps
+### Replay the recorded population
+
+First run RQ1 for all libraries to populate `repos/`. To measure the clients at the
+commits used in the paper, start with an empty `clients/` directory. The download
+reuses any existing client checkout. Use a new output directory because the measurement
+script skips libraries already present in its output, including the packaged CSVs.
 
 ```bash
+python scripts/rq2/verify_clients.py --at-recorded-commits
+python scripts/rq2/measure_impact.py --out-dir results/rq2-replay
+```
+
+The downloader repeats the original 40 MB cap and retries up to 250 MB if the truncated
+archive contains no matching import. On 30 random repositories and six that were truncated
+or fetched twice, the files matched the August 2026 downloads byte for byte.
+We verified the recorded commit for 14,898 repositories (97.8%). The replay skips the
+other 330, which the paper's results include. See [Data That Cannot Be Shared](#data-that-cannot-be-shared).
+
+### Collect a new population
+
+GitHub search results and default branches change over time. To repeat the collection,
+use a separate checkout with the RQ1 library clones and an empty `clients/` directory.
+Move the bundled collection records aside once so the scripts start a new search.
+
+```bash
+mv data/rq2 data/rq2-archived
+mkdir -p data/rq2/corpus
 # 1. Find the candidates (code search through the gh CLI; clients_queries.csv records that
 #    each search was walked up to GitHub's own total)
 python scripts/rq2/collect_clients.py
@@ -225,31 +261,16 @@ python scripts/rq2/near_duplicates.py --min-files 20
 # 5. Decide the population
 python scripts/rq2/build_corpus.py
 # 6. Measure the reach (about 40 minutes; appended per library, so a rerun continues)
-python scripts/rq2/measure_impact.py
+python scripts/rq2/measure_impact.py --out-dir results/rq2-new
 ```
-
-**To measure the same source as the paper**, do not run steps 1 to 5 again: the search
-results and the clients' default branches have changed since. Instead, fetch each repository
-of the included population again at the commit measured, and run step 6.
-
-```bash
-python scripts/rq2/verify_clients.py --at-recorded-commits   # rebuild clients/ as it was measured
-python scripts/rq2/measure_impact.py
-```
-
-The download caps of the first fetch are applied again (cut at 40 MB, and once more up to
-250 MB when the cut shows no import), so the same files are kept. For 30 random repositories
-and 6 that were cut or fetched twice, the files came back byte for byte as fetched in August
-2026. This works for the 14,898 repositories (97.8%) whose commit was verified. The other 330
-cannot be fetched again (see "Data That Cannot Be Shared").
 
 ### Outputs
 
 | File | One row per | Main columns |
 |---|---|---|
-| `results/rq2/impact_issues.csv` | breaking change of RQ1 | `owner`, `member`, `module`, `n_L0` (clients the name reaches), `n_L1` (clients that use the changed element) |
-| `results/rq2/impact_clients.csv` | (library, client) | `n_bc_L0`, `n_bc_L1` |
-| `results/rq2/impact_pairs.csv` | release pair | `n_bc`, `n_clients`, `n_L0`/`pct_L0`, `n_L1`/`pct_L1` |
+| `results/rq2/impact_issues.csv` | RQ1 change with a known module (35,282) | `owner`, `member`, `module`, `n_L0` (clients the name reaches), `n_L1` (clients that use the changed element) |
+| `results/rq2/impact_clients.csv` | (library, client) with at least one L0 match (21,814) | `n_bc_L0`, `n_bc_L1` |
+| `results/rq2/impact_pairs.csv` | release pair with at least one change with a known module (345) | `n_bc`, `n_clients`, `n_L0`/`pct_L0`, `n_L1`/`pct_L1` |
 
 The definitions of L0 and L1, and how the analysis extends DLocator's Algorithm 1, are in
 `impact_analyzer/README.md`.
@@ -260,10 +281,10 @@ The definitions of L0 and L1, and how the analysis extends DLocator's Algorithm 
 
 ### Benchmark
 
-`migration_benchmark/` holds 22 tasks (Qiskit 17, PennyLane 2, dimod 2, Cirq 1), each built
-from a client that stopped working on a library upgrade (in one task, its results changed) and
-the commit in which its developers fixed it. For every task, the following three facts hold in
-environments that install the shipped locks as they are:
+`migration_benchmark/` holds 22 tasks from 21 client repositories. The tasks cover
+Qiskit (17), PennyLane (2), dimod (2) and Cirq (1). Each task pairs the client code
+affected by the upgrade with the developers' fix. Installing the pinned dependencies
+reproduces the following behavior for each task.
 
 ```text
 (1) before/ @ old version   runs
@@ -279,9 +300,9 @@ tasks were mined in `migration_benchmark/mining/README.md`.
 - The agent is PyBDUpdater (`PyBDUpdater/`). Stage 1 mines the breaking changes between the
   two versions of the library; Stage 2 locates the affected sites of the client, repairs
   them, and validates the repair in a sandbox.
-- With each of the two models, every task was run five times, from Stage 1 on (105 runs of
-  Stage 1 and 110 of Stage 2 per model). The paper's shares are over the runs of Stage 2 (110
-  per model, 220 in all).
+- Each model attempted every task five times. Tasks 12 and 17 share the same library upgrade,
+  so each repetition shares one Stage 1 result between those tasks. This gives 105 Stage 1
+  runs and 110 Stage 2 runs per model. The paper reports migration rates over Stage 2 runs.
 - **Validated**: a run is validated if the task's validation commands (the benchmark's commands
   and the client's own tests) complete without errors on the migrated code in a fresh container,
   as in BDUpdater. A run that is not validated is rerun up to 30 times and is validated if any
@@ -296,7 +317,25 @@ tasks were mined in `migration_benchmark/mining/README.md`.
   the developers' commit that migrate from the others, and says what each migrating change does
   and why it is needed. One of the authors reviewed it for every task.
 
-### Setup
+### Check the archived runs
+
+With the base Python dependencies installed, these commands read the archived runs
+without Docker, a model API key or any new API calls.
+
+```bash
+python scripts/rq3/count_runs.py
+python scripts/rq3/summarize_usage.py --runs-out - --out -
+```
+
+The first command counts runs that passed validation. The [oracle reports](results/rq3/oracle)
+also show how many produced a correct migration.
+
+| Model | Migration attempts | Passed validation | Correct migration |
+|---|---:|---:|---:|
+| Claude Sonnet 5.5 | 110 | 108 | 71 |
+| Claude Haiku 5.5 | 110 | 63 | 44 |
+
+### Setup for new agent runs
 
 ```bash
 # the images of the tasks' environments, one per Python version (3.7 to 3.12)
@@ -308,34 +347,61 @@ pip install -r requirements-rq3.txt
 export ANTHROPIC_API_KEY=...        # or ~/.config/experiment-pybdupdater/anthropic_api_key (mode 600)
 ```
 
-Runs are made outside the repository (`~/experiment-pybdupdater/runs/<model>/`; set
-`$PYBD_RUNS_ROOT` to move them). Inside it, the agent could reach the answers for scoring
-(`data/rq3/answer/`). They cannot be under `/tmp` either, because each run sees a `/tmp` of
-its own that hides everything else there.
+The commands below use the default workspace `~/experiment-pybdupdater/runs/<model>/`.
+Keep each model's runs separate and outside this repository so the agent cannot read the
+answers in `data/rq3/answer/`. Each run sees a private `/tmp`, so a workspace under
+`/tmp` would be invisible to it.
 
-### Steps
+### Run the agent and evaluate the results
+
+The task definitions and inputs are included. To rebuild them from the benchmark, run
+this optional step.
 
 ```bash
-# 0. Build the tasks from the benchmark (the included data/rq3/ is the result; only to rebuild)
 python scripts/rq3/make_tasks.py
 python scripts/rq3/select_tests.py && python scripts/rq3/make_tasks.py
 python scripts/rq3/reproduce_tasks.py --jobs 2      # establish the three facts again in this harness
 python scripts/rq3/make_inputs.py
+```
 
-# 1. Every task five times: Stage 1, Stage 2, and the rerun of the validations
-#    (the model is pybd_eval/settings.py; $PYBD_MODEL runs another)
-for task in $(seq -w 1 22); do for rep in 1 2 3 4 5; do
-  python scripts/rq3/run_task.py $task --rep $rep; done; done
-PYBD_MODEL=claude-haiku-5-5 python scripts/rq3/run_task.py 01 --rep 1
+For a fresh experiment, start with empty external run directories for both models.
+In the checkout for reruns, move the archived runs aside **once**. Otherwise the
+harness reuses the frozen Stage 1 results and can overwrite Stage 2 records.
+Keep the new records in place when resuming an interrupted experiment.
 
-# 2. Rerun a run that is not validated until it passes once, up to 30 times
+```bash
+mv results/rq3/runs results/rq3/runs-archived
+python scripts/rq3/run_task.py 01 --rep 1 --dry-run
+```
+
+The next block makes paid API calls. The 430 archived runs cost about USD 295 at list
+price. To try a single migration, run `python scripts/rq3/run_task.py 01 --rep 1`.
+
+```bash
+(
+  set -e
+  for model in claude-sonnet-5-5 claude-haiku-5-5; do
+    for task in $(seq -w 1 22); do
+      for rep in 1 2 3 4 5; do
+        PYBD_MODEL="$model" python scripts/rq3/run_task.py "$task" --rep "$rep"
+      done
+    done
+  done
+)
+```
+
+After both models finish, rerun failed validations, score the migrations and
+recompute the summaries.
+
+```bash
+# Retry failed validations up to 30 times in all
 python scripts/rq3/run_migrated.py sonnet --tries 30
 python scripts/rq3/run_migrated.py haiku --tries 30
 
-# 3. Label the validated runs with each task's oracle
+# Label the validated runs with each task's oracle
 for task in $(seq -w 1 22); do python scripts/rq3/run_oracle.py $task; done
 
-# 4. The numbers
+# Compute the summary statistics
 python scripts/rq3/count_runs.py                # validated runs, pass@5 and pass^5
 python scripts/rq3/summarize_usage.py           # tokens, cost and time
 python scripts/rq3/patch_quality.py hunks       # then measure, gumtree, measure, deprecations, measure, summary
@@ -419,29 +485,36 @@ for Stage 1 and `<task>__r<rep>` for Stage 2.
 
 ## Subject Programs and Licensing
 
-`migration_benchmark/subjects/<id>/before/` and `after/`, and `data/rq3/input/<id>/client/`,
-contain the code of 22 public repositories as of the original commits
-(`migration_benchmark/index.csv` gives each repository and commit).
-`data/rq3/answer/<id>/answer.patch` is their developers' diff. The records in
-`results/rq3/runs/` include parts of the library documentation and the client code that the
-agent read. Their reuse and redistribution follow the terms of the original distributions. We
-do not claim a new license for them in this package.
+For permission to reuse the authors' own code, configuration files or research data,
+please [contact the authors](#contact).
 
-The original repository of task 09 has no license. Tasks 02 and 13 had no license at the
-commit of `before/`, and gained one by the commit of `after/` (02 MIT, 13 Apache 2.0).
+The [benchmark index](migration_benchmark/index.csv) identifies the source repository and
+both commits for each task. Tasks 03 and 10 use different upgrades of the same client.
+Third-party code, patches, documentation, bundled dependencies and excerpts in the run
+records retain their original terms. We grant no additional rights to these materials.
 
-This package contains materials of different origins. The scripts, tools, data, result CSV
-files and records created by the authors will be licensed before public release. Until then,
-the package is provided for review and reproducibility inspection only.
+See [Third-party notices](THIRD_PARTY-NOTICES.md) for the sources and license files.
+Task 09 has no top-level license in either snapshot. Tasks 02 and 13 include one only
+in `after/`. Task 06 has a restriction on AI training.
 
 ## Citation
 
-During double-blind review, citation, author and contact information are intentionally
-redacted. They will be added before public release, together with a `CITATION.cff` file. For
-review, please refer to the submitted paper together with this package.
+If you use this package, please cite the paper and record the Git commit you used
+(`git rev-parse HEAD`). [CITATION.cff](CITATION.cff) provides machine-readable metadata.
+
+```bibtex
+@unpublished{ohto2026quantum,
+  author = {Ohto, Haruto and Ishimoto, Yuta and Matsumoto, Shinsuke and Kusumoto, Shinji},
+  title  = {Understanding {API} Breaking Changes in Quantum Software: From Empirical Analysis to Agentic Migration},
+  year   = {2026},
+  note   = {Manuscript}
+}
+```
 
 ## Contact
 
-During double-blind review, the authors' contact information is intentionally redacted.
-Please contact the authors through the submission system. A public contact address will be
-added before release.
+Haruto Ohto, The University of Osaka, Japan
+
+For questions or bug reports, [open a GitHub issue](https://github.com/kusumotolab/quantum-breaking-change-analysis/issues).
+For replication problems, include the commit, the command you ran and the relevant release
+pair or task ID. Remove credentials and private paths from any logs you share.
